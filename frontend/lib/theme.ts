@@ -53,6 +53,15 @@ export function followSavedTheme(root: HTMLElement = document.documentElement) {
   show(readTheme(), root);
 }
 
+/**
+ * Puts the choice back on <html> after React built a new one. Switching language swaps the
+ * [lang] root layout on the client, and the new <html> has no data-theme: THEME_SCRIPT only runs
+ * on a full page load, never when React renders it.
+ */
+export function restoreTheme(root: HTMLElement = document.documentElement) {
+  show(readTheme(), root);
+}
+
 function show(choice: ThemeChoice, root: HTMLElement) {
   if (choice === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", choice);

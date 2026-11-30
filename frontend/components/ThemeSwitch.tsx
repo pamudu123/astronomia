@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { THEMES, THEME_EVENT, THEME_KEY, type ThemeChoice, applyTheme, followSavedTheme, readTheme } from "@/lib/theme";
+import {
+  THEMES,
+  THEME_EVENT,
+  THEME_KEY,
+  type ThemeChoice,
+  applyTheme,
+  followSavedTheme,
+  readTheme,
+  restoreTheme,
+} from "@/lib/theme";
 
 import styles from "./SiteHeader.module.css";
 
@@ -35,6 +44,10 @@ export function ThemeSwitch({ t }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const labels: Record<ThemeChoice, string> = { system: t.themeSystem, light: t.themeLight, dark: t.themeDark };
+
+  // The header mounts again with each new <html> (a language switch): keep the choice on it.
+  // Before paint, so the page does not flash the other theme.
+  useLayoutEffect(() => restoreTheme(), []);
 
   useEffect(() => {
     if (!open) return;
