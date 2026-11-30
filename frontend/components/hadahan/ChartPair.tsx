@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { withSign } from "@/components/SignName";
 import { type Labels, fill } from "@/lib/hadahan";
 
 import styles from "./ChartPair.module.css";
@@ -38,18 +39,14 @@ export function ChartPair({ planets, labels, t, lagna, navamshaLagna }: Props) {
   const navamsha = withNavamsha(planets);
   // Kendara reads only the houses for its own mode, so the rashi chart needs no navamsha house.
   const placed: Placed[] = navamsha ?? planets.map((planet) => ({ ...planet, navamsha_house: planet.house }));
-  const sign = (key?: string | null) => (key ? labels.rashi[key]?.name : undefined);
+  // "Lagna Simha", with the sign's picture and its name in bold.
+  const line = (template: string, key?: string | null) => {
+    const name = key ? labels.rashi[key]?.name : undefined;
+    return key && name ? withSign(template, "sign", key, name) : null;
+  };
   const charts = [
-    { mode: "rashi" as const, title: t.rashi, line: sign(lagna) && fill(t.lagna, { sign: sign(lagna)! }) },
-    ...(navamsha
-      ? [
-          {
-            mode: "navamsha" as const,
-            title: t.navamsha,
-            line: sign(navamshaLagna) && fill(t.navamshaLagna, { sign: sign(navamshaLagna)! }),
-          },
-        ]
-      : []),
+    { mode: "rashi" as const, title: t.rashi, line: line(t.lagna, lagna) },
+    ...(navamsha ? [{ mode: "navamsha" as const, title: t.navamsha, line: line(t.navamshaLagna, navamshaLagna) }] : []),
   ];
   return (
     <div className={styles.pair} data-chart-pair>
@@ -62,6 +59,7 @@ export function ChartPair({ planets, labels, t, lagna, navamshaLagna }: Props) {
             title={chart.title}
             ariaLabel={fill(t.chartLabel, { chart: chart.title })}
             lagnaMark={t.lagnaMark}
+            drawIn={false}
           />
           {chart.line && <figcaption className={styles.caption}>{chart.line}</figcaption>}
         </figure>

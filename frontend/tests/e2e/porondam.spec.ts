@@ -222,6 +222,13 @@ test("a full match shows Kuja dosha for both", async ({ page }) => {
   await expect(page.locator('[data-factor="weekday"]')).toHaveAttribute("data-counted", "true");
   await expect(page.getByRole("heading", { name: "Kuja dosha" })).toBeVisible();
   await expect(page.getByText("The bride's chart shows Kuja dosha and the groom's does not.", { exact: false })).toBeVisible();
+  // How it was worked out folds away until asked for.
+  await expect(page.locator("[data-kuja-how]")).toHaveCount(0);
+  const how = page.locator("[data-kuja-toggle]");
+  await expect(how).toHaveAttribute("aria-expanded", "false");
+  await how.click();
+  await expect(page.locator("[data-kuja-how]")).toHaveCount(2);
+  await expect(how).toHaveText("Hide the details");
 });
 
 test("the Sinhala result uses Sinhala names", async ({ page }) => {

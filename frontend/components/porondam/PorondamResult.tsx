@@ -39,6 +39,7 @@ import {
 } from "@/lib/porondam";
 
 import { ChartPair, type ChartCheckText } from "@/components/hadahan/ChartPair";
+import { withSign } from "@/components/SignName";
 import { WeddingFinder } from "@/components/wedding/WeddingFinder";
 import type { Wedding } from "@/lib/wedding";
 
@@ -112,6 +113,9 @@ function PorondamResultPage({
   const [filter, setFilter] = useState<FactorFilter>("all");
   // "Factor by factor" folds away; a factor picked in the ring or "See why" opens it.
   const [showFactors, setShowFactors] = useState(false);
+  // Kuja dosha shows each person's result and the comparison; how it was worked out (the three
+  // dials and the reason) folds away for those who want it.
+  const [showKuja, setShowKuja] = useState(false);
   const weddingOpen = useCanUse("wedding_dates");
   const openFactors = () => {
     setFilter("all");
@@ -192,7 +196,7 @@ function PorondamResultPage({
       )}
       <span className={styles.whoFacts}>
         <span>{fill(t.star, { star: labels.nakshatra[who.nakshatra], rashi: labels.rashi[who.rashi].name })}</span>
-        {who.lagna && <span>{fill(t.lagna, { lagna: labels.rashi[who.lagna].name })}</span>}
+        {who.lagna && <span>{withSign(t.lagna, "lagna", who.lagna, labels.rashi[who.lagna].name)}</span>}
       </span>
     </div>
   );
@@ -503,12 +507,25 @@ function PorondamResultPage({
                       {kuja.present ? t.present : t.absent}
                     </span>
                   </div>
-                  <KujaDials kuja={kuja} labels={labels} t={t} compact />
-                  <span className={styles.small}>{kuja.reasons[0]}</span>
+                  {showKuja && (
+                    <div id={`kuja-how-${fallback}`} className={styles.kujaHow} data-kuja-how>
+                      <KujaDials kuja={kuja} labels={labels} t={t} compact />
+                      <span className={styles.small}>{kuja.reasons[0]}</span>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
             <p className="soft">{result.kuja.reason}</p>
+            <button
+              type="button"
+              className={styles.kujaToggle}
+              aria-expanded={showKuja}
+              onClick={() => setShowKuja((open) => !open)}
+              data-kuja-toggle
+            >
+              {showKuja ? t.kujaHide : t.kujaShow}
+            </button>
           </>
         ) : (
           <p className="soft">{t.kujaQuick}</p>

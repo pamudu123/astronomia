@@ -65,7 +65,6 @@ export function ChartPreview({ request, lang, labels, t }: Props) {
   return (
     <section className={styles.check} aria-label={t.title} data-chart-check={current?.kind ?? "working"}>
       <p className={styles.checkTitle}>{t.title}</p>
-      <p className={styles.checkLead}>{t.lead}</p>
       <div aria-live="polite">
         {!current && !chart && <p className={styles.checkStatus}>{t.working}</p>}
         {current?.kind === "clock" && <p className={styles.checkStatus}>{t.clock}</p>}
@@ -77,7 +76,7 @@ export function ChartPreview({ request, lang, labels, t }: Props) {
               {fill(t.lagna, { sign: labels.rashi[chart.lagna.sign].name })},{" "}
               {fill(t.navamshaLagna, { sign: labels.rashi[chart.lagna.navamsha_sign].name })},{" "}
             </span>
-            <span>{fill(t.star, { star: labels.nakshatra[moon.nakshatra], pada: moon.pada })}</span>
+            <span>{fill(t.star, { star: labels.nakshatra[moon.nakshatra] })}</span>
           </p>
         )}
       </div>
@@ -92,7 +91,6 @@ export function ChartPreview({ request, lang, labels, t }: Props) {
           />
         </div>
       )}
-      {chart && current && !chart.time_check.stable && <p className={styles.checkWarn}>{chart.time_check.reason}</p>}
     </section>
   );
 }

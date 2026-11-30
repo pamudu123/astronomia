@@ -100,19 +100,6 @@
 }
 
 /* Date, time and place side by side; on phones, one per line with the label beside it. */
-/* The rashi and navamsha charts under the details, kept small: the full chart is further down. */
-.detailsCharts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.detailsCharts [data-chart-pair] {
-  max-width: 560px;
-}
-
 .detailsList {
   margin: 0;
   display: grid;

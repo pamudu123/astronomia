@@ -142,7 +142,6 @@ function HadahanPage({
       <HadahanResult
         lang={lang}
         t={t.result}
-        check={t.chartCheck}
         labels={labels}
         result={saved.result}
         name={saved.name}
