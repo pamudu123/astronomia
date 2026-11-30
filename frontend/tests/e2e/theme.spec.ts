@@ -44,6 +44,25 @@ test("a chosen theme is applied, kept after a reload and can be undone", async (
   await context.close();
 });
 
+test("a chosen theme stays when the language changes", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Theme: System" }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+
+  // The switch is a client-side link: React builds a new <html> for the other language.
+  await page.getByRole("link", { name: "සිංහල" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "si");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await background(page)).toBe(IVORY);
+
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await context.close();
+});
+
 test("the theme menu closes with Escape and gives focus back", async ({ page }) => {
   await page.goto("/en");
   const button = page.getByRole("button", { name: /^Theme:/ });
