@@ -17,7 +17,7 @@ The person asks which birth stars go well with theirs, or with someone else's, w
 
 ## Presenting the answer
 
-1. Name the three to five best stars, with how many factors agree (`factors_agree`).
+1. Name the three to five best stars, with how many factors agree (`factors_agree`, out of 20). With birth stars alone, two factors (the birth weekdays and the rising-sign rulers) cannot be checked and count as not agreeing, so 18 of 20 is the best possible here.
 2. Say whether the two essential checks (Rajju and Vedha) pass for each (`essential_checks_pass`). A star where an essential check fails should not be presented as a good match, whatever the count.
 3. If a star only suits some quarters (`padas`), say so. A star can appear twice when its quarters fall in two signs. Name it once and say which quarters suit, for example "Mrigashira (all four quarters, in two signs)", rather than listing it twice.
 4. End with a reminder: this compares birth stars only. A full match needs both people's birth details, on the match page.

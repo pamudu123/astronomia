@@ -10,6 +10,7 @@ import {
   type BirthRequest,
   EMPTY_FORM,
   type FormValues,
+  type Labels,
   fill,
   resolveTime,
   todayIn,
@@ -18,6 +19,7 @@ import type { Locale } from "@/lib/i18n";
 import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BirthForm.module.css";
+import { ChartPreview } from "./ChartPreview";
 import { PlaceSearch, placeLabel } from "./PlaceSearch";
 
 export { EMPTY_FORM, type FormValues };
@@ -58,6 +60,11 @@ type Props = {
   askName?: boolean;
   /** False keeps the birth details in the browser until submitted: no time zone lookup. */
   lookUpTime?: boolean;
+  /**
+   * Draw the lagna and navamsha charts under the fields once the details are complete, so they
+   * can be checked against a horoscope copy before going on. Needs lookUpTime too.
+   */
+  preview?: { labels: Labels | null };
 };
 
 export type FieldProblem = "date" | "latitude" | "longitude" | "timezone";
@@ -151,6 +158,7 @@ export function BirthForm({
   onChange,
   askName = true,
   lookUpTime = true,
+  preview,
 }: Props) {
   const hydrated = useHydrated();
   // Unique per form, so two forms on a page (or a page kept alive after navigation)
@@ -411,6 +419,10 @@ export function BirthForm({
             {values.manual ? f.usePlace : f.coordinates}
           </button>
         </div>
+
+        {preview && lookUpTime && !unknownTime && (
+          <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
+        )}
 
         {(missing.length > 0 || error) && (
           <p className={styles.error} role="alert">

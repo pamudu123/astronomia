@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n";
 import type { KendaraResult } from "@/lib/kendara";
 import { type Avurudu, type MonthPanchanga, type Panchanga, SRI_LANKA } from "@/lib/nakath";
 import type { Journey } from "@/lib/journey";
-import { type Person, type Porondam, type Timeline, groupFactors } from "@/lib/porondam";
+import { type Person, type Porondam, type Timeline, groupFactors, stateOf } from "@/lib/porondam";
 import type { Ceremony, Wedding, WeddingChoice } from "@/lib/wedding";
 import type { PersonalYear } from "@/lib/yearly";
 
@@ -329,6 +329,10 @@ export function matchReadingContext(
         theme: g.name || "other",
         agree: g.agree,
         counted: g.counted,
+        // How many of those that agree do so only partly (medium). Left out when none.
+        ...(g.factors.some((f) => stateOf(f) === "medium") && {
+          medium: g.factors.filter((f) => stateOf(f) === "medium").length,
+        }),
         factors: g.factors.map((f) => labels.porondam_factor[f.id]?.name ?? f.id),
       }))
     : [];

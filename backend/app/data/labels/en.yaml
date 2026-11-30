@@ -176,7 +176,7 @@ porondam_reason:
   linga_fail: "The bride's star is {bride_linga} and the groom's is {groom_linga}. This pair does not agree."
   weekday_pass: "The bride was born on a {bride_weekday} and the groom on a {groom_weekday}. These days agree."
   weekday_fail: "The bride was born on a {bride_weekday} and the groom on a {groom_weekday}. The groom's day is one or two days before the bride's, which does not agree."
-  weekday_unchecked: "This needs the birth dates of both people, so it is not counted when matching by birth stars only."
+  weekday_unchecked: "This needs the birth dates of both people, so it cannot be checked when matching by birth stars only. It does not add to the score."
   varna_pass: "The bride's Moon sign is of the {bride_varna} varna and the groom's of the {groom_varna} varna. By the traditional varna table, these signs agree."
   varna_fail: "The bride's Moon sign is of the {bride_varna} varna and the groom's of the {groom_varna} varna. By the traditional varna table, these signs do not agree."
   bhuta_pass: "The bride's star is of {bride_bhuta} and the groom's of {groom_bhuta}. These elements are not opposed."
@@ -187,7 +187,7 @@ porondam_reason:
   ayusha_fail: "The two stars are {distance} apart in the count of 28 stars. Three to five apart does not agree."
   graha_pass: "{positive} of the 4 checks between the lagna lords ({bride_lagna_lord} and {groom_lagna_lord}) and the Moon sign lords ({bride_moon_lord} and {groom_moon_lord}) are friendly or neutral, which agrees."
   graha_fail: "Only {positive} of the 4 checks between the lagna lords ({bride_lagna_lord} and {groom_lagna_lord}) and the Moon sign lords ({bride_moon_lord} and {groom_moon_lord}) are friendly or neutral. At least 2 are needed."
-  graha_unchecked: "This needs the birth details of both people, so it is not counted when matching by birth stars only."
+  graha_unchecked: "This needs the birth details of both people, so it cannot be checked when matching by birth stars only. It does not add to the score."
   nadi_pass: "The bride is {bride_nadi} nadi and the groom is {groom_nadi} nadi. Different nadi is favourable."
   nadi_fail: "Both are {bride_nadi} nadi. The same nadi is not favourable."
   rajju_pass: "The bride's star is in the {bride_rajju} rajju and the groom's in the {groom_rajju} rajju. Different rajju is essential."
@@ -277,7 +277,8 @@ report:
   essential: Essential checks
   pass: Pass
   fail: Does not pass
-  not_counted: Not counted
+  medium: Medium
+  not_counted: Not checked
   factors: Factor by factor
   factor: Factor
   reason: Why
@@ -329,7 +330,7 @@ report:
   chapter: "Chapter {number}"
   in_short: In short
   ring_title: The factors at a glance
-  ring_note: "One segment per factor, in the order of the table: gold agrees, coral does not, grey was not counted."
+  ring_note: "One segment per factor, in the order of the table: gold agrees, coral does not, grey could not be checked."
   checks_title: The serious checks
   people_title: The two of you
   and: and

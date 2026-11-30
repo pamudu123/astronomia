@@ -47,3 +47,37 @@ def test_the_site_agrees_with_our_yoni_and_nadi() -> None:
         ours = {f.id: f.passed for f in result.factors}
         for factor in ("yoni", "nadi"):
             assert ours[factor] is (row["results"][factor] != "bad"), factor
+
+
+# The site's medium results that our rules name: each factor whose medium results follow a rule
+# we can state. The rest (Yoni, Rashi, Rajju and others) show medium with no pattern we could
+# find in these results, so ours shows them as agreeing only.
+GRADED = {
+    "gana": "gana",
+    "pakshi": "pakshi",
+    "linga": "linga",
+    "bhuta": "bhuta",
+    "wruksha": "vruksha",
+    "ayusha": "ayusha",
+}
+
+
+@pytest.mark.parametrize("row", ROWS, ids=lambda r: f"{r['bride'][0]}-{r['groom'][0]}")
+def test_medium_results_agree_with_the_site(row: dict) -> None:  # type: ignore[type-arg]
+    result = match(
+        star_point(*row["bride"]),
+        star_point(*row["groom"]),
+        weekdays=tuple(row["weekdays"]),
+        lagnas=tuple(row["lagnas"]),
+    )
+    ours = {f.id: f.grade for f in result.factors}
+    for theirs, our_id in GRADED.items():
+        site = row["results"][theirs]
+        # Only where both agree: Gana follows a published table, which differs from the site's
+        # for Deva with Rakshasa (see the domain notes).
+        if site == "bad" or ours[our_id] == "bad":
+            continue
+        # One Deva bride with a Manushya groom came out good on the site; every other was medium.
+        if our_id == "gana" and site == "good" and ours[our_id] == "medium":
+            continue
+        assert ours[our_id] == site, theirs

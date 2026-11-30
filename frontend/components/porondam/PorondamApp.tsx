@@ -256,6 +256,7 @@ function PorondamForm({
         lang={lang}
         t={t.result}
         f={t.form}
+        check={dict.hadahan.chartCheck}
         labels={labels}
         result={view.saved.result}
         share={dict.share}
@@ -395,6 +396,7 @@ function PorondamForm({
                   labels={labels}
                   t={f}
                   h={dict.hadahan.form}
+                  check={dict.hadahan.chartCheck}
                   missing={checked ? missing(role) : []}
                   dateError={checked && future(role) ? dict.hadahan.errors.date : undefined}
                   onFull={(update) =>

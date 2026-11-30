@@ -25,11 +25,23 @@ class FactorResult:
     hard: bool
     facts: dict[str, str | int] = field(default_factory=dict)
     # False when the factor needs something this match does not have, such as the birth
-    # weekdays in a birth star only match. It is then left out of the count.
+    # weekdays in a birth star only match. It still counts, as not agreeing (passed is False).
     checked: bool = True
     # Traditional exceptions that soften a factor that does not agree (dosha bhanga), by id.
     # Information only: they never change `passed` or the count.
     softened_by: tuple[str, ...] = ()
+    # A factor that agrees, but only partly (madhyama), as Sri Lankan porondam sites show it.
+    # It still counts in full as agreeing.
+    medium: bool = False
+
+    @property
+    def grade(self) -> str:
+        """good, medium or bad, or unchecked when the match lacks what the factor needs."""
+        if not self.checked:
+            return "unchecked"
+        if not self.passed:
+            return "bad"
+        return "medium" if self.medium else "good"
 
 
 @dataclass(frozen=True)
@@ -41,12 +53,14 @@ class MatchResult:
 
     @property
     def scored(self) -> list[FactorResult]:
-        """The counted factors: every factor that was checked, the essential checks too.
+        """The counted factors: all of them, the essential checks too.
 
-        Rajju and Vedha count like the rest, so a full match is out of 20 as most people know
-        it. The page still shows them on their own as essential checks.
+        Every match is out of 20 as most people know it (owner's decision, 2026-11-30). Rajju
+        and Vedha count like the rest, and the page still shows them on their own as essential
+        checks. A factor that could not be checked (a birth star only match has no birth
+        weekdays or lagnas) counts as not agreeing, and the page says why.
         """
-        return [f for f in self.factors if f.checked]
+        return list(self.factors)
 
     @property
     def unchecked(self) -> list[FactorResult]:
@@ -100,6 +114,21 @@ def _index28(nakshatra: int) -> int:
     return nakshatra + 1 if nakshatra > NAKSHATRA.index("uttara_ashadha") else nakshatra
 
 
+def _medium(rule: dict[str, Any], key: tuple[str, str] | int) -> bool:
+    """Whether a factor that agrees does so only partly. A rule names its medium results as
+    `medium` (pairs in either order, distances, or "different" for any two different groups)
+    or `medium_ordered` (pairs with the bride first)."""
+    spec = rule.get("medium")
+    if isinstance(key, int):
+        return isinstance(spec, list) and key in spec
+    a, b = key
+    if spec == "different":
+        return a != b
+    if isinstance(spec, list) and _pair_in(a, b, spec):
+        return True
+    return [a, b] in rule.get("medium_ordered", [])
+
+
 def distance28(bride: int, groom: int) -> int:
     """How far apart two stars are in the 28 star count, the nearer way round: 1 (the same
     star) to 15. Counting both ends, as the tradition does."""
@@ -124,6 +153,11 @@ def _factor(
     def result(passed: bool, **facts: str | int) -> FactorResult:
         return FactorResult(rule["id"], passed, hard, facts)
 
+    def graded(passed: bool, key: tuple[str, str] | int, **facts: str | int) -> FactorResult:
+        """A factor whose rule names when agreeing is only medium: by the two groups (bride
+        first), or by a distance."""
+        return FactorResult(rule["id"], passed, hard, facts, medium=passed and _medium(rule, key))
+
     if kind == "count_mod":
         remainder = count % rule["mod"]
         return result(remainder in rule["pass"], count=count, remainder=remainder)
@@ -147,13 +181,14 @@ def _factor(
         b_group, g_group = _group(table, b_star), _group(table, g_star)
         name = rule["table"]
         facts: dict[str, str | int] = {f"bride_{name}": b_group, f"groom_{name}": g_group}
+        pair = (b_group, g_group)
         if kind == "group_pairs":
-            return result(_pair_in(b_group, g_group, rule["pass"]), **facts)
+            return graded(_pair_in(b_group, g_group, rule["pass"]), pair, **facts)
         if kind == "group_pairs_ordered":
-            return result([b_group, g_group] in rule["pass"], **facts)
+            return graded([b_group, g_group] in rule["pass"], pair, **facts)
         if kind == "group_avoid":
-            return result(not _pair_in(b_group, g_group, rule["fail"]), **facts)
-        return result(b_group != g_group, **facts)
+            return graded(not _pair_in(b_group, g_group, rule["fail"]), pair, **facts)
+        return graded(b_group != g_group, pair, **facts)
     if kind == "sign_rank_at_least":
         # The table lists its groups from highest to lowest.
         groups = list(rules[rule["table"]])
@@ -166,7 +201,7 @@ def _factor(
         )
     if kind == "distance28_avoid":
         distance = distance28(bride.nakshatra, groom.nakshatra)
-        return result(distance not in rule["fail"], distance=distance)
+        return graded(distance not in rule["fail"], distance, distance=distance)
     if kind == "lagna_and_moon_lords":
         if lagnas is None:
             return FactorResult(rule["id"], False, hard, {}, checked=False)

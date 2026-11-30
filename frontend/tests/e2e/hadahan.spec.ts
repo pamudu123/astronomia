@@ -51,7 +51,8 @@ test("a birth gives the full hadahan", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nimali's birth chart");
   await expect(page.locator('[data-card="lagna"]')).toContainText("Simha");
   await expect(page.locator('[data-card="nakath"]')).toContainText("Jyeshtha");
-  await expect(page.getByRole("img", { name: /Rashi chart/ })).toBeVisible();
+  // The full chart, after the smaller pair beside the birth details.
+  await expect(page.locator("#chart").getByRole("img", { name: /Rashi chart/ })).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Mars");
   await expect(page.getByRole("heading", { name: "Dasha timeline" })).toBeVisible();
   await expect(page.locator('[data-card="kuja"]')).toContainText("Present, but weaker");
@@ -61,13 +62,40 @@ test("a birth gives the full hadahan", async ({ page }) => {
   expect(page.url()).not.toContain("1995");
 });
 
+test("the lagna and navamsha charts show under the form, then beside the birth details", async ({ page }) => {
+  await mockBackend(page, "en");
+  const charts: string[] = [];
+  await page.route("**/api/v1/charts", (route) => {
+    charts.push(route.request().postData() ?? "");
+    return route.fulfill({ contentType: "application/json", body: fixture("hadahan-en.json") });
+  });
+  await page.goto("/en/hadahan");
+  await expect(page.locator("[data-chart-check]")).toHaveCount(0); // nothing until the details are in
+  await fillForm(page);
+  const check = page.locator("[data-chart-check]");
+  await expect(check).toHaveAttribute("data-chart-check", "ok");
+  await expect(check).toContainText("Birth star Jyeshtha, pada 4");
+  await expect(check.locator("figcaption")).toHaveText(["Lagna Simha", /^Navamsha lagna /]);
+  expect(JSON.parse(charts[0])).toMatchObject({ date: "1995-04-19", time: "14:35", lang: "en" });
+
+  // Ticking "I don't know the exact time" hides it: the time is not used.
+  await page.getByLabel(/don.t know the exact time/).check();
+  await expect(check).toHaveCount(0);
+  await page.getByLabel(/don.t know the exact time/).uncheck();
+
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  const details = page.locator("[data-details-charts]");
+  await expect(details.getByRole("img", { name: /Rashi chart/ })).toBeVisible();
+  await expect(details.getByRole("img", { name: /Navamsha chart/ })).toBeVisible();
+});
+
 test("the navamsha chart can be shown", async ({ page }) => {
   await mockBackend(page, "en");
   await page.goto("/en/hadahan");
   await fillForm(page);
   await page.getByRole("button", { name: "Show my hadahan" }).click();
   await page.getByRole("button", { name: "Navamsha" }).click();
-  await expect(page.getByRole("img", { name: /Navamsha chart/ })).toBeVisible();
+  await expect(page.locator("#chart").getByRole("img", { name: /Navamsha chart/ })).toBeVisible();
 });
 
 test("the Sinhala result uses Sinhala names", async ({ page }) => {
@@ -407,9 +435,9 @@ test("the result leads with the birth details and three plain answers", async ({
   await expect(star).toContainText("Star 18 of 27");
   await expect(star).toContainText("Quarter 4 of 4 (pada 4)");
 
-  // The cards come before the full chart.
+  // The cards come before the full chart (the small pair checks the details, above them).
   const order = await page
-    .locator('[data-card="nakath"], [role="img"][aria-label*="Rashi chart"]')
+    .locator('[data-card="nakath"], #chart [role="img"][aria-label*="Rashi chart"]')
     .evaluateAll((items) => items.map((item) => item.getAttribute("data-card") ?? "chart"));
   expect(order).toEqual(["nakath", "chart"]);
 });

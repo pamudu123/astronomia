@@ -95,13 +95,23 @@ export async function fetchPorondam(request: PorondamRequest, lang: Locale): Pro
 export type FactorFilter = "all" | "agree" | "disagree";
 
 /**
- * Whether a factor counts towards the score. Only an explicit `checked: false` means not
- * counted, as the API's default is true: a result from before the field existed (a saved
- * match, an old share link or an older backend) counts every factor (QA UI-01).
+ * Whether a factor could be checked. Only an explicit `checked: false` means not, as the API's
+ * default is true: a result from before the field existed (a saved match, an old share link or
+ * an older backend) has every factor checked (QA UI-01). Every factor is in the score of 20; one
+ * that could not be checked counts as not agreeing.
  */
 export const isCounted = (factor: Pick<Factor, "checked">): boolean => factor.checked !== false;
 
-/** A factor that was not counted (it needs the birth dates) shows only under "all". */
+/**
+ * How one factor came out: agrees in full (pass), agrees only partly (medium, which still counts
+ * in full), does not agree (fail), or could not be checked (off). A result from before medium
+ * existed has no `medium`, so its factors show as agreeing in full.
+ */
+export type FactorState = "pass" | "medium" | "fail" | "off";
+export const stateOf = (factor: Pick<Factor, "checked" | "passed" | "medium">): FactorState =>
+  !isCounted(factor) ? "off" : !factor.passed ? "fail" : factor.medium ? "medium" : "pass";
+
+/** A factor that could not be checked (it needs the birth dates) shows only under "all". */
 export function filterFactors(factors: Factor[], filter: FactorFilter): Factor[] {
   if (filter === "agree") return factors.filter((f) => isCounted(f) && f.passed);
   if (filter === "disagree") return factors.filter((f) => isCounted(f) && !f.passed);
@@ -117,9 +127,9 @@ export type FactorGroup = {
   /** The theme's name, or "" for the group with no name. */
   name: string;
   factors: Factor[];
-  /** How many of the counted factors agree. */
+  /** How many of the factors agree. */
   agree: number;
-  /** How many factors count. Ones that need the birth dates may not. */
+  /** How many factors count: all of them, as in the score of 20. */
   counted: number;
 };
 
@@ -128,7 +138,7 @@ const group = (id: string, name: string, factors: Factor[]): FactorGroup => ({
   name,
   factors,
   agree: factors.filter((f) => isCounted(f) && f.passed).length,
-  counted: factors.filter(isCounted).length,
+  counted: factors.length,
 });
 
 /**

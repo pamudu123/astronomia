@@ -18,7 +18,7 @@ type MatchSummary = {
   essential_checks: { id: string; name: string; passes: boolean; reason: string }[];
   factors_not_agreeing: { id: string; name: string; meaning: string; reason: string }[];
   factors_agreeing: { id: string; name: string; meaning: string; reason: string }[];
-  factors_not_counted: string[];
+  factors_not_checked: string[];
   quick_match: boolean;
   mars_check: unknown;
 };
@@ -73,11 +73,20 @@ describe("matchContext", () => {
     expect(first.meaning).toBe(labels.porondam_factor[first.id].meaning);
   });
 
+  it("marks a factor that agrees only partly as medium, still among those that agree", () => {
+    const graded = structuredClone(fullResult);
+    const agreeing = graded.match!.factors.find((f) => f.passed && f.checked)!;
+    agreeing.medium = true;
+    const s = summary(graded) as unknown as { factors_agreeing: { id: string; medium?: boolean }[] };
+    expect(s.factors_agreeing.find((f) => f.id === agreeing.id)?.medium).toBe(true);
+    expect(s.factors_agreeing.filter((f) => f.medium)).toHaveLength(1);
+  });
+
   it("tells a quick match apart, with no Mars check", () => {
     const s = summary(quickResult);
     expect(s.quick_match).toBe(true);
     expect(s.mars_check).toBe("not checked: only the Mars check needs full birth details for both people");
-    expect(s.factors_not_counted.length).toBeGreaterThan(0);
+    expect(s.factors_not_checked.length).toBeGreaterThan(0);
     expect(summary(fullResult).quick_match).toBe(false);
   });
 
@@ -94,7 +103,7 @@ describe("matchContext", () => {
     const legacy = structuredClone(fullResult);
     for (const factor of legacy.match!.factors) delete (factor as { checked?: boolean }).checked;
     const s = summary(legacy);
-    expect(s.factors_not_counted).toEqual([]);
+    expect(s.factors_not_checked).toEqual([]);
     expect(s.factors_agreeing.length + s.factors_not_agreeing.length).toBe(legacy.match!.factors.length);
   });
 

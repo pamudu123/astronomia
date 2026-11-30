@@ -161,7 +161,7 @@ test("a match can be shared", async ({ page }) => {
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("[data-share-preview]")).toContainText("A porondam match");
-  await expect(dialog.locator("[data-share-preview]")).toContainText("13 of 18 factors agree");
+  await expect(dialog.locator("[data-share-preview]")).toContainText("13 of 20 factors agree");
   const fields = dialog.locator("[data-share-fields]");
   await expect(fields).toContainText(FIELDS_LEAD);
   await expect(fields.locator('[data-share-field="names"]')).toHaveText("NamesHidden");

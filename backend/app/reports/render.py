@@ -413,6 +413,8 @@ def _factor(factor: FactorOut, table: dict[str, Any]) -> dict[str, Any]:
         "result": (
             report["not_counted"]
             if not factor.checked
+            else report["medium"]
+            if factor.passed and factor.medium
             else report["pass"]
             if factor.passed
             else report["fail"]

@@ -22,7 +22,8 @@ description: How to write natural, polite spoken Sinhala for the site, which wor
 | does not agree | නොගැළපේ |
 | essential check | අත්‍යවශ්‍ය පරීක්ෂාව |
 | Rajju and Vedha | රජ්ජු සහ වේධ |
-| not counted | ගණනට නැත |
+| not checked (needs full birth details) | පරීක්ෂා කළ නොහැක |
+| medium (agrees partly) | මධ්‍යම |
 | Mars check | කුජ දෝෂය |
 | birth star | උපන් නැකත |
 | rising sign | ලග්නය |

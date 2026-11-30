@@ -120,6 +120,9 @@ factors:
     type: group_pairs
     table: gana
     pass: [[deva, deva], [manushya, manushya], [rakshasa, rakshasa], [deva, manushya]]
+    # Medium (madhyama) results agree, but only partly. They count in full; the page shows
+    # them as medium. Read from purahada.lk's results (docs/03, tests/golden).
+    medium: [[deva, manushya]]
   - {id: mahendra, type: count_in, pass: [4, 7, 10, 13, 16, 19, 22, 25]}
   - {id: stree_deergha, type: count_above, threshold: 13}
   - id: yoni
@@ -137,12 +140,14 @@ factors:
     table: pakshi
     # The owl is the enemy of every other bird, and the eagle of the cock and the peacock.
     fail: [[owl, eagle], [owl, crow], [owl, cock], [owl, peacock], [eagle, cock], [eagle, peacock]]
+    medium_ordered: [[eagle, crow]]
   - id: linga
     type: group_pairs_ordered
     table: linga
     # Bride first. A female bride with a male groom is best; two female stars also agree.
     # A neuter star with a female one counts as partly agreeing.
     pass: [[female, male], [female, female], [female, neuter], [neuter, female]]
+    medium: [[female, neuter]]
   - id: weekday
     type: weekday_count_avoid
     # The groom born on the weekday one or two days before the bride's does not agree.
@@ -155,15 +160,18 @@ factors:
     table: bhuta
     # The same element agrees. Water with fire does not. Any other pair partly agrees.
     fail: [[apo, tejo]]
+    medium: different
   - id: vruksha
     type: group_pairs_ordered
     table: vruksha
     # Bride first. Two hard trees do not agree; a hard tree bride with a milk tree groom partly agrees.
     pass: [[kiri, kiri], [kiri, hara], [hara, kiri]]
+    medium_ordered: [[hara, kiri]]
   - id: ayusha
     type: distance28_avoid
     # 1 to 2 and 11 to 15 agree, 6 to 10 partly agree, 3 to 5 do not.
     fail: [3, 4, 5]
+    medium: [6, 7, 8, 9, 10]
   - id: graha
     type: lagna_and_moon_lords
     # Four checks: each lagna lord towards the other, and each Moon sign lord towards the other.
