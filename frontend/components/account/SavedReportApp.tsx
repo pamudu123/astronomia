@@ -99,7 +99,6 @@ export function SavedReportApp({ lang, id, dict }: Props) {
         <HadahanResult
           lang={lang}
           t={dict.hadahan.result}
-          check={dict.hadahan.chartCheck}
           labels={labels}
           result={saved.hadahan_result.result}
           name={saved.hadahan_result.name}

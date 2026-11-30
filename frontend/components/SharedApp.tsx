@@ -119,7 +119,6 @@ export function SharedApp({ lang, code, dict }: Props) {
         <HadahanResult
           lang={lang}
           t={dict.hadahan.result}
-          check={dict.hadahan.chartCheck}
           labels={labels}
           result={shared.hadahan.result}
           name={shared.hadahan.name}

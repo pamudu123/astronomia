@@ -9,6 +9,7 @@ import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
+import { withSign } from "@/components/SignName";
 import { type PersonalYear, fetchPersonalYear } from "@/lib/yearly";
 
 import { Lock } from "@/components/Icons";
@@ -86,7 +87,7 @@ export function PersonalYearly({ t, names, hadahan, lang, year, ask }: Props) {
         </h2>
         <AiExplain chapters={PAGE_PLACES.year} lang={lang} facts={context} />
         <p className={changeStyles.facts}>
-          <span>{fill(p.yourLagna, { lagna: result.lagna.sign_name })}</span>
+          <span>{withSign(p.yourLagna, "lagna", result.lagna.sign, result.lagna.sign_name)}</span>
           <span>{fill(p.yourMoon, { sign: result.gochara.sign_name })}</span>
         </p>
         <YearView

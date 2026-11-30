@@ -75,6 +75,8 @@ type Props = {
   numbered?: boolean;
   /** The birth date under the title. Left out when a shared chart hides it. */
   subtitle?: string;
+  /** False draws the lines at once, without drawing them in (small charts for checking). */
+  drawIn?: boolean;
 };
 
 export function Kendara({
@@ -88,6 +90,7 @@ export function Kendara({
   houses = [],
   numbered = false,
   subtitle,
+  drawIn = true,
 }: Props) {
   const marked = highlight === undefined ? [] : [highlight].flat();
   const byHouse = new Map<number, Placed[]>();
@@ -116,7 +119,8 @@ export function Kendara({
             {house}
           </text>
         ))}
-      <path d={LINES} className={styles.lines} />
+      {/* Measured as 1, so the drawing-in dash always covers every line, whatever their length. */}
+      <path d={LINES} pathLength={1} className={drawIn ? styles.linesDrawn : styles.lines} />
       <text x="150" y="20" className={styles.lagnaMark}>
         {lagnaMark}
       </text>

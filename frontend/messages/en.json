@@ -296,9 +296,6 @@
     },
     "chartCheck": {
       "title": "Check the chart",
-      "lead": "Worked out from the details above. Compare it with your horoscope copy before you go on.",
-      "resultTitle": "Check against your horoscope copy",
-      "resultLead": "If a chart here differs from your copy, check the birth time (AM or PM) and the place.",
       "bothTitle": "Both charts",
       "bothLead": "Each person's rashi and navamsha charts. If one differs from their horoscope copy, check that birth time (AM or PM) and place.",
       "working": "Working out the chart…",
@@ -308,7 +305,7 @@
       "navamsha": "Navamsha",
       "lagna": "Lagna {sign}",
       "navamshaLagna": "Navamsha lagna {sign}",
-      "star": "Birth star {star}, pada {pada}",
+      "star": "Birth star {star}",
       "chartLabel": "{chart} chart in the Sri Lankan square layout, with the lagna at the top.",
       "lagnaMark": "Lagna"
     },
@@ -528,6 +525,8 @@
       "mediumNote": "Medium agrees only partly, and counts as agreeing.",
       "notAgrees": "Does not agree",
       "kuja": "Kuja dosha",
+      "kujaShow": "See how this was worked out",
+      "kujaHide": "Hide the details",
       "present": "Present",
       "absent": "Not present",
       "kujaQuick": "Kuja dosha needs the full birth details of both people.",

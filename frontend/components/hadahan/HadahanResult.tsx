@@ -47,15 +47,12 @@ import { Forecast } from "./Forecast";
 import styles from "./HadahanResult.module.css";
 import { Kendara } from "./Kendara";
 import { LifeRoad } from "./LifeRoad";
-import { ChartPair, type ChartCheckText } from "./ChartPair";
 import { RememberChart } from "./RememberChart";
 import { SummaryCards } from "./SummaryCards";
 
 type Props = {
   lang: Locale;
   t: Dictionary["hadahan"]["result"];
-  /** Text for the rashi and navamsha charts beside the birth details, to check against a copy. */
-  check: ChartCheckText;
   labels: Labels;
   result: AnyHadahan;
   name: string;
@@ -111,7 +108,6 @@ export function HadahanResult(props: Props) {
 function HadahanResultPage({
   lang,
   t,
-  check,
   labels,
   result,
   name,
@@ -337,18 +333,6 @@ function HadahanResultPage({
           )}
         </dl>
         {onEdit && <p className={styles.small}>{t.detailsHint}</p>}
-        {/* Both charts beside the details they came from, to check against a horoscope copy. */}
-        <div className={styles.detailsCharts} data-details-charts>
-          <span className={styles.detailsLabel}>{check.resultTitle}</span>
-          <p className={styles.small}>{check.resultLead}</p>
-          <ChartPair
-            planets={chart.planets}
-            labels={labels}
-            t={check}
-            lagna={chart.lagna.sign}
-            navamshaLagna={chart.lagna.navamsha_sign}
-          />
-        </div>
       </section>
       )}
 

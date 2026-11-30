@@ -62,7 +62,7 @@ test("a birth gives the full hadahan", async ({ page }) => {
   expect(page.url()).not.toContain("1995");
 });
 
-test("the lagna and navamsha charts show under the form, then beside the birth details", async ({ page }) => {
+test("the lagna and navamsha charts show under the form, and not again on the result", async ({ page }) => {
   await mockBackend(page, "en");
   const charts: string[] = [];
   await page.route("**/api/v1/charts", (route) => {
@@ -74,8 +74,14 @@ test("the lagna and navamsha charts show under the form, then beside the birth d
   await fillForm(page);
   const check = page.locator("[data-chart-check]");
   await expect(check).toHaveAttribute("data-chart-check", "ok");
-  await expect(check).toContainText("Birth star Jyeshtha, pada 4");
+  // The birth star alone: the pada is a detail not needed here.
+  await expect(check).toContainText("Birth star Jyeshtha");
+  await expect(check).not.toContainText("pada");
   await expect(check.locator("figcaption")).toHaveText(["Lagna Simha", /^Navamsha lagna /]);
+  // Each lagna in bold, with its sign's picture.
+  await expect(check.locator("figcaption").first().locator("strong")).toHaveText("Simha");
+  await expect(check.locator('figcaption [data-sign="simha"] img')).toHaveCount(1);
+  await expect(check).not.toContainText("Worked out from the details above");
   expect(JSON.parse(charts[0])).toMatchObject({ date: "1995-04-19", time: "14:35", lang: "en" });
 
   // Ticking "I don't know the exact time" hides it: the time is not used.
@@ -83,10 +89,11 @@ test("the lagna and navamsha charts show under the form, then beside the birth d
   await expect(check).toHaveCount(0);
   await page.getByLabel(/don.t know the exact time/).uncheck();
 
+  // The result has the full chart already, so the small pair is not repeated there.
   await page.getByRole("button", { name: "Show my hadahan" }).click();
-  const details = page.locator("[data-details-charts]");
-  await expect(details.getByRole("img", { name: /Rashi chart/ })).toBeVisible();
-  await expect(details.getByRole("img", { name: /Navamsha chart/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nimali's birth chart");
+  await expect(page.locator("[data-chart-pair]")).toHaveCount(0);
+  await expect(page.locator("#chart").getByRole("img", { name: /Rashi chart/ })).toBeVisible();
 });
 
 test("the navamsha chart can be shown", async ({ page }) => {

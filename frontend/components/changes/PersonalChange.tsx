@@ -10,6 +10,7 @@ import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
+import { withSign } from "@/components/SignName";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -77,7 +78,7 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
         </h2>
         <AiExplain chapters={PAGE_PLACES.change} lang={lang} facts={context} />
         <p className={styles.facts}>
-          <span>{fill(p.yourLagna, { lagna: result.lagna.sign_name })}</span>
+          <span>{withSign(p.yourLagna, "lagna", result.lagna.sign, result.lagna.sign_name)}</span>
           <span>{fill(p.yourMoon, { sign: result.gochara.sign_name })}</span>
         </p>
         <CountedView
