@@ -1623,6 +1623,11 @@ export interface components {
              * @default []
              */
             softened_text: string[];
+            /**
+             * Medium
+             * @default false
+             */
+            medium: boolean;
         };
         /** FirstLettersRequest */
         FirstLettersRequest: {
@@ -2615,6 +2620,8 @@ export interface components {
             rashi: string;
             /** Lagna */
             lagna: string | null;
+            /** Navamsha Lagna */
+            navamsha_lagna?: string | null;
             /** Offset Label */
             offset_label: string | null;
             /** Placements */
@@ -2736,6 +2743,8 @@ export interface components {
             sign: string;
             /** House */
             house: number;
+            /** Navamsha House */
+            navamsha_house?: number | null;
         };
         /** PlanetMonthOut */
         PlanetMonthOut: {

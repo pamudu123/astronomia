@@ -119,6 +119,7 @@ export function SharedApp({ lang, code, dict }: Props) {
         <HadahanResult
           lang={lang}
           t={dict.hadahan.result}
+          check={dict.hadahan.chartCheck}
           labels={labels}
           result={shared.hadahan.result}
           name={shared.hadahan.name}
@@ -133,6 +134,7 @@ export function SharedApp({ lang, code, dict }: Props) {
           lang={lang}
           t={dict.porondam.result}
           f={dict.porondam.form}
+          check={dict.hadahan.chartCheck}
           labels={labels}
           result={shared.porondam}
           readOnlyAction={

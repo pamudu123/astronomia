@@ -35,8 +35,10 @@ import {
   fetchTimeline,
   filterFactors,
   isCounted,
+  stateOf,
 } from "@/lib/porondam";
 
+import { ChartPair, type ChartCheckText } from "@/components/hadahan/ChartPair";
 import { WeddingFinder } from "@/components/wedding/WeddingFinder";
 import type { Wedding } from "@/lib/wedding";
 
@@ -51,6 +53,8 @@ type Props = {
   lang: Locale;
   t: Dictionary["porondam"]["result"];
   f: Dictionary["porondam"]["form"];
+  /** Text for both people's rashi and navamsha charts, drawn with full birth details. */
+  check: ChartCheckText;
   labels: Labels;
   result: Porondam;
   /** Share text. Left out on a shared page. */
@@ -91,6 +95,7 @@ function PorondamResultPage({
   lang,
   t,
   f,
+  check,
   labels,
   result,
   share,
@@ -172,6 +177,7 @@ function PorondamResultPage({
   const nameOf = (person: Person, fallback: string) => person.name || fallback;
   const factorName = (factor: Factor) => labels.porondam_factor[factor.id];
   const uncounted = match.factors.filter((factor) => !isCounted(factor)).length;
+  const anyMedium = match.factors.some((factor) => stateOf(factor) === "medium");
 
   // Each person's card: who they are, when they were born (on their own match only: a shared
   // page has no birth details), and their birth star, Moon sign and lagna.
@@ -190,6 +196,14 @@ function PorondamResultPage({
       </span>
     </div>
   );
+
+  // Both charts, with full birth details only: what each person checks against their copy.
+  const charted = (
+    [
+      [bride, f.bride, styles.whoBride],
+      [groom, f.groom, styles.whoGroom],
+    ] as const
+  ).filter(([who]) => who.placements && who.placements.length > 0);
 
   const title = fill(t.title, { bride: nameOf(bride, f.bride), groom: nameOf(groom, f.groom) });
   const report = request ? { kind: "porondam" as const, match: { ...request, lang } } : null;
@@ -253,6 +267,35 @@ function PorondamResultPage({
         </div>
       </section>
 
+      {/* Both people's charts first, so a wrong birth time or place is caught before the reading. */}
+      {charted.length > 0 && (
+        <section
+          className={`rise ${styles.panel}`}
+          style={{ animationDelay: ".05s" }}
+          aria-labelledby="charts-title"
+          data-charts
+        >
+          <h2 id="charts-title" className={`display ${styles.sectionTitle}`}>
+            {check.bothTitle}
+          </h2>
+          <p className="soft">{check.bothLead}</p>
+          <div className={styles.chartsGrid}>
+            {charted.map(([who, fallback, tone]) => (
+              <div key={fallback} className={`${styles.chartsPerson} ${tone}`} data-charts-person>
+                <h3 className={styles.chartsName}>{nameOf(who, fallback)}</h3>
+                <ChartPair
+                  planets={who.placements!}
+                  labels={labels}
+                  t={check}
+                  lagna={who.lagna}
+                  navamshaLagna={who.navamsha_lagna}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/*
         Two answers with equal weight, side by side: how many of the 20 traditional factors
         agree (as a share in the ring, and as a count), and Rajju and Vedha on their own, which
@@ -288,9 +331,18 @@ function PorondamResultPage({
               </p>
               <p className={styles.markerLegend} aria-hidden="true">
                 <span><Check ok /> {t.agrees}</span>
+                {anyMedium && (
+                  <span data-legend="medium">
+                    <span className={styles.legendMedium}>
+                      <Check ok />
+                    </span>{" "}
+                    {t.medium}
+                  </span>
+                )}
                 <span><Check ok={false} /> {t.notAgrees}</span>
                 {uncounted > 0 && <span>– {t.notCounted}</span>}
               </p>
+              {anyMedium && <p className={styles.small}>{t.mediumNote}</p>}
               {uncounted > 0 && <p className={styles.small}>{fill(t.notCountedCount, { count: uncounted })}</p>}
             </MatchGlance>
             <p className={styles.small}>{t.factorsNote}</p>
@@ -393,10 +445,12 @@ function PorondamResultPage({
         <ul className={styles.factorGrid}>
           {filterFactors(match.factors, filter).map((factor, index) => {
             const counted = isCounted(factor);
+            const medium = stateOf(factor) === "medium";
             return (
             <li
               key={factor.id}
               className={`rise lift ${!counted ? styles.factorOff : factor.passed ? styles.factor : styles.factorFail}`}
+              data-grade={stateOf(factor)}
               style={{ animationDelay: `${0.04 * index}s` }}
               id={`factor-${factor.id}`}
               data-factor={factor.id}
@@ -405,9 +459,9 @@ function PorondamResultPage({
               <div className={styles.cardHead}>
                 <h3 className={styles.factorName}>{factorName(factor).name}</h3>
                 {counted ? (
-                  <span className={factor.passed ? styles.pillPass : styles.pillFail}>
+                  <span className={medium ? styles.pillMedium : factor.passed ? styles.pillPass : styles.pillFail}>
                     <Check ok={factor.passed} />
-                    {factor.passed ? t.agrees : t.notAgrees}
+                    {medium ? t.medium : factor.passed ? t.agrees : t.notAgrees}
                   </span>
                 ) : (
                   <span className={styles.pillOff}>{t.notCounted}</span>

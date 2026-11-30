@@ -27,6 +27,7 @@
 }
 
 .segPass,
+.segMedium,
 .segFail,
 .segOff {
   transition: opacity 0.2s ease;
@@ -35,6 +36,13 @@
 
 .segPass {
   fill: var(--teal);
+}
+
+/* Medium still agrees: the same colour, lighter, with an edge. */
+.segMedium {
+  fill: color-mix(in srgb, var(--teal) 45%, transparent);
+  stroke: var(--teal);
+  stroke-width: 0.8;
 }
 
 .segFail {
@@ -159,6 +167,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .segPass,
+  .segMedium,
   .segFail,
   .segOff {
     transition: none;

@@ -46,14 +46,19 @@ test("a quick match by birth stars", async ({ page }) => {
   await page.getByRole("button", { name: "Match the charts" }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nimali and Kasun");
-  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 18 agree");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 20 agree");
   await expect(page.locator('[data-check="rajju"]')).toContainText("Pass");
   await expect(page.locator('[data-check="vedha"]')).toContainText("Pass");
-  // 16 counted factors, and Dina and Graha shown as not counted (they need the birth details).
+  // Out of 20 like a full match: the birth weekdays and Graha need the birth details, so they
+  // show as not checked and count as not agreeing.
   await expect(page.locator("[data-factor]")).toHaveCount(18);
   await expect(page.locator('[data-factor="graha"]')).toHaveAttribute("data-counted", "false");
   await expect(page.locator('[data-factor="weekday"]')).toHaveAttribute("data-counted", "false");
-  await expect(page.locator('[data-factor="weekday"]')).toContainText("Not counted");
+  await expect(page.locator('[data-factor="weekday"]')).toContainText("Not checked");
+  // Deva with Manushya agrees only partly: shown as medium, counted as agreeing.
+  await expect(page.locator('[data-factor="gana"]')).toHaveAttribute("data-grade", "medium");
+  await expect(page.locator('[data-factor="gana"]')).toContainText("Medium");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("Medium agrees only partly, and counts as agreeing.");
   await expect(page.getByText("Kuja dosha needs the full birth details of both people.")).toBeVisible();
   // With the AI off (no AGENT_URL), no AI reading or explain buttons (tests/e2e/ai.spec.ts has them on).
   await expect(page.locator('[data-card="full-reading"]')).toHaveCount(0);
@@ -84,8 +89,8 @@ test("a result without checked counts every factor, and names stay in their cell
   const factors = page.locator('[data-panel="factors"]');
   await expect(factors).toContainText(`${quick.match.score.passed} of ${quick.match.score.total} agree`);
   await expect(factors.locator('[data-marker="off"]')).toHaveCount(0);
-  await expect(factors).not.toContainText("not counted here");
-  await expect(factors.getByRole("link", { name: /: Not counted$/ })).toHaveCount(0);
+  await expect(factors).not.toContainText("could not be checked");
+  await expect(factors.getByRole("link", { name: /: Not checked$/ })).toHaveCount(0);
 
   // No marker's name runs past its own cell.
   const overflowing = await factors.locator("[data-marker]").evaluateAll((items) =>
@@ -101,15 +106,19 @@ test("the summary ring groups all 20 factors by life area, with the share that a
   await page.getByRole("button", { name: "Match the charts" }).click();
 
   const factors = page.locator('[data-panel="factors"]');
-  // One segment per factor, all 20: 18 counted, and Dina and Graha drawn as not counted.
+  // One segment per factor, all 20: the weekday factor and Graha drawn as not checked, and Gana
+  // and Bhutha as medium.
   const ring = factors.locator("[data-ring]");
   await expect(ring).toHaveAttribute("aria-hidden", "true");
   await expect(ring.locator("[data-segment]")).toHaveCount(20);
   await expect(ring.locator('[data-segment="off"]')).toHaveCount(2);
-  await expect(ring.locator('[data-segment="pass"]')).toHaveCount(13);
-  // The middle shows the share that agree, 13 of 18; screen readers hear it with the count.
-  await expect(ring).toContainText("72%");
-  await expect(factors).toContainText("72% of the counted factors agree (13 of 18)");
+  await expect(ring.locator('[data-segment="pass"]')).toHaveCount(11);
+  await expect(ring.locator('[data-segment="medium"]')).toHaveCount(2);
+  // The middle shows the share that agree, medium included, 13 of 20; screen readers hear it
+  // with the count.
+  await expect(ring).toContainText("65%");
+  await expect(factors).toContainText("65% of the factors agree (13 of 20)");
+  await expect(factors.getByRole("link", { name: "Gana: Medium" })).toBeVisible();
 
   const themes = factors.locator("[data-theme]");
   await expect(themes).toHaveCount(5);
@@ -117,7 +126,8 @@ test("the summary ring groups all 20 factors by life area, with the share that a
     "Long life and health4 of 4 agree",
     "Bond and temperament5 of 8 agree",
     "Family and children1 of 3 agree",
-    "Planets and birth days1 of 1 agree",
+    // The two factors not checked count in their group too, as not agreeing.
+    "Planets and birth days1 of 3 agree",
     "Essential checks2 of 2 agree",
   ]);
   await expect(factors.locator('[data-theme="planets"] [data-marker="off"]')).toHaveCount(2);
@@ -558,7 +568,7 @@ test("the wedding finder asks for at least one ceremony, and survives a failure"
   await section.getByLabel("Poruwa ceremony").check();
   await section.getByRole("button", { name: "Find dates" }).click();
   await expect(section.getByRole("alert")).toHaveText("We could not search. Please try again.");
-  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 18 agree");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 20 agree");
 });
 
 test("each way of matching says what it compares, before anything is typed", async ({ page }) => {
@@ -582,8 +592,8 @@ test("the result shows the count and the separate checks side by side, with no v
   const factors = page.locator('[data-panel="factors"]');
   const checks = page.locator('[data-panel="checks"]');
   await expect(factors).toContainText("Traditional factors");
-  await expect(factors).toContainText("13 of 18 agree");
-  await expect(factors).toContainText("2 not counted here");
+  await expect(factors).toContainText("13 of 20 agree");
+  await expect(factors).toContainText("2 could not be checked");
   await expect(factors).toContainText("a guide, not a forecast");
   await expect(checks).toContainText("Separate traditional checks");
   await expect(checks).toContainText("Rajju and Vedha");
@@ -593,12 +603,12 @@ test("the result shows the count and the separate checks side by side, with no v
 
   // Every factor is named, with its outcome in words as well as colour.
   await expect(factors.locator("[data-marker]")).toHaveCount(20);
-  await expect(factors.getByRole("link", { name: "Graha: Not counted" })).toBeVisible();
+  await expect(factors.getByRole("link", { name: "Graha: Not checked" })).toBeVisible();
 
   // A factor's link opens its explanation, even when the filter would hide it.
   await openFactors(page);
   await page.getByRole("button", { name: "Agree", exact: true }).click();
-  await factors.getByRole("link", { name: "Graha: Not counted" }).click();
+  await factors.getByRole("link", { name: "Graha: Not checked" }).click();
   await expect(page.locator("#factor-graha")).toBeInViewport();
 
   await expect(page.getByRole("link", { name: "See why" })).toHaveAttribute("href", "#factors-title");
@@ -789,7 +799,7 @@ test("a finished match stays when the backend does not answer after a reload", a
   await expect(page.locator('[data-panel="factors"]')).toBeVisible();
   await page.route("**/api/v1/porondam", (route) => route.fulfill({ status: 503, body: "" }));
   await page.reload();
-  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 18 agree");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 20 agree");
 });
 
 test("the match form recovers when its names cannot be loaded, keeping what was typed", async ({ page }) => {
@@ -928,4 +938,72 @@ test("a paid report says so, and opens the wedding finder with no payment of its
   await expect(top.getByRole("link", { name: "Get the full report" })).toHaveCount(0);
   await expect(top.getByRole("button", { name: "Download PDF", exact: true })).toBeVisible();
   await expect(page.locator('[data-card="wedding"]')).not.toHaveAttribute("data-locked", "wedding_dates");
+});
+
+test("each person's lagna and navamsha charts show under their details, then on the result", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-full-en.json");
+  // The chart alone, for checking the details while typing: the saved hadahan answer has it.
+  const charts: string[] = [];
+  await page.route("**/api/v1/charts", (route) => {
+    charts.push(route.request().postData() ?? "");
+    return route.fulfill({ contentType: "application/json", body: fixture("hadahan-en.json") });
+  });
+  // The match with each planet's houses, as the backend now sends them, from the same chart.
+  const chart = JSON.parse(fixture("hadahan-en.json")).chart;
+  const match = JSON.parse(fixture("porondam-full-en.json"));
+  for (const role of ["bride", "groom"]) {
+    match[role].navamsha_lagna = chart.lagna.navamsha_sign;
+    match[role].placements = chart.planets.map((p: { body: string; sign: string; house: number; navamsha_house: number }) => ({
+      body: p.body,
+      sign: p.sign,
+      house: p.house,
+      navamsha_house: p.navamsha_house,
+    }));
+  }
+  await page.route("**/api/v1/porondam", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(match) }));
+
+  await page.goto("/en/porondam");
+  const bride = person(page, "Bride");
+  await expect(bride.locator("[data-chart-check]")).toHaveCount(0); // nothing until the details are in
+  await fullForm(page);
+  for (const role of ["Bride", "Groom"]) {
+    const check = person(page, role).locator("[data-chart-check]");
+    await expect(check).toHaveAttribute("data-chart-check", "ok");
+    await expect(check.getByRole("img", { name: /Rashi chart/ })).toBeVisible();
+    await expect(check.getByRole("img", { name: /Navamsha chart/ })).toBeVisible();
+    await expect(check).toContainText("Lagna Simha");
+  }
+  // The birth went in the body of a POST, as on matching.
+  expect(JSON.parse(charts[0])).toMatchObject({ time: "10:00", lang: "en" });
+  expect(page.url()).not.toContain("1995");
+
+  await page.locator("#match-consent").check();
+  await submitMatch(page);
+  const both = page.locator("[data-charts]");
+  await expect(both.getByRole("heading", { name: "Both charts" })).toBeVisible();
+  await expect(both.locator("[data-charts-person]")).toHaveCount(2);
+  await expect(both.getByRole("img", { name: /Navamsha chart/ })).toHaveCount(2);
+});
+
+test("a match saved before the navamsha was sent shows the rashi charts only", async ({ page }) => {
+  const chart = JSON.parse(fixture("hadahan-en.json")).chart;
+  const match = JSON.parse(fixture("porondam-full-en.json"));
+  for (const role of ["bride", "groom"])
+    match[role].placements = chart.planets.map((p: { body: string; sign: string; house: number }) => ({
+      body: p.body,
+      sign: p.sign,
+      house: p.house,
+    }));
+  await mockBackend(page, "en", "porondam-full-en.json");
+  await page.route("**/api/v1/charts", (route) => route.fulfill({ status: 503, body: "" }));
+  await page.route("**/api/v1/porondam", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(match) }));
+  await page.goto("/en/porondam");
+  await fullForm(page);
+  // The chart could not be drawn, which does not stop the match.
+  await expect(person(page, "Bride").locator("[data-chart-check]")).toHaveAttribute("data-chart-check", "failed");
+  await page.locator("#match-consent").check();
+  await submitMatch(page);
+  const both = page.locator("[data-charts]");
+  await expect(both.getByRole("img", { name: /Rashi chart/ })).toHaveCount(2);
+  await expect(both.getByRole("img", { name: /Navamsha chart/ })).toHaveCount(0);
 });

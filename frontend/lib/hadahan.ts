@@ -11,7 +11,9 @@ export type Planet = Chart["planets"][number];
 export type Dasha = NonNullable<AnyHadahan["dasha"]>;
 export type Period = Dasha["periods"][number];
 export type Kuja = NonNullable<Hadahan["kuja"]>;
-export type ForecastResult = components["schemas"]["ForecastResponse"];
+/** POST /v1/charts: the chart alone, for checking the details before going on. */
+export type ChartResult = components["schemas"]["ChartResponse"];
+export type ForecastResult =components["schemas"]["ForecastResponse"];
 export type Forecast = NonNullable<ForecastResult["forecast"]>;
 export type Place = components["schemas"]["PlaceOut"];
 export type TimeResult = components["schemas"]["TimeResolveResponse"];
@@ -125,6 +127,21 @@ export async function fetchHadahan(request: BirthRequest, lang: Locale): Promise
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...request, lang }),
+    }),
+  );
+}
+
+/**
+ * The chart alone, without the dasha or Kuja dosha: quick enough to draw under the form while
+ * the details are typed, so they can be checked against a paper horoscope before going on.
+ */
+export async function fetchChart(request: BirthRequest, lang: Locale, signal?: AbortSignal): Promise<ChartResult> {
+  return getJson<ChartResult>(
+    await fetch(`${API}/v1/charts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...request, lang }),
+      signal,
     }),
   );
 }

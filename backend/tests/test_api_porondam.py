@@ -14,8 +14,9 @@ def test_quick_match(client: TestClient) -> None:
         },
     ).json()
     assert body["status"] == "ok"
-    # The birth weekdays are unknown, so that factor is shown but not counted.
-    assert body["match"]["score"] == {"passed": 13, "total": 18}
+    # The birth weekdays are unknown, so that factor is shown as not checked.
+    # Out of 20 like a full match: the two factors that need birth details count as not agreeing.
+    assert body["match"]["score"] == {"passed": 13, "total": 20}
     assert body["match"]["rule_set"] == "porondam_si_v3"
     weekday = next(f for f in body["match"]["factors"] if f["id"] == "weekday")
     assert weekday["checked"] is False
@@ -25,7 +26,13 @@ def test_quick_match(client: TestClient) -> None:
     assert body["kuja"] is None  # needs full birth details
     assert body["bride"]["rashi"] == "vrischika"
     assert body["bride"]["placements"] is None  # only with full birth details
+    assert body["bride"]["navamsha_lagna"] is None
+    # Deva with Manushya agrees, but only partly: shown as medium, counted in full.
+    gana = next(f for f in body["match"]["factors"] if f["id"] == "gana")
+    assert gana["passed"] is True
+    assert gana["medium"] is True
     dina = next(f for f in body["match"]["factors"] if f["id"] == "dina")
+    assert dina["medium"] is False
     assert dina["reason"].startswith("Counting from the bride's star, the groom's is number 15.")
 
 
@@ -37,8 +44,16 @@ def test_full_match_with_kuja_for_both(client: TestClient) -> None:
     # Each planet's sign and house, for the marriage combinations (docs/17, match chapter 5).
     placements = {p["body"]: p for p in body["bride"]["placements"]}
     assert len(placements) == 9
-    assert placements["moon"] == {"body": "moon", "sign": "vrischika", "house": 4}
-    assert all(set(p) == {"body", "sign", "house"} for p in placements.values())
+    assert placements["moon"]["sign"] == "vrischika"
+    assert placements["moon"]["house"] == 4
+    assert all(set(p) == {"body", "sign", "house", "navamsha_house"} for p in placements.values())
+    # The navamsha too, for drawing both charts on the result: the same as the bride's own chart.
+    birth = {key: value for key, value in NIMALI.items() if key != "name"}
+    chart = client.post("/v1/charts", json=birth).json()["chart"]
+    assert body["bride"]["navamsha_lagna"] == chart["lagna"]["navamsha_sign"]
+    assert {p["body"]: p["navamsha_house"] for p in placements.values()} == {
+        p["body"]: p["navamsha_house"] for p in chart["planets"]
+    }
     assert body["kuja"]["comparison"] in ("both", "neither", "bride_only", "groom_only")
     assert body["kuja"]["bride"]["present"] is True
     assert "කුජ" in body["kuja"]["reason"]
@@ -109,7 +124,7 @@ def test_stars_that_match_one_star(client: TestClient) -> None:
     assert len(body["matches"]) == 36
     rohini = next(m for m in body["matches"] if m["nakshatra"] == "rohini")
     # The same pair as the quick match above.
-    assert rohini["score"] == {"passed": 13, "total": 18}
+    assert rohini["score"] == {"passed": 13, "total": 20}
     assert rohini["essential_pass"] is True
     assert [c["id"] for c in rohini["hard_checks"]] == ["rajju", "vedha"]
     assert body["matches"][0]["essential_pass"] is True

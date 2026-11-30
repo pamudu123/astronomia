@@ -99,6 +99,7 @@ export function SavedReportApp({ lang, id, dict }: Props) {
         <HadahanResult
           lang={lang}
           t={dict.hadahan.result}
+          check={dict.hadahan.chartCheck}
           labels={labels}
           result={saved.hadahan_result.result}
           name={saved.hadahan_result.name}
@@ -115,6 +116,7 @@ export function SavedReportApp({ lang, id, dict }: Props) {
           lang={lang}
           t={dict.porondam.result}
           f={dict.porondam.form}
+          check={dict.hadahan.chartCheck}
           labels={labels}
           result={saved.porondam_result}
           share={dict.share}

@@ -53,7 +53,7 @@ def test_version_one_still_loads() -> None:
     assert old.rule_set == "porondam_si_v1"
     assert len(old.scored) == 11
     two = match(star_point("anuradha", 2), star_point("rohini", 1), version="porondam_si_v2")
-    assert len(two.scored) == 14
+    assert len(two.scored) == 15  # the weekday factor too, unchecked: every factor counts
 
 
 @pytest.mark.parametrize(
@@ -159,8 +159,9 @@ def test_vedha_in_both_directions() -> None:
 
 def test_score_and_summary() -> None:
     result = match(star_point("anuradha", 2), star_point("rohini", 1))
-    # A birth star only match has no weekdays or lagnas: 18 counted factors, and all 20 with them.
-    assert len(result.scored) == 18
+    # A birth star only match has no weekdays or lagnas: still out of 20, the two unchecked
+    # factors counting as not agreeing.
+    assert len(result.scored) == 20
     assert [f.id for f in result.unchecked] == ["weekday", "graha"]
     assert len(result.hard_checks) == 2
     assert result.passed == 13

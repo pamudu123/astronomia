@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { type Labels, fill } from "@/lib/hadahan";
-import { type Factor, groupFactors, isCounted, ringSegments } from "@/lib/porondam";
+import { type Factor, type FactorState, groupFactors, ringSegments, stateOf } from "@/lib/porondam";
 
 import { Check } from "./Check";
 import styles from "./MatchGlance.module.css";
@@ -22,8 +22,15 @@ type Props = {
   children?: React.ReactNode;
 };
 
-type State = "pass" | "fail" | "off";
-const stateOf = (factor: Factor): State => (!isCounted(factor) ? "off" : factor.passed ? "pass" : "fail");
+type State = FactorState;
+const SEGMENT: Record<State, string> = { pass: styles.segPass, medium: styles.segMedium, fail: styles.segFail, off: styles.segOff };
+const MARKER: Record<State, string> = {
+  pass: page.markerPass,
+  medium: page.markerMedium,
+  fail: page.markerFail,
+  off: page.markerOff,
+};
+const PILL: Record<State, string> = { pass: page.pillPass, medium: page.pillMedium, fail: page.pillFail, off: page.pillOff };
 
 // The ring, in the SVG's own units.
 const CENTRE = 60;
@@ -65,7 +72,8 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
     GROUP_GAP,
     SEGMENT_GAP,
   );
-  const status = (state: State) => (state === "off" ? t.notCounted : state === "pass" ? t.agrees : t.notAgrees);
+  const status = (state: State) =>
+    ({ off: t.notCounted, pass: t.agrees, medium: t.medium, fail: t.notAgrees })[state];
   const keyOf = (id: string) => id || "rest";
 
   let index = 0;
@@ -78,7 +86,7 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
         <a key={factor.id} href={`#factor-${factor.id}`} tabIndex={-1} onClick={onPick}>
           <path
             d={arc(start, end)}
-            className={`${state === "off" ? styles.segOff : state === "pass" ? styles.segPass : styles.segFail} ${dim ? styles.dim : ""}`}
+            className={`${SEGMENT[state]} ${dim ? styles.dim : ""}`}
             data-segment={state}
           >
             <title>{`${labels.porondam_factor[factor.id]?.name ?? factor.id}: ${status(state)}`}</title>
@@ -147,8 +155,8 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
                       </th>
                       <td className={styles.tableArea}>{group.name}</td>
                       <td>
-                        <span className={state === "off" ? page.pillOff : state === "pass" ? page.pillPass : page.pillFail}>
-                          {state !== "off" && <Check ok={state === "pass"} />}
+                        <span className={PILL[state]}>
+                          {state !== "off" && <Check ok={state !== "fail"} />}
                           {status(state)}
                         </span>
                       </td>
@@ -192,13 +200,18 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
                       <a
                         href={`#factor-${factor.id}`}
                         aria-label={`${name}: ${status(state)}`}
-                        className={state === "off" ? page.markerOff : state === "pass" ? page.markerPass : page.markerFail}
+                        className={MARKER[state]}
                         onClick={onPick}
                       >
                         <span className={page.markerIcon} aria-hidden="true">
-                          {state === "off" ? "–" : <Check ok={state === "pass"} />}
+                          {state === "off" ? "–" : <Check ok={state !== "fail"} />}
                         </span>
                         <span className={page.markerName}>{name}</span>
+                        {state === "medium" && (
+                          <span className={page.markerTag} aria-hidden="true">
+                            {t.medium}
+                          </span>
+                        )}
                       </a>
                     </li>
                   );

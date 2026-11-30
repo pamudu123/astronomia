@@ -9,6 +9,7 @@ import { type PersonalChange as Data, fetchPersonalChange } from "@/lib/changes"
 import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { useHydrated } from "@/lib/useHydrated";
+import { useLabels } from "@/lib/useLabels";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -34,6 +35,8 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
   const hydrated = useHydrated();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
+  // For the lagna and navamsha charts drawn under the form, to check against a horoscope copy.
+  const { labels } = useLabels(lang);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Data | null>(null);
@@ -143,6 +146,7 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
           busy={busy}
           error={error}
           embedded={{ title: p.title, lead: p.lead, submit: p.submit, working: p.working }}
+          preview={{ labels }}
           onSubmit={(request, values) => {
             setForm(values);
             void run(request);

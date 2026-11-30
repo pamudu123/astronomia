@@ -4661,6 +4661,11 @@
             "type": "array",
             "title": "Softened Text",
             "default": []
+          },
+          "medium": {
+            "type": "boolean",
+            "title": "Medium",
+            "default": false
           }
         },
         "type": "object",
@@ -7487,6 +7492,17 @@
             ],
             "title": "Lagna"
           },
+          "navamsha_lagna": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navamsha Lagna"
+          },
           "offset_label": {
             "anyOf": [
               {
@@ -7905,6 +7921,17 @@
           "house": {
             "type": "integer",
             "title": "House"
+          },
+          "navamsha_house": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navamsha House"
           }
         },
         "type": "object",

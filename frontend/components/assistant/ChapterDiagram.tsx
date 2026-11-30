@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { type ChapterId } from "@/lib/assistant/explain";
 import { CHAPTER_VISUAL, type VisualName, WHEEL, barLayout, point, wheelLayout } from "@/lib/assistant/visuals";
 import { type AnyHadahan, type Chart, type Dasha, type Kuja, type Labels, fill } from "@/lib/hadahan";
-import { type Porondam, isCounted } from "@/lib/porondam";
+import { type Porondam, stateOf } from "@/lib/porondam";
 import { RASHI } from "@/lib/rashi";
 
 import styles from "./ChapterDiagram.module.css";
@@ -357,7 +357,7 @@ function drawMatch(t: Words, { visual, result, labels }: MatchParts & { visual: 
               const [x2, y2] = point(a1, 140);
               const [x3, y3] = point(a1, 112);
               const [x4, y4] = point(a0, 112);
-              const state = !isCounted(factor) ? "off" : factor.passed ? "pass" : "fail";
+              const state = stateOf(factor);
               return (
                 <path
                   key={factor.id}
@@ -379,6 +379,9 @@ function drawMatch(t: Words, { visual, result, labels }: MatchParts & { visual: 
           <div>
             <p className={styles.value}>{fill(t.score, { passed: match.score.passed, total: match.score.total })}</p>
             <p className={styles.legend} data-state="pass">{t.pass}</p>
+            {all.some((factor) => stateOf(factor) === "medium") && (
+              <p className={styles.legend} data-state="medium">{t.medium}</p>
+            )}
             <p className={styles.legend} data-state="fail">{t.fail}</p>
             <p className={styles.legend} data-state="off">{t.notCounted}</p>
           </div>
