@@ -326,6 +326,8 @@ for (const [button, title] of [
 test("the buying dialog fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const { dialog } = await openOnReport(page);
+  // Once it has come up from the bottom.
+  await dialog.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   const box = await dialog.boundingBox();
   expect(box?.width).toBeLessThanOrEqual(360);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
