@@ -154,3 +154,24 @@ def test_the_comparison_reads_both_match_skills_and_never_chooses() -> None:
     assert "to get an idea, not to decide on" in prompt
     assert "You are never given names" in prompt
     assert "# Skill: writing in Sinhala" in system_prompt("compare.matches", "si")
+
+
+def test_a_letter_of_another_script_is_found() -> None:
+    from app.explain import stray_letter
+
+    assert stray_letter("ඔබේ ලග්නය මේෂ. Your rising sign is Mesha. 💼 2026-12-01 (10th)") is None
+    assert stray_letter("தமிழ்") is None
+    assert stray_letter("කෙළින් ярьж") == "я"
+
+
+def test_a_chapter_with_another_script_is_broken_off(settings: Settings) -> None:
+    model = RecordingModel(responses=[AIMessage(content="කෙළින් ярьж")])
+    client = TestClient(
+        create_app(settings, model=model, explain_model=model), raise_server_exceptions=False
+    )
+    body = {"id": "nakath.day", "language": "si", "facts": {}}
+    try:
+        text = client.post("/agent/explain", json=body).text
+    except Exception:  # the stream is cut: the client sees an error, never a whole chapter
+        text = ""
+    assert "ярьж" not in text

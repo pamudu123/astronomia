@@ -37,6 +37,13 @@ describe("kept chapters", () => {
     expect(await keptChapter({ ...asked, id: "chart.love" }, send)).toBeNull();
   });
 
+  it("writes the wedding chapter for the facts sent, never from an earlier search", async () => {
+    const send = answer({ chapters: { "match.wedding": "Dates of an earlier search." } });
+    const wedding = { ...asked, id: "match.wedding", report: { kind: "porondam" } };
+    expect(await keptChapter(wedding, send)).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("asks nothing without a report, a sign in, or for another page's chapter", async () => {
     const send = answer({ chapters: {} });
     expect(await keptChapter({ ...asked, report: undefined }, send)).toBeNull();

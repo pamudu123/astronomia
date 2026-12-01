@@ -166,7 +166,13 @@ function HadahanResultPage({
   const extraFacts = useMemo(() => {
     if (!request) return undefined;
     const withExtras = extras ? chartExtrasContext(facts, extras) : null;
-    return Object.fromEntries(CHART_EXTRA.map((id) => [id, withExtras]));
+    // A chapter whose own facts could not be fetched is not written: without Saturn's periods
+    // the Saturn chapter would be made up, and a paid report keeps a chapter for good.
+    const has: Partial<Record<ChapterId, boolean>> = {
+      "chart.saturn": Boolean(extras?.journey),
+      "chart.ahead": Boolean(extras?.upcoming),
+    };
+    return Object.fromEntries(CHART_EXTRA.map((id) => [id, has[id] ? withExtras : null]));
   }, [request, extras, facts]);
   // The reading's chapters, then the topic-only ones: what the chat hears about and the PDF
   // prints (the paid PDF writes any not written yet).

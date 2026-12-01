@@ -39,3 +39,21 @@ export function canUse(feature: Feature, access: AccessState = NO_REPORT): boole
 export function isReportChapter(id: string): boolean {
   return id.startsWith("chart.") || id.startsWith("match.");
 }
+
+/** Each kind of report has its own chapters: a match report never unlocks a chart chapter. */
+export function chapterFitsReport(id: string, report: unknown): boolean {
+  const kind = (report as { kind?: unknown } | null)?.kind;
+  if (kind === "hadahan") return id.startsWith("chart.");
+  if (kind === "porondam") return id.startsWith("match.");
+  return false;
+}
+
+/**
+ * Chapters written from something the person can change after paying: the wedding dates are
+ * those of the latest search. A paid report keeps the newest text of these, and they are
+ * written again when their facts change. Every other chapter is written once. The backend
+ * knows the same list (backend/app/api/chapters.py).
+ */
+export function isRewrittenChapter(id: string): boolean {
+  return id === "match.wedding";
+}

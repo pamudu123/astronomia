@@ -70,7 +70,7 @@ Backend (Render, `astronomia-api`):
 | `ASTRONOMIA_CHAT_ACCOUNT_DAILY_USD` | 1.0 | The hard daily ceiling per account |
 | `ASTRONOMIA_CHAT_TIME_ZONE` | Asia/Colombo | Whose midnight starts a new day |
 
-AI service (Render, `astronomia-agent`): `ASTRONOMIA_AGENT_CHAT_KEY` (copied from the backend by `render.yaml`; required in production), and the model's prices in US dollars per million tokens, `ASTRONOMIA_AGENT_PRICE_INPUT` (default 0.25), `ASTRONOMIA_AGENT_PRICE_CACHED_INPUT` (0.025) and `ASTRONOMIA_AGENT_PRICE_OUTPUT` (2.0). **The defaults are placeholders: set them to OpenAI's prices for the model in use**, or the measured cost and the allowance are off by the same factor.
+AI service (Render, `astronomia-agent`): `ASTRONOMIA_AGENT_CHAT_KEY` (copied from the backend by `render.yaml`; required in production), and the model's prices in US dollars per million tokens, `ASTRONOMIA_AGENT_PRICE_INPUT` (default 0.10), `ASTRONOMIA_AGENT_PRICE_CACHED_INPUT` (0.01) and `ASTRONOMIA_AGENT_PRICE_OUTPUT` (0.50). The defaults are gpt-6-luna's list prices as of December 2026. **Change them when the model or its prices change**, or the measured cost and the allowance are off by the same factor.
 
 Website (Vercel): `CHAT_KEY`, the same value as `ASTRONOMIA_CHAT_KEY`.
 

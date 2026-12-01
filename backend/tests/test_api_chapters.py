@@ -268,3 +268,25 @@ def test_the_free_match_pdf_has_no_cover_and_no_ai_text(client: TestClient) -> N
     assert "PREMIUM" not in printed and "AI words." not in printed
     assert "In this report" not in printed
     assert pages <= 4
+
+
+def test_the_wedding_chapter_follows_the_latest_search(client: TestClient) -> None:
+    sign_in(client)
+    unlock(client, "pamudu", porondam())
+    first = keep(client, "Dates in March.", "match.wedding", report=porondam())
+    assert first.json() == {"text": "Dates in March."}
+    # A new search gives other dates: the chapter written for them takes the old one's place.
+    again = keep(client, "Dates in June.", "match.wedding", report=porondam())
+    assert again.json() == {"text": "Dates in June."}
+    assert kept(client, report=porondam())["match.wedding"] == "Dates in June."
+    # Every other chapter is still written once.
+    keep(client, "First.", "match.summary", report=porondam())
+    assert keep(client, "Second.", "match.summary", report=porondam()).json() == {"text": "First."}
+
+
+def test_a_report_keeps_only_its_own_kind_of_chapter(client: TestClient) -> None:
+    sign_in(client)
+    unlock(client, "pamudu", porondam())
+    assert keep(client, "x", "chart.work", report=porondam()).status_code == 422
+    unlock(client, "pamudu")
+    assert keep(client, "x", "match.summary").status_code == 422
