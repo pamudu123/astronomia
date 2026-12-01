@@ -5,10 +5,12 @@
  * details stay out of addresses, history and server logs. The prices and the amount to pay come
  * from the backend, and only the backend unlocks anything.
  */
-import { accountCall, oneSaveAtATime } from "./account";
+import { accountCall, oneSaveAtATime, saveReport } from "./account";
 import type { components } from "./api-types";
 import { loadSession, saveSession } from "./hadahan";
+import type { Access } from "./entitlements";
 import type { Locale } from "./i18n";
+import { fetchAccess } from "./paid";
 import type { ReportRequest } from "./report";
 import { ensureOk } from "./request";
 import { safeNext } from "./supabase";
@@ -80,4 +82,45 @@ export async function finishTestPayment(id: string, outcome: Outcome): Promise<P
     await accountCall(`/payments/${encodeURIComponent(id)}/mock`, { method: "POST", body: { outcome } }),
   );
   return (await response.json()) as Payment;
+}
+
+const EVERY_MS = 2_000;
+const FOR_MS = 60_000;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What became of a payment, as the server tells it. */
+export type PaymentResult =
+  /** The provider has not said yet. */
+  | { kind: "slow" }
+  | { kind: "unpaid"; status: "failed" | "cancelled" }
+  /** Paid, but the report is not known here (this tab's storage was cleared). */
+  | { kind: "paid" }
+  | { kind: "unlocked"; access: Access; savedId: string | null };
+
+/**
+ * Asks the server what became of a payment, waiting up to a minute while the provider has not
+ * said. Only the server's answer counts: a paid payment shows as unlocked only once the report's
+ * access says so. The report is then kept in My reports as paid; if that does not work, it is
+ * unlocked all the same. `alive` stops the waiting when the page has moved on.
+ */
+export async function waitForPayment(
+  id: string,
+  report: ReportRequest | null,
+  alive: () => boolean = () => true,
+): Promise<PaymentResult> {
+  const until = Date.now() + FOR_MS;
+  let payment = await getPayment(id);
+  while (payment.status === "pending") {
+    if (Date.now() >= until || !alive()) return { kind: "slow" };
+    await wait(EVERY_MS);
+    payment = await getPayment(id);
+  }
+  if (payment.status !== "paid") return { kind: "unpaid", status: payment.status };
+  const access = report && (await fetchAccess(report));
+  if (!report || !access?.paid) return { kind: "paid" };
+  const savedId = await saveReport(report).then(
+    (saved) => saved.id,
+    () => null,
+  );
+  return { kind: "unlocked", access, savedId };
 }

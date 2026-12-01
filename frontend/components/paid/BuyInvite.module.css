@@ -71,3 +71,14 @@
     width: 100%;
   }
 }
+
+/* "Buy this report" is a button that looks like the site's other calls to action. */
+.buy:not(:global(.btn-outline)) {
+  border: 0;
+}
+
+.buy {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
