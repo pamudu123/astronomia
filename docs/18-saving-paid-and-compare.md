@@ -24,7 +24,7 @@ updates `docs/16-accounts-and-saved-reports.md`: where the two differ, this file
 | Coupons | A coupon gives a **percentage off** a report or makes it **free** (100% off). Until a payment provider is connected, only free (100%) coupons can unlock a report. The code `pamudu` makes a report free |
 | Astro chat, free | 2 questions a week per browser (cookie). When they are used, show the option to buy a report |
 | Astro chat, paid | Each paid report comes with its own chat allowance, limited by measured usage (section 5) |
-| Compare | To be built: compare saved paid reports, with the AI analysing them. Detailed plan later (section 7) |
+| Compare | Built: paid matches that share a bride or a groom are compared side by side, with an AI comparison (section 7) |
 
 ## 2. How people are recognised
 
@@ -68,7 +68,7 @@ English draft, for the Sinhala reviewer to translate:
 
 > Free reports are kept for 7 days. Paid reports are kept for as long as you have your account, on any device. Paid reports can also be compared with each other, with an explanation of how they match under the traditional rules.
 
-Until compare is built, drop the last sentence or say "coming soon".
+Compare is built (section 7): the note now says where to find it.
 
 **Wording rule:** never "find the best match" or "the right partner". The terms say the site never tells anyone whom to marry, so compare shows scores under the traditional rules and leaves the decision to the family.
 
@@ -78,7 +78,7 @@ Until compare is built, drop the last sentence or say "coming soon".
 - **Deletion is done by the database:** an hourly Supabase Cron (`pg_cron`) job runs `sidera.delete_expired_reports()` (migration `20261122090000_free_reports_expire.sql`). Supabase Cron works on every plan. A job inside the backend would not do: Render's free plan puts the backend to sleep when nobody visits.
 - The backend also deletes an account's expired reports whenever it reads them, so nobody sees a report after its time, even in the hour before the job runs.
 - Limits: 20 free reports at a time (`ASTRONOMIA_FREE_SAVED_LIMIT`), counted apart from paid ones (`ASTRONOMIA_PAID_SAVED_LIMIT`, 1,000). Saving the same report again does not restart its 7 days.
-- My reports labels each report "Paid" or "Free · deleted in N days" (days counted up), shows the reminder with a "Get the full report" button at 2 days or less, and the note above, with compare as "coming soon".
+- My reports labels each report "Paid" or "Free · deleted in N days" (days counted up), shows the reminder with a "Get the full report" button at 2 days or less, and the note above.
 
 ## 4. Prices and coupons
 
@@ -184,7 +184,6 @@ The rule from docs/07 stays: **free shows the facts and a one line reason, paid 
 | Full PDF | Everything above, in Sinhala and English in one file |
 | Full share | The share link shows the paid result, so the family and their astrologer see it without paying again |
 | Chat | The chat allowance that comes with each report (section 5) |
-| Compare | Can be used in compare (section 7) |
 
 **Porondam report** (one couple's match):
 
@@ -195,33 +194,47 @@ The rule from docs/07 stays: **free shows the facts and a one line reason, paid 
 | Explain buttons | On every place in the result |
 | Full detail | Each porondam factor explained; Kuja dosha with every cancellation rule and the couple comparison |
 | Wedding nakath | The full list of dates for engagement, poruwa and homecoming |
+| Compare | Set beside other paid matches of the same bride or groom (section 7) |
 | Full PDF | Everything above, in Sinhala and English in one file |
 | Full share | The share link shows the paid result |
 | Chat | The chat allowance that comes with each report (section 5) |
 
 **Never paid for, at any level:** remedies, gems or pujas; telling anyone whether to marry; AI readings of a child's chart.
 
-## 7. Compare reports (to build; detailed plan later)
+## 7. Compare matches (built 2026-12-01)
 
-**The idea.** Compare saved reports with each other, and let the AI analyse them. The main use: one person is fixed (the user's own hadahan, as the bride or the groom), and other saved hadahan charts are compared against it.
+**What it does.** One person is fixed, as the bride or as the groom, and the full porondam reports that person has with different partners are set side by side. It replaces the earlier outline, which compared hadahan charts.
 
-**Outline**
+**Decisions (owner, 2026-12-01)**
 
-1. In My reports, choose a saved paid hadahan as "This is me", with bride or groom chosen once.
-2. Choose the other saved paid charts to compare.
-3. The engine works out the porondam for each pair: the score, Rajju and Vedha, Kuja dosha for both. These are the facts, the same as on the match page.
-4. The AI then analyses them: what each pair has in common, where they differ, the strengths and areas to work on in each, in plain words. It uses only the engine's results, as the full reading does.
-5. Tapping one opens the full porondam result for that pair.
+| Topic | Decision |
+|---|---|
+| What is compared | Saved **paid** porondam reports only, with the paid match on the page |
+| The same person | The same birth date, time and place, on the same side (bride or groom). Names are not looked at: people type them differently |
+| Bride or groom | If only one side has other matches, it is used. If both do, the person picks which one stays the same |
+| Where | At the bottom of a paid porondam result, on the match page and in a saved report. Not in My reports |
+| Consent | A tick box every time, before anything shows: every adult in the reports agreed. The server refuses without it and logs a line with no names |
+| The note | Always shown: the comparison is only to get an idea, not something to decide on |
+| First | The facts from the engine, with no AI |
+| AI comparison | Its own button. Included with the paid reports. Chat questions about it use the chat allowance (section 5) |
+| How many | The match on the page and up to 3 others |
+| Matches from a birth star | Never offered: there is no birth date and time to tell who is the same person |
 
-**Rules to carry into the detailed plan**
+**How it works**
 
-- **Paid reports only:** every chart in a comparison must be a paid hadahan report. There is no separate charge for comparing; paying for the charts is what unlocks it.
-- **Full birth details** for both, since Dina, Graha and Kuja dosha need them. Charts with only a birth star say which factors they leave out.
-- **Consent:** each other person's chart needs the "both adults agreed" confirmation from the launch list before it is compared.
-- **The AI explains, it does not choose.** The order comes from the engine's score. The AI may describe each pair and the trade-offs, but never names one person as the one to marry. This is the same rule as the match reading (docs/17) and the terms.
-- **Costs:** an analysis of several pairs is a long AI answer, so it uses the account's chat allowance (section 5).
+1. The page asks `POST /v1/compare/candidates` with the match it shows. The answer lists the saved paid matches that share its bride or its groom. Nothing to compare: no card.
+2. The person ticks the matches and the consent box, and presses Compare.
+3. `POST /v1/compare` checks that every match is this account's and paid for, and that they share the person. It works each match out again with the engine, so every column follows the same rules. The table shows the score out of 20, Rajju, Vedha, Kuja dosha, the life areas, and the factors that differ. Each column opens its own full report.
+4. "Compare with AI" calls the website's server (`frontend/app/api/compare`). It asks the backend for the same answer and builds the AI's facts from it (`frontend/lib/compareFacts.ts`), so nothing from the browser reaches the AI. The AI gets no names: each match goes by the letter its column shows (A, B, C, D).
+5. The text is kept once per set of matches and language, like a report's chapters, and comes back with the table the next time. Deleting a saved match deletes the account's kept comparisons.
 
-**Open for the detailed plan:** comparing other kinds of report (two match results side by side, two dates), how many charts at once, and whether the comparison can be saved and shared.
+**Rules**
+
+- **The AI explains, it does not choose.** It never ranks the matches or names one to marry, even when asked. The columns stay in the order chosen, never sorted by count. The rules are in the skill `agent/skills/compare-matches/SKILL.md`, which builds on `explain-match`.
+- **Paid reports only.** While paid reports are switched off on the server, every saved match counts, as with every other paid feature.
+- **Database:** migration `20261201090000_compare_readings.sql` lets `report_chapters` keep a comparison (id `compare.` and a hash of the set, so the row holds no birth details). Apply it before switching this on.
+
+**Not built:** comparing hadahan charts, comparing from My reports, sharing or printing a comparison, and an `ai-eval` case for the comparison.
 
 ## 8. Build order
 
@@ -233,7 +246,7 @@ The rule from docs/07 stays: **free shows the facts and a one line reason, paid 
 | 4 | The paid check: `save_access()` and `canUse()` read which reports the account has paid for, so paid content shows only for those reports, on the website and in the AI service | No |
 | 5 | Astro chat limits: 2 free questions a week by cookie, the "Get the full report" prompt, the chat allowance added by each paid report, usage measuring, the hard ceiling | No |
 | 6 | Privacy notice and terms updated for Google sign in, the 7 day rule, coupons and chat limits | No |
-| 7 | Compare reports, after its detailed plan | No |
+| 7 | Compare matches (section 7) | No |
 | 8 | Real payments through an approved provider: checkout at LKR 800 or USD 2.50, discount coupons switched on, receipts and refunds | Yes |
 
 Steps 1 to 5 give the full free and paid experience with free coupons, before any payment provider.

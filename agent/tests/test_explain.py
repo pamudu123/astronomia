@@ -142,3 +142,15 @@ def test_explain_is_locked_like_the_chat(settings: Settings) -> None:
 
     assert client.post("/agent/explain", json=body).status_code == 401
     assert client.post("/agent/explain", json=body, headers={"X-Access-Key": "k"}).text == "ok"
+
+
+def test_the_comparison_reads_both_match_skills_and_never_chooses() -> None:
+    """Comparing matches builds on explaining one match, and adds the rule against choosing."""
+    prompt = system_prompt("compare.matches", "en")
+    assert "# Skill: compare-matches" in prompt and "# Skill: explain-match" in prompt
+    assert prompt.index("# Skill: explain-match") < prompt.index("# Skill: compare-matches")
+    assert "Medium results" in prompt  # the explain-match reference: what each factor means
+    assert "Never choose." in prompt
+    assert "to get an idea, not to decide on" in prompt
+    assert "You are never given names" in prompt
+    assert "# Skill: writing in Sinhala" in system_prompt("compare.matches", "si")

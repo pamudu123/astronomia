@@ -964,6 +964,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/compare/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Candidates
+         * @description The saved matches that share the bride or the groom of the match on the page.
+         *
+         *     A POST, so the birth details stay out of the address. Nothing is compared here.
+         */
+        post: operations["candidates_v1_compare_candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare
+         * @description The chosen matches side by side, from the engine, with the AI comparison if this set
+         *     already keeps one.
+         */
+        post: operations["compare_v1_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/compare/reading/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep Reading
+         * @description Keeps the AI comparison of a set of paid matches. The first text stays, as with a
+         *     report's chapters (app/api/chapters.py), and only the website's server may send one.
+         */
+        post: operations["keep_reading_v1_compare_reading_keep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/chat/status": {
         parameters: {
             query?: never;
@@ -1315,6 +1379,34 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Candidate */
+        Candidate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Partner */
+            partner: string;
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+        };
+        /** CandidatesIn */
+        CandidatesIn: {
+            report: components["schemas"]["PorondamReport"];
+        };
+        /**
+         * CandidatesOut
+         * @description Empty when there is nothing to compare: the page then shows no compare card.
+         */
+        CandidatesOut: {
+            /** Sides */
+            sides: components["schemas"]["Side"][];
+            /** Max Others */
+            max_others: number;
+        };
         /** CeremonyOut */
         CeremonyOut: {
             /** Key */
@@ -1473,6 +1565,45 @@ export interface components {
             /** Mode */
             mode: string;
         };
+        /** CompareIn */
+        CompareIn: {
+            report: components["schemas"]["PorondamReport"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bride" | "groom";
+            /** Others */
+            others: string[];
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "si" | "en";
+        };
+        /** CompareOut */
+        CompareOut: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bride" | "groom";
+            person: components["schemas"]["PersonSummary"];
+            /** Matches */
+            matches: components["schemas"]["MatchColumn"][];
+            /** Differing */
+            differing: string[];
+            /** Reading */
+            reading: string | null;
+            /** Keeps */
+            keeps: boolean;
+        };
         /**
          * CountedOut
          * @description A change counted from one sign: the lagna, or the Moon sign for gochara.
@@ -1593,6 +1724,27 @@ export interface components {
             houses: {
                 [key: string]: number;
             };
+        };
+        /** FactorLine */
+        FactorLine: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Meaning */
+            meaning: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "agree" | "medium" | "not" | "unchecked";
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Softened By
+             * @default []
+             */
+            softened_by: string[];
         };
         /** FactorOut */
         FactorOut: {
@@ -1954,20 +2106,6 @@ export interface components {
             time: components["schemas"]["TimeResolveResponse"];
             journey: components["schemas"]["JourneyOut"] | null;
         };
-        /** KeepIn */
-        KeepIn: {
-            /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "en" | "si";
-            /** Id */
-            id: string;
-            /** Text */
-            text: string;
-        };
         /** KendaraMatchOut */
         KendaraMatchOut: {
             start: components["schemas"]["LocalTimeOut"];
@@ -2183,6 +2321,40 @@ export interface components {
             tone: "good" | "mixed" | "careful";
             /** Sub */
             sub: components["schemas"]["SubPeriodOut"][];
+        };
+        /** MarsCheck */
+        MarsCheck: {
+            /** Person */
+            person: boolean;
+            /** Partner */
+            partner: boolean;
+            /** Comparison */
+            comparison: string;
+        };
+        /** MatchColumn */
+        MatchColumn: {
+            /** Label */
+            label: string;
+            /** Id */
+            id: string | null;
+            partner: components["schemas"]["PersonSummary"];
+            /** Agree */
+            agree: number;
+            /** Counted */
+            counted: number;
+            /** Summary */
+            summary: string;
+            /** Provisional */
+            provisional: boolean;
+            /** Quick Match */
+            quick_match: boolean;
+            /** Essential Checks */
+            essential_checks: components["schemas"]["FactorLine"][];
+            /** Factors */
+            factors: components["schemas"]["FactorLine"][];
+            /** Themes */
+            themes: components["schemas"]["ThemeLine"][];
+            mars_check: components["schemas"]["MarsCheck"] | null;
         };
         /** MatchOut */
         MatchOut: {
@@ -2626,6 +2798,19 @@ export interface components {
             offset_label: string | null;
             /** Placements */
             placements?: components["schemas"]["PlacementOut"][] | null;
+        };
+        /** PersonSummary */
+        PersonSummary: {
+            /** Name */
+            name: string;
+            /** Birth Star */
+            birth_star: string;
+            /** Pada */
+            pada: number;
+            /** Moon Sign */
+            moon_sign: string;
+            /** Rising Sign */
+            rising_sign: string | null;
         };
         /** PersonTimelineOut */
         PersonTimelineOut: {
@@ -3235,6 +3420,21 @@ export interface components {
             kuja: components["schemas"]["KujaOut"] | null;
             birth_table?: components["schemas"]["BirthTableOut"] | null;
         };
+        /**
+         * Side
+         * @description The matches that share the person on one side of the report on the page.
+         */
+        Side: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bride" | "groom";
+            /** Name */
+            name: string;
+            /** Matches */
+            matches: components["schemas"]["Candidate"][];
+        };
         /** SignLettersOut */
         SignLettersOut: {
             /** Key */
@@ -3489,6 +3689,17 @@ export interface components {
             house_from_lagna: number;
             /** House From Moon */
             house_from_moon: number;
+        };
+        /** ThemeLine */
+        ThemeLine: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Agree */
+            agree: number;
+            /** Counted */
+            counted: number;
         };
         /** TimeCheckOut */
         TimeCheckOut: {
@@ -3792,6 +4003,44 @@ export interface components {
             stays: components["schemas"]["StayOut"][];
             /** Quiet */
             quiet: string | null;
+        };
+        /** KeepIn */
+        app__api__chapters__KeepIn: {
+            /** Report */
+            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "si";
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /** KeepIn */
+        app__api__compare__KeepIn: {
+            report: components["schemas"]["PorondamReport"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bride" | "groom";
+            /** Others */
+            others: string[];
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "si" | "en";
+            /** Text */
+            text: string;
         };
         /** SpanOut */
         app__api__journey__SpanOut: {
@@ -5558,7 +5807,127 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KeepIn"];
+                "application/json": components["schemas"]["app__api__chapters__KeepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candidates_v1_compare_candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidatesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_v1_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+            /** @description The match on the page is not paid for */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A match asked for is not this account's, not paid, or gone */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The matches do not share the person */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No consent, or too many matches */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    keep_reading_v1_compare_reading_keep_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Chat-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__compare__KeepIn"];
             };
         };
         responses: {

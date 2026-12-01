@@ -262,6 +262,6 @@ describe("how long a saved report is kept (docs/18, section 3)", () => {
     expect(keepLabel(five, si.saved)).toContain("5");
     expect(keepReminder(two, si.saved)).toContain("2");
     expect(en.saved.keepNote).not.toMatch(/match each other|explanation/);
-    expect(en.saved.keepNote).toContain("coming soon");
+    expect(en.saved.keepNote).toContain("can be compared");
   });
 });

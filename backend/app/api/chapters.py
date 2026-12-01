@@ -66,8 +66,10 @@ def kept_chapters(
     """A POST, so the birth details stay out of the address."""
     response.headers.update(PRIVATE)
     order = _order(orders, session, body)
+    kept = chapters.kept(order.id, body.language) if order else {}
     return ChaptersOut(
-        chapters=chapters.kept(order.id, body.language) if order else {},
+        # A comparison of matches is kept with an order too (app/api/compare.py): not a chapter.
+        chapters={name: text for name, text in kept.items() if not name.startswith("compare.")},
         keeps=order is not None and bool(settings.chat_key),
     )
 

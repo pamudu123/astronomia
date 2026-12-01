@@ -44,6 +44,7 @@ import { WeddingFinder } from "@/components/wedding/WeddingFinder";
 import type { Wedding } from "@/lib/wedding";
 
 import { Check } from "./Check";
+import { CompareMatches } from "./CompareMatches";
 import { CoupleRoad, type CoupleRoadText } from "./CoupleRoad";
 import { CoupleTimeline } from "./CoupleTimeline";
 import { FactorVisual } from "./FactorVisual";
@@ -581,6 +582,9 @@ function PorondamResultPage({
         diagram={(id) => <MatchDiagram id={id} result={result} labels={labels} />}
         pdf={Boolean(request)}
       />
+
+      {/* A full report with the same bride or groom as another one this account holds. */}
+      {request && <CompareMatches lang={lang} />}
 
       {match.provisional && (
         <section className={styles.footRow}>

@@ -688,3 +688,77 @@ test("a chat left for 30 minutes is cleared, and not sent again", async ({ page 
   await expect(panel.getByText("Answer 2.")).toBeVisible();
   expect(runs[1]).not.toContain("What does our match mean?");
 });
+
+test("the AI comparison of matches is asked for by its own button, after the consent, and a kept one is shown at once", async ({
+  page,
+}) => {
+  const paid = { ...OPEN, paid: true, paid_reports: true, account: "google" };
+  await mockAll(page, new Set(), paid);
+  await page.route("**/api/v1/places?*", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("places-kandy.json") }),
+  );
+  await page.route("**/api/v1/porondam", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("porondam-full-en.json") }),
+  );
+  await page.route("**/api/v1/reports/chapters", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify({ chapters: {}, keeps: false }) }),
+  );
+  await page.route("**/api/v1/compare/candidates", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("compare-candidates.json") }),
+  );
+  let kept: string | null = null;
+  await page.route("**/api/v1/compare", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ ...JSON.parse(fixture("compare-en.json")), reading: kept }),
+    }),
+  );
+  const written: Record<string, unknown>[] = [];
+  const text =
+    "Three matches for the bride.\n\n**🤝 What they have in common**\n\nBoth essential checks pass in each.\n\n" +
+    "**🧭 How to use this**\n\nThis is to get an idea, not to decide on.";
+  await page.route("**/api/compare", (route) => {
+    written.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ contentType: "text/plain; charset=utf-8", body: text });
+  });
+
+  await page.goto("/en/porondam");
+  for (const role of ["Bride", "Groom"]) {
+    const person = page.getByRole("group", { name: role });
+    await person.getByLabel("Date of birth").fill(role === "Bride" ? "1995-04-19" : "1992-08-03");
+    await person.getByLabel("Time of birth").fill("10:00");
+    await person.getByRole("combobox").fill("kandy");
+    await person.getByRole("option").first().click();
+  }
+  await page.locator("#match-consent").check();
+  await page.getByRole("button", { name: "Match the charts" }).click();
+  const card = page.locator('[data-card="compare"]');
+  const compare = async () => {
+    await card.locator("[data-compare-consent]").check();
+    await card.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect(card.locator("[data-compare-result]")).toBeVisible();
+  };
+
+  await compare();
+  const ai = card.locator("[data-compare-ai]");
+  await expect(ai).toContainText("it never ranks them or chooses");
+  // The facts come first: nothing goes to the AI until its button is pressed.
+  expect(written).toHaveLength(0);
+  await ai.getByRole("button", { name: "Compare with AI" }).click();
+  await expect(ai).toHaveAttribute("data-status", "done");
+  await expect(ai).toContainText("AI reading, for guidance only");
+  await expect(ai).toContainText("What they have in common");
+  await expect(ai).toContainText("This is to get an idea, not to decide on.");
+  expect(written).toHaveLength(1);
+  // Only what names the comparison is sent: the facts are worked out on the server.
+  expect(Object.keys(written[0]).sort()).toEqual(["consent", "language", "others", "report", "role"]);
+  expect(written[0]).toMatchObject({ role: "bride", consent: true, language: "en" });
+
+  // Opened again once it is kept: it is there with the table, and the AI is not asked.
+  kept = text;
+  await card.locator("[data-compare-change]").click();
+  await compare();
+  await expect(ai).toHaveAttribute("data-status", "done");
+  await expect(ai).toContainText("What they have in common");
+  expect(written).toHaveLength(1);
+});
