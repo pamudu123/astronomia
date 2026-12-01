@@ -304,3 +304,27 @@ async def test_says_whether_todays_rahu_kalaya_has_passed(utc: str, expected: st
     assert out.get("rahu_kalaya_now") == expected
     # Another place's "today" shows up as a different date here.
     assert out["now_there"].endswith(day) == (expected is not None)
+
+
+def test_an_hour_before_the_first_part_listed_is_found_in_the_day_before() -> None:
+    """A day's lists begin with the part running at sunrise, so 00:05 can fall before them."""
+    from app.tools.calendar import at_time, reaches
+
+    def part(name: str, start: tuple[str, str], end: tuple[str, str]) -> dict[str, Any]:
+        return {
+            "name": name,
+            "start": {"date": start[0], "clock": start[1]},
+            "end": {"date": end[0], "clock": end[1]},
+        }
+
+    eighth = part("Dark 8", ("2026-12-01", "00:13"), ("2026-12-01", "23:15"))
+    magha = part("Magha", ("2026-11-30", "09:43"), ("2026-12-01", "09:01"))
+    today = {"rahu_kalaya": None, "thithi": [eighth], "nakatha": [magha]}
+    seventh = part("Dark 7", ("2026-11-30", "01:48"), ("2026-12-01", "00:13"))
+    yesterday = {"thithi": [seventh, eighth], "nakatha": [magha]}
+
+    assert not reaches(today, "2026-12-01", "00:05")
+    assert at_time(today, "2026-12-01", "00:05")["thithi"] is None
+    found = at_time(today, "2026-12-01", "00:05", yesterday)
+    assert (found["thithi"], found["nakatha"]) == ("Dark 7", "Magha")
+    assert reaches(today, "2026-12-01", "09:00")

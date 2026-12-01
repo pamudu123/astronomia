@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage
 
 from app.config import Settings
 from app.main import create_app
-from app.names import NamesRequest, NamesUnavailable, messages, parse, suggest
+from app.names import NamesInvalid, NamesRequest, NamesUnavailable, messages, parse, suggest
 from app.tools import EngineClient
 
 from .conftest import RecordingModel
@@ -47,6 +47,8 @@ LETTERS = {"ප්‍රියා": "පි", "පියුමි": "පි", "�
 
 def check_handler(seen: list[httpx.Request]) -> Any:
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/baby/names":  # the letters, checked before the model
+            return httpx.Response(200, json={"letters": [], "names": []})
         seen.append(request)
         assert request.url.path == "/v1/baby/names/check"
         letters = request.url.params.get_list("letters")
@@ -103,7 +105,9 @@ async def test_the_asked_length_is_kept() -> None:
 
 async def test_no_usable_name_needs_no_check() -> None:
     def never(request: httpx.Request) -> httpx.Response:
-        raise AssertionError("the engine was asked")
+        if request.url.path == "/v1/baby/names":
+            return httpx.Response(200, json={"letters": [], "names": []})
+        raise AssertionError("the engine was asked to check names")
 
     found = await suggest(
         model_saying('{"names": []}'), engine_with(never), NamesRequest(letters=["පි"])
@@ -149,3 +153,13 @@ def test_the_endpoint_says_when_the_model_fails(settings: Settings) -> None:
     response = client.post("/agent/names", json={"letters": ["පි"]})
     assert response.status_code == 502
     assert client.post("/agent/names", json={"letters": []}).status_code == 422
+
+
+async def test_an_unknown_letter_costs_no_model_call() -> None:
+    def rejects(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(422, json={"detail": "not a letter from the table"})
+
+    model = model_saying(json.dumps(ANSWER, ensure_ascii=False))
+    with pytest.raises(NamesInvalid):
+        await suggest(model, engine_with(rejects), NamesRequest(letters=["zz"]))
+    assert model.i == 0

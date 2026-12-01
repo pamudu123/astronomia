@@ -27,13 +27,17 @@ class FakeLedger(Ledger):
         self.max_length = max_length
         self.started: list[tuple[str, Purpose]] = []
         self.reported: list[tuple[str, Tokens]] = []
+        self.flags: list[tuple[bool, bool]] = []  # (aborted, failed), one per report
 
     async def start(self, turn: str, purpose: Purpose) -> Granted | None:
         self.started.append((turn, purpose))
         return Granted("free", self.max_length) if self.allow else None
 
-    async def report(self, turn: str, tokens: Tokens) -> None:
+    async def report(
+        self, turn: str, tokens: Tokens, *, aborted: bool = False, failed: bool = False
+    ) -> None:
         self.reported.append((turn, tokens))
+        self.flags.append((aborted, failed))
 
 
 def answer_with_usage(text: str = "Hello.") -> AIMessage:
@@ -208,7 +212,14 @@ async def test_the_ledger_talks_to_the_backend_with_the_chat_key(limited: Settin
         f"/v1/chat/turns/{TURN}/usage",
     ]
     usage = json.loads(seen[1].content)
-    assert set(usage) == {"input_tokens", "cached_tokens", "output_tokens", "cost_micros"}
+    assert set(usage) == {
+        "input_tokens",
+        "cached_tokens",
+        "output_tokens",
+        "cost_micros",
+        "aborted",
+        "failed",
+    }
     await ledger.aclose()
 
 
@@ -227,3 +238,44 @@ async def test_a_backend_that_cannot_be_reached_allows_nothing(limited: Settings
     ledger = Ledger(limited, http=http)
     assert await ledger.start(TURN, "answer") is None
     await ledger.report(TURN, Tokens())  # logged, not raised
+
+
+# Stopped and failed answers
+
+
+class FailingModel(RecordingModel):
+    """The provider refuses every call."""
+
+    async def _agenerate(self, *args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("the provider is down")
+
+
+def test_an_answer_that_failed_is_reported_as_failed(limited: Settings) -> None:
+    ledger = FakeLedger(limited)
+    model = FailingModel(responses=[answer_with_usage()])
+    client = TestClient(
+        create_app(limited, model=model, ledger=ledger), raise_server_exceptions=False
+    )
+    client.post("/agent", json=run_body(), headers={"X-Sidera-Turn": TURN})
+    assert ledger.reported == [(TURN, Tokens())]
+    assert ledger.flags == [(False, True)]
+
+
+def test_a_full_answer_is_neither_stopped_nor_failed(limited: Settings) -> None:
+    ledger = FakeLedger(limited)
+    client = app_with(limited, ledger, RecordingModel(responses=[answer_with_usage()]))
+    client.post("/agent", json=run_body(), headers={"X-Sidera-Turn": TURN})
+    assert ledger.flags == [(False, False)]
+
+
+def test_a_call_that_was_cut_off_counts_as_stopped() -> None:
+    import asyncio
+    import uuid
+
+    meter = Meter()
+    call = uuid.uuid4()
+    meter.on_chat_model_start({}, [], run_id=call)
+    assert meter.aborted  # still open: the run ended before the provider answered
+    meter.on_llm_error(asyncio.CancelledError(), run_id=call)
+    assert meter.aborted
+    assert not meter.nothing_written

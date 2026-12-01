@@ -6,6 +6,7 @@
  * Only the letters, gender, length and the names already listed go to the agent: never a birth
  * date or anything else about the child (docs/09).
  */
+import { addressOf } from "@/lib/chatLimits";
 
 // A free host may first need to wake the agent up.
 export const maxDuration = 60;
@@ -53,7 +54,12 @@ export async function POST(request: Request): Promise<Response> {
   try {
     upstream = await fetch(`${agentUrl.replace(/\/+$/, "")}/names`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(accessKey ? { "X-Access-Key": accessKey } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessKey ? { "X-Access-Key": accessKey } : {}),
+        // The AI name search has a quiet ceiling per visitor (agent/app/guard.py).
+        "X-Sidera-Visitor": addressOf(request),
+      },
       // Only these fields, so nothing else from the browser reaches the agent.
       body: JSON.stringify({ letters, gender, length, already_shown: shown }),
       signal: request.signal,
@@ -61,6 +67,8 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return bad("The assistant is not answering.", 502);
   }
+  if (upstream.status === 429) return bad("Too many for now. Please try again later.", 429);
+  if (upstream.status === 422) return bad("Needs letters, gender and length.");
   if (!upstream.ok) return bad("The assistant could not find names.", 502);
   return new Response(await upstream.text(), {
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },

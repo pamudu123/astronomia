@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     # website (CHAT_KEY). When set, every chat run needs a question the backend allowed, and
     # what it cost is reported back. Required in production. Empty: no limits (local runs).
     chat_key: SecretStr = SecretStr("")
+    # The free AI writing open to anyone: the explain buttons on the free pages and the AI name
+    # search (app/guard.py). How many one visitor may ask for in an hour, and the whole site in
+    # a day. 0 turns a limit off.
+    free_ai_per_visitor_hour: int = Field(default=20, ge=0)
+    free_ai_per_site_day: int = Field(default=1000, ge=0)
     # What the model costs, in US dollars per million tokens, to measure each answer's real
     # cost. Set them to the provider's current prices for `model`; they change together.
     price_input: float = Field(default=0.25, ge=0)

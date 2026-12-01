@@ -60,9 +60,13 @@ Say what it is about in everyday words (reference), then the site's `reason` in 
 
 > Yoni is about natural attraction and physical ease between two people. Here it agrees: your two birth stars carry animal symbols that tradition pairs well. In daily life that often shows up as feeling comfortable with each other quickly.
 
-> The Rajju check is about the stability and strength of the marriage. Here it doesn't pass, because both birth stars fall in the same group. Tradition takes this check seriously, so it's worth sitting down with your family and a human astrologer who can read both full charts.
+> The Rajju check is about the stability and strength of the marriage. Here it doesn't pass, because both birth stars fall in the same group.
+>
+> Tradition takes this check seriously, so it's worth sitting down with your family and a human astrologer who can read both full charts.
 
-> Gana is about temperament. It doesn't agree here: one of you is in the gentle group and the other in the fierce group, so you may react to things at different speeds. Tradition softens this, though, because the planets ruling your two Moon signs are friends. In practice, naming the difference early and agreeing how to disagree goes a long way.
+> Gana is about temperament. It doesn't agree here: one of you is in the gentle group and the other in the fierce group, so you may react to things at different speeds.
+>
+> Tradition softens this, though, because the planets ruling your two Moon signs are friends. In practice, naming the difference early and agreeing how to disagree goes a long way.
 
 ## Things to keep in mind
 

@@ -46,6 +46,11 @@ So **no endpoint skips the limits**: the backend's chat endpoints need the chat 
 
 If the backend cannot be reached, the chat stops (fails closed) rather than running without limits. A question the AI service never took up within 2 minutes (an error on the way) is not counted.
 
+**Stopped and failed answers** (added 2026-12-01). The AI service says with the cost how the run ended:
+
+- `failed`: every model call failed and nothing was written. The backend gives the question back (the row is deleted), so an error at the AI provider does not use up a free question.
+- `aborted`: a model call was cut off, because the person pressed stop or closed the page. The provider charges for that call but reports no tokens for it. The backend counts the run as at least one average answer (`ASTRONOMIA_CHAT_ANSWER_USD`), so stopping every answer does not make paid chat free.
+
 ## 4. Settings
 
 All limits and amounts are on the server, never in the website's code.
@@ -92,4 +97,15 @@ Two cookies: `sidera_chat` (httpOnly, a random id, one year) counts the free que
 
 ## 7. Not built
 
-Bot protection with a human check (Turnstile), compare, the 7-day expiry of free saves, and payments. Explain buttons on free pages (nakath, baby names) are not counted against anything; if they get heavy use, they could share the daily ceiling.
+Bot protection with a human check (Turnstile), compare, the 7-day expiry of free saves, and payments.
+
+## 8. Free AI writing outside the chat (added 2026-12-01)
+
+The explain buttons on the free pages (today's nakath, Avurudu, planet changes, the year ahead, old horoscopes) and the AI name search need no sign in, so they have a quiet ceiling of their own in the AI service (`agent/app/guard.py`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ASTRONOMIA_AGENT_FREE_AI_PER_VISITOR_HOUR` | 20 | Calls one visitor may make in an hour, by the network address the website reports (IPv6: per /64) |
+| `ASTRONOMIA_AGENT_FREE_AI_PER_SITE_DAY` | 1000 | Calls the whole site may make in a day |
+
+0 turns a limit off. Past a limit the AI service answers 429 and the website passes it on. The counts are in memory and start again when the service restarts. Chapters of a paid report are not counted. `/api/explain` refuses the comparison chapter (`compare.*`): only `/api/compare` may ask for it, after its own paid check.

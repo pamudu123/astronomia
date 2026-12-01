@@ -17,6 +17,7 @@ from typing import Annotated, Any, Literal
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.tools import ToolException
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.tools.engine import EngineClient
@@ -64,6 +65,10 @@ class NamesUnavailable(Exception):
     """The model or the engine did not give a usable answer."""
 
 
+class NamesInvalid(Exception):
+    """The request names a letter the engine's table does not have."""
+
+
 def messages(request: NamesRequest) -> list[BaseMessage]:
     asked = {
         "letters": request.letters,
@@ -108,6 +113,14 @@ def _wanted(request: NamesRequest, name: AiName) -> bool:
 async def suggest(
     model: BaseChatModel, engine: EngineClient, request: NamesRequest
 ) -> NamesResponse:
+    # The letters first: a letter the engine does not know must not cost a model call.
+    letters: list[tuple[str, str]] = [("letters", letter) for letter in request.letters]
+    try:
+        await engine.get("/v1/baby/names", letters)  # 422 for an unknown letter
+    except ToolException as error:
+        if "rejected" in str(error):
+            raise NamesInvalid("not a letter from the table") from error
+        raise NamesUnavailable("the engine could not check the letters") from error
     try:
         answer = await model.ainvoke(messages(request))
     except Exception as error:  # the provider's errors have no common type
@@ -124,8 +137,7 @@ async def suggest(
     if not names:
         return NamesResponse(names=[])
 
-    params: list[tuple[str, str]] = [("letters", letter) for letter in request.letters]
-    params += [("names", name.si) for name in names]
+    params = [*letters, *(("names", name.si) for name in names)]
     try:
         checked: dict[str, Any] = await engine.get("/v1/baby/names/check", params)
     except Exception as error:

@@ -1,5 +1,6 @@
 """Calendar tools: places, today's date, the times of a day, a month's litha, and Avurudu."""
 
+import datetime as dt
 from typing import Annotated, Any
 
 from langchain_core.tools import BaseTool, StructuredTool, ToolException
@@ -74,6 +75,9 @@ class YearArgs(BaseModel):
     lang: LangField = "en"
 
 
+AT_TIME_PARTS = ("thithi", "nakatha")
+
+
 def parts(items: list[dict[str, Any]], day: str) -> list[dict[str, Any]]:
     """Thithi, nakatha, yoga or karana: each part of the day with its time range."""
     return [
@@ -82,20 +86,35 @@ def parts(items: list[dict[str, Any]], day: str) -> list[dict[str, Any]]:
     ]
 
 
-def at_time(body: dict[str, Any], day: str, time: str) -> dict[str, Any]:
-    """What holds at one local time: inside Rahu kalaya or not, and the parts running then."""
+def at_time(
+    body: dict[str, Any], day: str, time: str, before: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """What holds at one local time: inside Rahu kalaya or not, and the parts running then.
+
+    A day's lists begin with the part running at its sunrise, so an hour after midnight can
+    fall before the first one listed. `before` is the day before's almanac, whose lists run on
+    to this day's sunrise: it is looked in when this day's lists don't reach back far enough."""
     asked = (day, time)
 
     def holds(part: dict[str, Any]) -> bool:
         start, end = part["start"], part["end"]
         return (start["date"], start["clock"]) <= asked < (end["date"], end["clock"])
 
+    def running(kind: str) -> str | None:
+        parts = [*body[kind], *((before or {}).get(kind) or [])]
+        return next((p["name"] for p in parts if holds(p)), None)
+
     rahu = body.get("rahu_kalaya")
     return {
         "time": time,
         "inside_rahu_kalaya": holds(rahu) if rahu else None,
-        **{k: next((p["name"] for p in body[k] if holds(p)), None) for k in ("thithi", "nakatha")},
+        **{kind: running(kind) for kind in AT_TIME_PARTS},
     }
+
+
+def reaches(body: dict[str, Any], day: str, time: str) -> bool:
+    """Whether the day's own lists cover the time asked."""
+    return all(at_time(body, day, time)[kind] is not None for kind in AT_TIME_PARTS)
 
 
 def rahu_now(body: dict[str, Any], day: str) -> str | None:
@@ -160,7 +179,13 @@ def tools(engine: EngineClient) -> list[BaseTool]:
     async def good_times_for_day(
         date: str, place_id: int = COLOMBO, lang: Lang = "en", time: str | None = None
     ) -> dict[str, Any]:
-        body = await engine.get("/v1/panchanga", {"date": date, "place_id": place_id, "lang": lang})
+        asked = {"date": date, "place_id": place_id, "lang": lang}
+        body = await engine.get("/v1/panchanga", asked)
+        before = None
+        if time and not reaches(body, date, time):
+            # An hour before the first part listed: the day before's lists hold it.
+            yesterday = (dt.date.fromisoformat(date) - dt.timedelta(days=1)).isoformat()
+            before = await engine.get("/v1/panchanga", {**asked, "date": yesterday})
         return {
             "date": body["date"],
             "weekday": body["weekday_name"],
@@ -176,7 +201,7 @@ def tools(engine: EngineClient) -> list[BaseTool]:
             "karana": parts(body["karana"], date),
             "times_note": body["timezone_note"],
             "provisional": body["provisional"],
-            **({"at_time": at_time(body, date, time)} if time else {}),
+            **({"at_time": at_time(body, date, time, before)} if time else {}),
             **({"skipped_date": body["skipped_note"]} if body.get("skipped") else {}),
         }
 
