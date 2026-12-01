@@ -634,11 +634,11 @@ test("a failed paid check shows the free version, offers the full one, and asks 
   const note = page.locator("[data-check-failed]").first();
   await expect(note).toContainText("We could not check whether this is a full report, so the free version is shown.");
   await expect(page.locator('[data-version="free"]')).toHaveText("Free version");
-  await expect(page.getByRole("link", { name: "Get the full report" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get the full report" })).toBeVisible();
   // Each locked place offers the full analysis, as Kuja dosha's rules do here.
-  await expect(kuja.getByRole("link", { name: "Get the full analysis" })).toBeVisible();
+  await expect(kuja.getByRole("button", { name: "Get the full analysis" })).toBeVisible();
   // The card further down still offers the full report, with no price to show.
-  await expect(card.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Buy this report" })).toBeVisible();
   // Asking again while the backend is still away changes nothing.
   const again = note.getByRole("button", { name: "Check again" });
   await again.click();

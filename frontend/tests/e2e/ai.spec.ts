@@ -147,9 +147,9 @@ test("with paid reports on, a free match invites to buy the report in place of t
   await expect(result).toContainText("This is in the full report");
   await expect(result).toContainText("the AI reading of this match");
   await expect(result.locator("[data-price]")).toContainText("LKR 800");
-  await expect(result.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(result.getByRole("button", { name: "Buy this report" })).toBeVisible();
   const reading = page.locator('[data-card="full-reading"]');
-  await expect(reading.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(reading.getByRole("button", { name: "Buy this report" })).toBeVisible();
 
   const form = page.locator('[data-card="full-report"]');
   await expect(form.getByRole("heading", { name: "Get the full report" })).toBeVisible();
@@ -158,9 +158,10 @@ test("with paid reports on, a free match invites to buy the report in place of t
   await expect(form.getByRole("button", { name: /Google/ })).toHaveCount(0);
   expect(calls).toHaveLength(0);
 
-  await result.getByRole("link", { name: "Buy this report" }).click();
-  await expect(page).toHaveURL(/\/en\/buy$/); // nothing about the match in the address
-  await expect(page.locator("[data-buy-report]")).toContainText("Full porondam report");
+  await result.getByRole("button", { name: "Buy this report" }).click();
+  // Buying opens over the match: the page does not change.
+  await expect(page.locator("[data-buy-dialog] [data-buy-report]")).toContainText("Full porondam report");
+  await expect(page).toHaveURL(/\/en\/porondam/);
 });
 
 test("a match unlocked on the buying page opens its AI reading", async ({ page }) => {
@@ -198,12 +199,12 @@ test("a match unlocked on the buying page opens its AI reading", async ({ page }
   });
   await quickMatch(page);
 
-  await page.locator('[data-card="full-report"]').getByRole("link", { name: "Buy this report" }).click();
+  await page.locator('[data-card="full-report"]').getByRole("button", { name: "Buy this report" }).click();
   const order = page.locator("[data-buy-order]");
   await order.getByLabel("Coupon or discount code").fill("freecode");
   await order.getByRole("button", { name: "Apply" }).click();
   await order.getByRole("button", { name: "Unlock the report" }).click();
-  await page.getByRole("link", { name: "Open the report" }).click();
+  await page.locator("[data-buy-dialog]").getByRole("button", { name: "Read the full report" }).click();
 
   const form = page.locator('[data-card="full-report"]:visible');
   await expect(form.getByRole("heading", { name: "This is your full report" })).toBeVisible();

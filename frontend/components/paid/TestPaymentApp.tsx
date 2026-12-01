@@ -21,8 +21,6 @@ type View = { kind: "loading" } | { kind: "gone" } | { kind: "ok"; payment: Paym
 export function TestPaymentApp({ lang, t }: { lang: Locale; t: BuyText }) {
   const router = useRouter();
   const [view, setView] = useState<View>({ kind: "loading" });
-  const [busy, setBusy] = useState<Outcome | null>(null);
-  const [failed, setFailed] = useState(false);
   const s = t.test;
 
   useEffect(() => {
@@ -39,7 +37,6 @@ export function TestPaymentApp({ lang, t }: { lang: Locale; t: BuyText }) {
       current = false;
       // The page is kept alive behind another one: shown again, it may be for another payment.
       setView({ kind: "loading" });
-      setBusy(null);
     };
   }, [lang, router]);
 
@@ -65,13 +62,41 @@ export function TestPaymentApp({ lang, t }: { lang: Locale; t: BuyText }) {
     );
   }
 
-  const { payment } = view;
+  return (
+    <Frame title={s.title}>
+      <TestPaymentPanel lang={lang} t={t} payment={view.payment} onEnded={(id) => router.replace(donePath(lang, id))} />
+    </Frame>
+  );
+}
+
+/**
+ * The stand-in provider's choices for one payment: approve it, decline it or cancel. `onEnded`
+ * is told once the server has taken the choice; what it means is then asked of the server.
+ */
+export function TestPaymentPanel({
+  lang,
+  t,
+  payment,
+  onEnded,
+  flat = false,
+}: {
+  lang: Locale;
+  t: BuyText;
+  payment: Payment;
+  onEnded: (id: string, outcome: Outcome) => void;
+  /** Inside the buying dialog: no card of its own. */
+  flat?: boolean;
+}) {
+  const [busy, setBusy] = useState<Outcome | null>(null);
+  const [failed, setFailed] = useState(false);
+  const s = t.test;
+
   async function end(outcome: Outcome) {
     setBusy(outcome);
     setFailed(false);
     try {
       await finishTestPayment(payment.id, outcome);
-      router.replace(donePath(lang, payment.id));
+      onEnded(payment.id, outcome);
     } catch {
       setFailed(true);
       setBusy(null);
@@ -84,39 +109,37 @@ export function TestPaymentApp({ lang, t }: { lang: Locale; t: BuyText }) {
     { outcome: "cancelled", text: s.cancel, className: styles.linkButton },
   ];
   return (
-    <Frame title={s.title}>
-      <section className={`rise ${styles.card} ${styles.test}`} data-test-payment>
-        <p className={styles.warning} role="note">
-          {s.note}
-        </p>
-        <dl className={styles.sums}>
-          <div className={`${styles.sum} ${styles.total}`}>
-            <dt>{t.total}</dt>
-            <dd data-sum="total">{formatPrice(payment.amount, lang)}</dd>
-          </div>
-        </dl>
-        <p className="soft">{s.choose}</p>
-        <div className={styles.links}>
-          {buttons.map(({ outcome, text, className }) => (
-            <button
-              key={outcome}
-              type="button"
-              className={className}
-              onClick={() => end(outcome)}
-              disabled={busy !== null}
-              aria-busy={busy === outcome}
-              data-test-outcome={outcome}
-            >
-              {text}
-            </button>
-          ))}
+    <section className={flat ? styles.flat : `rise ${styles.card} ${styles.test}`} data-test-payment>
+      <p className={styles.warning} role="note">
+        {s.note}
+      </p>
+      <dl className={styles.sums}>
+        <div className={`${styles.sum} ${styles.total}`}>
+          <dt>{t.total}</dt>
+          <dd data-sum="total">{formatPrice(payment.amount, lang)}</dd>
         </div>
-        {failed && (
-          <p role="alert" className={styles.error}>
-            {t.problems.failed}
-          </p>
-        )}
-      </section>
-    </Frame>
+      </dl>
+      <p className="soft">{s.choose}</p>
+      <div className={styles.links}>
+        {buttons.map(({ outcome, text, className }) => (
+          <button
+            key={outcome}
+            type="button"
+            className={className}
+            onClick={() => end(outcome)}
+            disabled={busy !== null}
+            aria-busy={busy === outcome}
+            data-test-outcome={outcome}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+      {failed && (
+        <p role="alert" className={styles.error}>
+          {t.problems.failed}
+        </p>
+      )}
+    </section>
   );
 }
