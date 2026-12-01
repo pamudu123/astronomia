@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useContext } from "react";
 
 import { Lock } from "@/components/Icons";
-import { buyPath, keepBasket } from "@/lib/buy";
 import type { Locale } from "@/lib/i18n";
 import { formatPrice } from "@/lib/paid";
 
 import styles from "./BuyInvite.module.css";
 import { CheckFailed, PaidText, useReportAccess } from "./ReportAccess";
 
-/** To the buying page, with the report on this page. */
+/** Opens the buying dialog over the page, for the report on it (BuyDialog). */
 export function BuyButton({
   lang,
   className = "btn btn-primary lift",
@@ -24,18 +23,13 @@ export function BuyButton({
   label?: string;
 }) {
   const t = useContext(PaidText);
-  const { report, kuja } = useReportAccess();
+  const { report, buy } = useReportAccess();
   if (!t || !report) return null;
   const language = lang ?? (report.kind === "hadahan" ? report.birth.lang : report.match.lang) ?? "en";
   return (
-    <Link
-      href={buyPath(language)}
-      className={className}
-      data-buy
-      onClick={() => keepBasket({ report, kuja, back: window.location.pathname + window.location.search })}
-    >
+    <button type="button" className={`${className} ${styles.buy}`} data-buy aria-haspopup="dialog" onClick={() => buy(language)}>
       {label ?? t.buy}
-    </Link>
+    </button>
   );
 }
 

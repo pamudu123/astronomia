@@ -687,7 +687,7 @@ test("a star match's full report lists what it gains", async ({ page }) => {
   ];
   const form = page.locator('[data-card="full-report"]');
   await expect(form.locator("li")).toHaveText(lines);
-  await form.getByRole("link", { name: "Buy this report" }).click();
+  await form.getByRole("button", { name: "Buy this report" }).click();
   await expect(page.locator("[data-buy-report] li")).toHaveText(lines);
 });
 
@@ -883,7 +883,7 @@ test("the free version says so at the top, and offers the full report there", as
 
   const top = page.locator("main > section").first();
   await expect(top.locator('[data-version="free"]')).toHaveText("Free version");
-  await expect(top.getByRole("link", { name: "Get the full report" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Get the full report" })).toBeVisible();
   // The actions sit at the top, with Try another match.
   await expect(top.getByRole("button", { name: "Try another match" })).toBeVisible();
   await expect(top.getByRole("button", { name: "Save" })).toBeVisible();
@@ -898,17 +898,18 @@ test("the free version says so at the top, and offers the full report there", as
   expect((await download).suggestedFilename()).toBe("sidera-porondam.pdf");
   expect(JSON.parse(reports[0]).reading).toBeUndefined();
   await pdf.click();
-  await expect(choice.getByRole("link", { name: "Get the full version" })).toHaveAttribute("href", "/en/buy");
+  await expect(choice.getByRole("button", { name: "Get the full version" })).toBeVisible();
 
   // The wedding finder is in the full report: locked, with the way to buy it.
   const wedding = page.locator('[data-card="wedding"]');
   await expect(wedding).toHaveAttribute("data-locked", "wedding_dates");
   await expect(wedding).toContainText("Buy the report once and this opens too");
-  await expect(wedding.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(wedding.getByRole("button", { name: "Buy this report" })).toBeVisible();
   await expect(wedding.locator("form")).toHaveCount(0);
 
-  await top.getByRole("link", { name: "Get the full report" }).click();
-  await expect(page).toHaveURL(/\/en\/buy$/);
+  await top.getByRole("button", { name: "Get the full report" }).click();
+  await expect(page.locator("[data-buy-dialog]")).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/porondam/);
 });
 
 test("a failed paid check shows the free version, with the full analysis on offer", async ({ page }) => {
@@ -922,10 +923,10 @@ test("a failed paid check shows the free version, with the full analysis on offe
   const note = top.locator("[data-check-failed]");
   await expect(note).toContainText("We could not check whether this is a full report, so the free version is shown.");
   await expect(note.getByRole("button", { name: "Check again" })).toBeVisible();
-  await expect(top.getByRole("link", { name: "Get the full report" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Get the full report" })).toBeVisible();
   // The card further down offers it too, without a price the failed check could not give.
   const card = page.locator('[data-card="full-report"]');
-  await expect(card.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Buy this report" })).toBeVisible();
   await expect(card.locator("[data-price]")).toHaveCount(0);
 });
 
@@ -942,7 +943,7 @@ test("a paid report says so, and opens the wedding finder with no payment of its
   await submitMatch(page);
   const top = page.locator("main > section").first();
   await expect(top.locator('[data-version="full"]')).toHaveText("Full report");
-  await expect(top.getByRole("link", { name: "Get the full report" })).toHaveCount(0);
+  await expect(top.getByRole("button", { name: "Get the full report" })).toHaveCount(0);
   await expect(top.getByRole("button", { name: "Download PDF", exact: true })).toBeVisible();
   await expect(page.locator('[data-card="wedding"]')).not.toHaveAttribute("data-locked", "wedding_dates");
 });

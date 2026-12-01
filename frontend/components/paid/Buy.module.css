@@ -287,3 +287,69 @@ a.linkButton {
     padding: 22px 18px;
   }
 }
+
+/* Inside the buying dialog (BuyDialog): one column, and sections with no card of their own. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.flat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.flat p {
+  margin: 0;
+}
+
+.stack .flat + .flat {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.stack .cardTitle {
+  font-size: 22px;
+}
+
+.stack .eyebrow {
+  display: none;
+}
+
+.stack .cardTitle {
+  font-size: 20px;
+}
+
+.stack .flat {
+  gap: 10px;
+}
+
+.stack .smallTitle {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.stack .includes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 28px;
+  font-size: 14px;
+}
+
+.stack [data-buy-order] {
+  gap: 14px;
+}
+
+.stack [data-buy-order] .cardTitle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .stack .includes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

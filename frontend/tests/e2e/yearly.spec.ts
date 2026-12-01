@@ -143,7 +143,7 @@ test("your own year is part of the full hadahan report: locked until that is bou
 
   await expect(panel).toHaveAttribute("data-locked", "personal_year");
   await expect(panel).toContainText("Your own 2027 is part of the full hadahan report for this chart.");
-  await expect(panel.getByRole("link", { name: "Buy this report" })).toHaveAttribute("href", "/en/buy");
+  await expect(panel.getByRole("button", { name: "Buy this report" })).toBeVisible();
   // The name goes with the birth details, so the server finds that hadahan's report.
   expect(JSON.parse(asked[0])).toMatchObject({ name: "Nimali", date: "1995-04-19", time: "14:35" });
   expect(JSON.parse(reports[0])).toMatchObject({ kind: "hadahan", name: "Nimali", birth: { date: "1995-04-19" } });

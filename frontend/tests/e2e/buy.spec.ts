@@ -231,3 +231,103 @@ test("the buying page fits a phone in both languages and both themes", async ({ 
     }
   }
 });
+
+/**
+ * Buying without leaving the report: "Buy this report" opens the order over the page, and the
+ * code, the payment and the result all happen there.
+ */
+async function openOnReport(page: Page) {
+  const backend = await standInBackend(page);
+  const supabase = await standInSupabase(page);
+  // Registered after the stand-in above, so these answer first.
+  await page.route("**/api/v1/places?*", (route) => route.fulfill(json("places-kandy.json")));
+  await page.route("**/api/v1/time/resolve", (route) => route.fulfill(json("time-kandy.json")));
+  await page.route("**/api/v1/forecast", (route) => route.fulfill(json("forecast-en.json")));
+  await page.route("**/api/v1/changes/personal", (route) => route.fulfill(json("changes-personal-en.json")));
+  await page.route("**/api/v1/hadahan", (route) => route.fulfill(json("hadahan-en.json")));
+  await page.goto("/en/hadahan");
+  await page.getByLabel(/Name/).fill("Nimali");
+  await page.getByLabel("Date of birth").fill("1995-04-19");
+  await page.getByLabel("Time of birth").fill("14:35");
+  await page.getByRole("combobox").fill("kandy");
+  await page.getByRole("option").first().click();
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await expect(page.locator('[data-version="free"]').first()).toBeVisible();
+  await page.getByRole("button", { name: "Get the full report" }).first().click();
+  const dialog = page.locator("[data-buy-dialog]");
+  await expect(dialog.getByRole("heading", { name: "Buy the full report" })).toBeVisible();
+  return { backend, supabase, dialog };
+}
+
+test("a free code unlocks the report in place, without leaving its page", async ({ page }) => {
+  const { backend, supabase, dialog } = await openOnReport(page);
+  await expect(dialog.locator("[data-buy-report]")).toContainText("Full hadahan report for Nimali");
+  await expect(dialog.locator('[data-sum="total"]')).toHaveText("LKR 800");
+  expect(supabase.calls).toEqual([]); // looking makes no account
+
+  await apply(page, "freecode");
+  await expect(dialog.locator('[data-sum="total"]')).toHaveText("LKR 0");
+  await dialog.getByRole("button", { name: "Unlock the report" }).click();
+  await expect(dialog).toHaveAttribute("data-buy-dialog", "done");
+  await expect(dialog.getByRole("heading", { name: "Your full report is unlocked" })).toBeFocused();
+  await expect(dialog).toContainText("is open on this page now");
+  await expect(dialog.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  expect(supabase.guests()).toBe(1);
+  expect(backend.calls).not.toContain("POST /checkout");
+
+  await dialog.getByRole("button", { name: "Read the full report" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/en\/hadahan$/);
+  await expect(page.locator('[data-version="full"]').first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get the full report" })).toHaveCount(0);
+});
+
+test("an amount to pay is paid in the same dialog, and only then unlocks", async ({ page }) => {
+  const { backend, dialog } = await openOnReport(page);
+  await apply(page, "sidera20");
+  await dialog.getByRole("button", { name: "Pay LKR 640" }).click();
+  await expect(dialog.getByRole("heading", { name: "Test payment" })).toBeFocused();
+  await expect(dialog.locator("[data-test-payment]")).toContainText("no money is taken");
+  expect(backend.paid).toBe(false);
+  await expect(page.locator('[data-version="free"]').first()).toBeAttached();
+
+  await dialog.getByRole("button", { name: "Approve the test payment" }).click();
+  await expect(dialog).toHaveAttribute("data-buy-dialog", "done");
+  expect(backend.calls).toContain("POST /saved");
+  await dialog.getByRole("button", { name: "Continue without signing in" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-version="full"]').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/hadahan$/);
+});
+
+for (const [button, title] of [
+  ["Decline it", "The payment did not go through"],
+  ["Cancel and go back", "The payment was cancelled"],
+]) {
+  test(`in the dialog, "${button}" unlocks nothing and keeps the order`, async ({ page }) => {
+    const { backend, dialog } = await openOnReport(page);
+    await apply(page, "sidera20");
+    await dialog.getByRole("button", { name: "Pay LKR 640" }).click();
+    await dialog.getByRole("button", { name: button }).click();
+    await expect(dialog.getByRole("heading", { name: title })).toBeVisible();
+    await expect(dialog).toContainText("nothing was charged");
+    expect(backend.calls).not.toContain("POST /saved");
+
+    // The code is still applied when trying again.
+    await dialog.getByRole("button", { name: "Try again" }).click();
+    await expect(dialog.getByRole("button", { name: "Pay LKR 640" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-version="free"]').first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Get the full report" }).first()).toBeFocused();
+  });
+}
+
+test("the buying dialog fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const { dialog } = await openOnReport(page);
+  const box = await dialog.boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(360);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
+});

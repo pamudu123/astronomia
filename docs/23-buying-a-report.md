@@ -12,19 +12,38 @@ paid report needs Google sign in, this file wins.
 - After that, signing in with Google to save reports is offered, and is optional.
 - No payment gateway is connected yet, so its behaviour is mocked.
 
+## Buying on the report itself (2026-12-01)
+
+The owner asked that buying needs no separate page. "Buy this report" now opens a dialog over the
+report (`BuyDialog`, a sheet from the bottom on a phone). The order, the code, the payment and the
+result all happen in it, and when the server says the report is paid for, the page behind opens up
+where it is. A declined or cancelled payment goes back to the order with its code still applied.
+
+The pages under `/{lang}/buy` stay: a real provider sends the buyer away and back to
+`/{lang}/buy/done`, and they share their parts with the dialog (`Checkout`, `TestPaymentPanel`,
+`waitForPayment`). Nothing on the site links to `/{lang}/buy` any more.
+
+Checked on 2026-12-01 against a real backend with paid reports on, in a browser: a free code
+(`pamudu`, also typed as `PAM udu`), a wrong code, a 50% code with the mock payment approved,
+declined and cancelled, on desktop and phone sizes.
+
 ## The flow
+
+The steps are the same in the dialog and on the pages.
 
 1. **Invitation** (`BuyInvite`): on every explain button, the topic chips, the full reading card and the
    Kuja dosha rules, for hadahan and porondam. It says what the report adds, its price and "Buy this
    report". A shared result has nothing to buy, and says to make your own.
-2. **Buying page** (`/{lang}/buy`): the report, what is in it, the price, a code with Apply and Remove,
+2. **The order** (the dialog; `/{lang}/buy` is the same as a page): the report, what is in it, the price, a code with Apply and Remove,
    the discount and the amount to pay. The report travels in this tab's storage, never in the address.
 3. **Amount 0:** "Unlock the report" (`POST /v1/reports/unlock`).
    **Amount above 0:** "Pay LKR 640" starts a payment (`POST /v1/checkout`). With no provider, there is no
    pay button: the page says the report stays locked.
-4. **Payment:** the mock provider's page (`/{lang}/buy/test-payment`), then `/{lang}/buy/done`, which asks
-   the server what became of it. Opening that page by hand proves nothing.
-5. **Unlocked:** open the report, or sign in with Google to save it. Skipping keeps it on this browser.
+4. **Payment:** the mock provider's choices, in the dialog (as a page: `/{lang}/buy/test-payment`, then
+   `/{lang}/buy/done`). Either way the server is asked what became of it. Opening the done page by hand
+   proves nothing.
+5. **Unlocked:** read the report where it is, or sign in with Google to save it. Skipping keeps it on this
+   browser.
 
 ## Who owns a bought report
 
