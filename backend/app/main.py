@@ -11,6 +11,7 @@ from app.api import (
     charts,
     chat,
     checkout,
+    compare,
     first_letters,
     forecast,
     journey,
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(paid.router)
     app.include_router(checkout.router)
     app.include_router(chapters.router)
+    app.include_router(compare.router)
     app.include_router(chat.router)
     return app
 

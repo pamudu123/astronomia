@@ -433,6 +433,19 @@ class AccountStore:
             expires_at=summary.expires_at,
         )
 
+    def saved_inputs(self, user_id: str, kind: str) -> list[tuple[SavedSummary, dict[str, Any]]]:
+        """Every report of one kind the account keeps, newest first, each with the request it
+        was made from. For compare (app/api/compare.py), which looks for the same person."""
+        with self._connect() as db:
+            self._delete_expired(db, user_id, self.clock())
+            rows = self._run(
+                db,
+                "SELECT id, kind, title, summary, created_at, purchase_id, expires_at, input "
+                "FROM {saved_reports} WHERE user_id = ? AND kind = ? ORDER BY created_at DESC, id",
+                (user_id, kind),
+            ).fetchall()
+        return [(self._summary(row[:7]), self._read_json(row[7])) for row in rows]
+
     def rename(self, user_id: str, report_id: str, title: str) -> bool:
         now = self.clock()
         with self._connect() as db:

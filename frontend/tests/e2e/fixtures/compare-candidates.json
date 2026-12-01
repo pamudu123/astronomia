@@ -1,0 +1,23 @@
+{
+ "sides": [
+  {
+   "role": "bride",
+   "name": "Nimali",
+   "matches": [
+    {
+     "id": "4a5a1211-091c-443e-a02c-6389c50b8c78",
+     "partner": "Sahan",
+     "passed": 10,
+     "total": 20
+    },
+    {
+     "id": "b13172d0-cda6-4538-8b5c-783eb6588174",
+     "partner": "Ruwan",
+     "passed": 12,
+     "total": 20
+    }
+   ]
+  }
+ ],
+ "max_others": 3
+}

@@ -569,6 +569,8 @@ def delete_saved(
     order_id = accounts.order_of(user_id, str(report_id))
     if order_id is not None:
         chapters.forget_order(order_id, user_id)
+        # A comparison (app/api/compare.py) may be about this report: none outlives it.
+        chapters.forget_comparisons(user_id)
     if not accounts.delete_saved(user_id, str(report_id)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND, headers=PRIVATE)
     _set_hint(response, settings, accounts.count_saved(user_id))

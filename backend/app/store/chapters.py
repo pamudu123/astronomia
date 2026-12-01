@@ -102,6 +102,16 @@ class ChapterStore:
                 (order_id, user_id),
             )
 
+    def forget_comparisons(self, user_id: str) -> None:
+        """For a deleted saved match: a comparison names several matches and no row says which,
+        so every comparison the account keeps goes. One still wanted is written again."""
+        with self._connect() as db:
+            self._run(
+                db,
+                "DELETE FROM {report_chapters} WHERE user_id = ? AND chapter_id LIKE ?",
+                (user_id, "compare.%"),
+            )
+
     def move_user(self, from_user: str, to_user: str) -> None:
         """For a guest who joined a Google account: the chapters go with the orders."""
         with self._connect() as db:

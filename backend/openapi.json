@@ -2660,7 +2660,147 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KeepIn"
+                "$ref": "#/components/schemas/app__api__chapters__KeepIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compare/candidates": {
+      "post": {
+        "tags": [
+          "compare"
+        ],
+        "summary": "Candidates",
+        "description": "The saved matches that share the bride or the groom of the match on the page.\n\nA POST, so the birth details stay out of the address. Nothing is compared here.",
+        "operationId": "candidates_v1_compare_candidates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidatesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compare": {
+      "post": {
+        "tags": [
+          "compare"
+        ],
+        "summary": "Compare",
+        "description": "The chosen matches side by side, from the engine, with the AI comparison if this set\nalready keeps one.",
+        "operationId": "compare_v1_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareOut"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The match on the page is not paid for"
+          },
+          "404": {
+            "description": "A match asked for is not this account's, not paid, or gone"
+          },
+          "409": {
+            "description": "The matches do not share the person"
+          },
+          "422": {
+            "description": "No consent, or too many matches"
+          }
+        }
+      }
+    },
+    "/v1/compare/reading/keep": {
+      "post": {
+        "tags": [
+          "compare"
+        ],
+        "summary": "Keep Reading",
+        "description": "Keeps the AI comparison of a set of paid matches. The first text stays, as with a\nreport's chapters (app/api/chapters.py), and only the website's server may send one.",
+        "operationId": "keep_reading_v1_compare_reading_keep_post",
+        "parameters": [
+          {
+            "name": "X-Chat-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Chat-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__compare__KeepIn"
               }
             }
           }
@@ -3781,6 +3921,69 @@
         ],
         "title": "CancellationOut"
       },
+      "Candidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "partner": {
+            "type": "string",
+            "title": "Partner"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partner",
+          "passed",
+          "total"
+        ],
+        "title": "Candidate"
+      },
+      "CandidatesIn": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/PorondamReport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report"
+        ],
+        "title": "CandidatesIn"
+      },
+      "CandidatesOut": {
+        "properties": {
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/Side"
+            },
+            "type": "array",
+            "title": "Sides"
+          },
+          "max_others": {
+            "type": "integer",
+            "title": "Max Others"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sides",
+          "max_others"
+        ],
+        "title": "CandidatesOut",
+        "description": "Empty when there is nothing to compare: the page then shows no compare card."
+      },
       "CeremonyOut": {
         "properties": {
           "key": {
@@ -4271,6 +4474,107 @@
         ],
         "title": "ChildOut"
       },
+      "CompareIn": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/PorondamReport"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "bride",
+              "groom"
+            ],
+            "title": "Role"
+          },
+          "others": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Others"
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "si",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "role",
+          "others",
+          "consent"
+        ],
+        "title": "CompareIn"
+      },
+      "CompareOut": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "bride",
+              "groom"
+            ],
+            "title": "Role"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonSummary"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchColumn"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "differing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Differing"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading"
+          },
+          "keeps": {
+            "type": "boolean",
+            "title": "Keeps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "person",
+          "matches",
+          "differing",
+          "reading",
+          "keeps"
+        ],
+        "title": "CompareOut"
+      },
       "CountedOut": {
         "properties": {
           "sign": {
@@ -4608,6 +4912,59 @@
         ],
         "title": "DrawingIn",
         "description": "One kendara as drawn: the lagna sign, and the house (1 = the lagna box) of each planet.\nA planet left out is not checked."
+      },
+      "FactorLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "medium",
+              "not",
+              "unchecked"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "softened_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Softened By",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "meaning",
+          "state"
+        ],
+        "title": "FactorLine"
       },
       "FactorOut": {
         "properties": {
@@ -5648,56 +6005,6 @@
         ],
         "title": "JourneyResponse"
       },
-      "KeepIn": {
-        "properties": {
-          "report": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/HadahanReport"
-              },
-              {
-                "$ref": "#/components/schemas/PorondamReport"
-              }
-            ],
-            "title": "Report",
-            "discriminator": {
-              "propertyName": "kind",
-              "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
-                "porondam": "#/components/schemas/PorondamReport"
-              }
-            }
-          },
-          "language": {
-            "type": "string",
-            "enum": [
-              "en",
-              "si"
-            ],
-            "title": "Language"
-          },
-          "id": {
-            "type": "string",
-            "maxLength": 40,
-            "pattern": "^(chart|match)\\.[a-z]+$",
-            "title": "Id"
-          },
-          "text": {
-            "type": "string",
-            "maxLength": 8000,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "report",
-          "language",
-          "id",
-          "text"
-        ],
-        "title": "KeepIn"
-      },
       "KendaraMatchOut": {
         "properties": {
           "start": {
@@ -6301,6 +6608,119 @@
           "sub"
         ],
         "title": "MainPeriodOut"
+      },
+      "MarsCheck": {
+        "properties": {
+          "person": {
+            "type": "boolean",
+            "title": "Person"
+          },
+          "partner": {
+            "type": "boolean",
+            "title": "Partner"
+          },
+          "comparison": {
+            "type": "string",
+            "title": "Comparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person",
+          "partner",
+          "comparison"
+        ],
+        "title": "MarsCheck"
+      },
+      "MatchColumn": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/PersonSummary"
+          },
+          "agree": {
+            "type": "integer",
+            "title": "Agree"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional"
+          },
+          "quick_match": {
+            "type": "boolean",
+            "title": "Quick Match"
+          },
+          "essential_checks": {
+            "items": {
+              "$ref": "#/components/schemas/FactorLine"
+            },
+            "type": "array",
+            "title": "Essential Checks"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/FactorLine"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeLine"
+            },
+            "type": "array",
+            "title": "Themes"
+          },
+          "mars_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarsCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "id",
+          "partner",
+          "agree",
+          "counted",
+          "summary",
+          "provisional",
+          "quick_match",
+          "essential_checks",
+          "factors",
+          "themes",
+          "mars_check"
+        ],
+        "title": "MatchColumn"
       },
       "MatchOut": {
         "properties": {
@@ -7540,6 +7960,46 @@
           "offset_label"
         ],
         "title": "PersonOut"
+      },
+      "PersonSummary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "birth_star": {
+            "type": "string",
+            "title": "Birth Star"
+          },
+          "pada": {
+            "type": "integer",
+            "title": "Pada"
+          },
+          "moon_sign": {
+            "type": "string",
+            "title": "Moon Sign"
+          },
+          "rising_sign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rising Sign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "birth_star",
+          "pada",
+          "moon_sign",
+          "rising_sign"
+        ],
+        "title": "PersonSummary"
       },
       "PersonTimelineOut": {
         "properties": {
@@ -9245,6 +9705,37 @@
         "title": "SharedHadahanResult",
         "description": "A shared hadahan result. With birth details hidden there is no time block (date, clock\ntime, time zone), no birth moment or place in the chart, and no dasha balance."
       },
+      "Side": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "bride",
+              "groom"
+            ],
+            "title": "Role"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "name",
+          "matches"
+        ],
+        "title": "Side",
+        "description": "The matches that share the person on one side of the report on the page."
+      },
       "SignLettersOut": {
         "properties": {
           "key": {
@@ -9839,6 +10330,34 @@
         ],
         "title": "SunStayOut",
         "description": "One month of the Sun: its sign, when it enters and leaves, and the house it lights."
+      },
+      "ThemeLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "agree": {
+            "type": "integer",
+            "title": "Agree"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "agree",
+          "counted"
+        ],
+        "title": "ThemeLine"
       },
       "TimeCheckOut": {
         "properties": {
@@ -10846,6 +11365,110 @@
           "quiet"
         ],
         "title": "YearPlanetOut"
+      },
+      "app__api__chapters__KeepIn": {
+        "properties": {
+          "report": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HadahanReport"
+              },
+              {
+                "$ref": "#/components/schemas/PorondamReport"
+              }
+            ],
+            "title": "Report",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "hadahan": "#/components/schemas/HadahanReport",
+                "porondam": "#/components/schemas/PorondamReport"
+              }
+            }
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "si"
+            ],
+            "title": "Language"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^(chart|match)\\.[a-z]+$",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "language",
+          "id",
+          "text"
+        ],
+        "title": "KeepIn"
+      },
+      "app__api__compare__KeepIn": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/PorondamReport"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "bride",
+              "groom"
+            ],
+            "title": "Role"
+          },
+          "others": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Others"
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "si",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "en"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "role",
+          "others",
+          "consent",
+          "text"
+        ],
+        "title": "KeepIn"
       },
       "app__api__journey__SpanOut": {
         "properties": {

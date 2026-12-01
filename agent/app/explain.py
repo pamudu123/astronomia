@@ -47,6 +47,8 @@ class Chapter:
     title: str
     # Read the skill's reference notes too (meanings of every factor, the Moon sign styles).
     reference: bool = True
+    # A skill that builds on another one reads that one's whole text first.
+    builds_on: str | None = None
 
 
 # Every chapter and explain button the site can ask for. The ids are shared with the website
@@ -62,6 +64,11 @@ CHAPTERS: dict[str, Chapter] = {
     "match.lords": Chapter("explain-match", "Your two 7th-house rulers"),
     "match.years": Chapter("explain-match", "Your years ahead"),
     "match.wedding": Chapter("ceremonies-and-names", "Wedding dates"),
+    # Several matches that share one person, side by side (backend/app/api/compare.py). Its
+    # facts come from the website's server, never from the browser (frontend/app/api/compare).
+    "compare.matches": Chapter(
+        "compare-matches", "Comparing your matches", builds_on="explain-match"
+    ),
     # The birth chart: the full reading, and the topic chips (family, studies, abroad).
     "chart.summary": Chapter("birth-chart", "Birth summary"),
     "chart.combinations": Chapter("personal-reading", "Special combinations"),
@@ -143,8 +150,14 @@ def system_prompt(chapter_id: str, language: Language) -> str:
         PROMPT_FILE.read_text(encoding="utf-8").strip(),
         guide_sections(GUIDE_FILE.read_text(encoding="utf-8")),
         "# Skill: how a chapter looks\n\n" + _skill("explain-card", reference=False),
-        f"# Skill: {chapter.skill}\n\n" + _skill(chapter.skill, reference=chapter.reference),
     ]
+    if chapter.builds_on:
+        parts.append(
+            f"# Skill: {chapter.builds_on}\n\n" + _skill(chapter.builds_on, reference=True)
+        )
+    parts.append(
+        f"# Skill: {chapter.skill}\n\n" + _skill(chapter.skill, reference=chapter.reference)
+    )
     if language == "si":
         parts.append("# Skill: writing in Sinhala\n\n" + _skill("sinhala-style", reference=False))
     return "\n\n".join(parts)

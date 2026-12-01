@@ -211,7 +211,7 @@ test("My reports labels free and paid reports, and asks to keep one about to go"
 
   await expect(page.getByText("2 of 20 free reports kept.")).toBeVisible();
   await expect(page.locator("[data-keep-note]")).toHaveText(
-    "Free reports are kept for 7 days. Paid reports are kept for as long as you have your account, on any device. Comparing paid reports with each other is coming soon.",
+    "Free reports are kept for 7 days. Paid reports are kept for as long as you have your account, on any device. Paid matches that share a bride or a groom can be compared, from the bottom of the match's page.",
   );
 });
 

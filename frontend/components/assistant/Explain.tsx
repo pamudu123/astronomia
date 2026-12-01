@@ -143,6 +143,32 @@ function Reading({ id, text, t, diagram }: { id: ChapterId; text: string; t: Tex
   );
 }
 
+/**
+ * A written piece that is not a chapter of a reading (the comparison of matches): the same
+ * opening and parts, with no picture and no "In short" card.
+ */
+export function WrittenText({ text }: { text: string }) {
+  const { answer, parts: sections } = parts(blocks(text));
+  return (
+    <div className={styles.text}>
+      <Blocks items={answer} />
+      {sections.map((section, index) => (
+        <section key={index} className={styles.part} data-tone={tone(section.lead.icon)}>
+          <p className={styles.partLead}>
+            {section.lead.icon && (
+              <span className={styles.partIcon} aria-hidden="true">
+                {section.lead.icon}
+              </span>
+            )}
+            <strong>{section.lead.text}</strong>
+          </p>
+          <Blocks items={section.blocks} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /** Grey lines where the text will be, until its first words arrive. */
 function Placeholder() {
   return (
