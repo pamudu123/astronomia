@@ -3030,7 +3030,7 @@
           "chat"
         ],
         "summary": "Usage",
-        "description": "What one run (an answer, or its follow-up buttons) cost, as the AI provider reported.",
+        "description": "What one run (an answer, or its follow-up buttons) cost, as the AI provider reported.\n\nAn answer that failed before anything was written is given back: it is not counted. An\nanswer that was stopped part way costs at least an average answer, because the provider\ncharges for the cut-off call without reporting it.",
         "operationId": "usage_v1_chat_turns__turn_id__usage_post",
         "parameters": [
           {
@@ -10917,6 +10917,18 @@
             "minimum": 0.0,
             "title": "Cost Micros",
             "description": "Millionths of a US dollar"
+          },
+          "aborted": {
+            "type": "boolean",
+            "title": "Aborted",
+            "description": "A model call was cut off (the person stopped the answer), so the provider's charge for it is not in these numbers. Counted as at least an average answer.",
+            "default": false
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed",
+            "description": "No model call succeeded: nothing was written. The question is given back.",
+            "default": false
           }
         },
         "type": "object",

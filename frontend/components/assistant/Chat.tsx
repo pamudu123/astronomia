@@ -341,12 +341,25 @@ function useChatLimits(active: boolean): Limits {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (active) void refresh();
   }, [active, refresh]);
+  // A block ends at a known time (a minute for a burst, a day, a week): look again then, so
+  // the input comes back without closing and reopening the panel.
+  const until = status?.blocked?.until ?? null;
+  useEffect(() => {
+    if (!active || !until) return;
+    const wait = new Date(until).getTime() - Date.now();
+    if (Number.isNaN(wait)) return;
+    // Long waits are looked at again each hour: a timer cannot run for weeks.
+    const timer = window.setTimeout(() => void refresh(), Math.min(Math.max(wait, 0) + 1000, 3_600_000));
+    return () => window.clearTimeout(timer);
+  }, [active, until, status, refresh]);
   return useMemo(() => ({ status, refresh, restore, setRestore }), [status, refresh, restore]);
 }
 
 /**
- * A question the chat route refused (a limit reached between the last look and sending): take
- * it back out of the conversation and put its text back in the input, so nothing typed is lost.
+ * A question that got no answer at all: the chat route refused it (a limit reached between the
+ * last look and sending, a message too long), or the run failed before a word was written. Take
+ * it back out of the conversation and put its text back in the input, so nothing typed is lost
+ * and it is not sent again, unanswered, with the next question.
  */
 function LimitsBridge({ limits }: { limits: Limits }) {
   const { copilotkit } = useCopilotKit();
@@ -355,8 +368,7 @@ function LimitsBridge({ limits }: { limits: Limits }) {
     const subscription = copilotkit.subscribe({
       onError: async ({ code }) => {
         if (!String(code).startsWith("agent_run_failed")) return;
-        const status = await refresh();
-        if (!status?.blocked) return;
+        await refresh();
         const agent = copilotkit.getAgent(AGENT_ID);
         const last = agent?.messages.at(-1);
         if (!agent || last?.role !== "user") return;
@@ -417,7 +429,8 @@ function LimitedInput(props: InputProps) {
   // A refused question's text comes back into an empty input.
   useEffect(() => {
     if (restore === null) return;
-    if (!value) onChange?.(restore);
+    // Before anything typed since, so neither is lost.
+    onChange?.(value ? `${restore}\n${value}` : restore);
     setRestore(null);
   }, [restore, value, onChange, setRestore]);
 
@@ -428,12 +441,20 @@ function LimitedInput(props: InputProps) {
     wasRunning.current = Boolean(isRunning);
   }, [isRunning, refresh]);
 
+  // True while the limits are looked up for a message: a second Enter must not send it twice.
+  const sending = useRef(false);
   const submit = useCallback(
     async (text: string) => {
+      if (sending.current) return;
       if (tooLong(text, status)) return; // stays in the input, to be shortened
-      const fresh = await refresh();
-      if (fresh?.blocked || tooLong(text, fresh)) return; // the message below says why
-      onSubmitMessage?.(text);
+      sending.current = true;
+      try {
+        const fresh = await refresh();
+        if (fresh?.blocked || tooLong(text, fresh)) return; // the message below says why
+        onSubmitMessage?.(text);
+      } finally {
+        sending.current = false;
+      }
     },
     [status, refresh, onSubmitMessage],
   );

@@ -38,6 +38,14 @@ class ChaptersOut(BaseModel):
     keeps: bool
 
 
+# Chapters written from something the person can change after paying: the wedding dates are
+# those of the latest search. The newest text replaces the kept one; every other chapter is
+# written once. The website knows the same list (frontend/lib/entitlements.ts).
+REWRITTEN = frozenset({"match.wedding"})
+# Each kind of report has its own chapters.
+PREFIX = {"hadahan": "chart.", "porondam": "match."}
+
+
 class KeepIn(ChaptersIn):
     id: str = Field(max_length=40, pattern=r"^(chart|match)\.[a-z]+$")
     text: str = Field(min_length=1, max_length=8000)
@@ -82,5 +90,14 @@ def keep_chapter(
     order = _order(orders, session, body)
     if order is None or session.found is None:
         raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, "not a paid report")
-    text = chapters.keep(order.id, session.found.user.id, body.language, body.id, body.text)
+    if not body.id.startswith(PREFIX[body.report.kind]):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "not a chapter of this report")
+    text = chapters.keep(
+        order.id,
+        session.found.user.id,
+        body.language,
+        body.id,
+        body.text,
+        replace=body.id in REWRITTEN,
+    )
     return KeptOut(text=text)

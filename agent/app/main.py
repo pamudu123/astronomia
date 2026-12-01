@@ -16,9 +16,10 @@ import datetime as dt
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from ag_ui_langgraph import add_langgraph_fastapi_endpoint
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, Header, HTTPException, Response, status
 from fastapi.responses import StreamingResponse
 from langchain_core.language_models import BaseChatModel
 
@@ -26,8 +27,9 @@ from app import __version__
 from app.config import Settings, get_settings
 from app.explain import ExplainRequest, stream_chapter
 from app.graph import build_agent, build_model
+from app.guard import VISITOR_HEADER, FreeUse, is_report_chapter
 from app.memory import ExpiringMemorySaver, run_sweeper
-from app.names import NamesRequest, NamesResponse, NamesUnavailable
+from app.names import NamesInvalid, NamesRequest, NamesResponse, NamesUnavailable
 from app.names import suggest as suggest_names
 from app.security import AccessKeyMiddleware
 from app.suggest import build_suggester
@@ -127,9 +129,19 @@ def create_app(
     )
 
     writer = explain_model or build_model(settings)
+    free_use = FreeUse(settings.free_ai_per_visitor_hour, settings.free_ai_per_site_day)
+    app.state.free_use = free_use
+    Visitor = Annotated[str | None, Header(alias=VISITOR_HEADER)]
+
+    def take_free(visitor: str | None) -> None:
+        if not free_use.take(visitor):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many for now")
 
     @app.post("/agent/explain", tags=["explain"])
-    async def explain(request: ExplainRequest) -> StreamingResponse:
+    async def explain(request: ExplainRequest, visitor: Visitor = None) -> StreamingResponse:
+        # A report's chapters were paid for; the free pages' explain buttons have a ceiling.
+        if not is_report_chapter(request.id):
+            take_free(visitor)
         # Plain text, so the website can show the chapter as it is written. No caching
         # headers: the website keeps each chapter for the visit itself (docs/17, section 5).
         return StreamingResponse(
@@ -139,10 +151,15 @@ def create_app(
         )
 
     @app.post("/agent/names", tags=["names"])
-    async def names(request: NamesRequest, response: Response) -> NamesResponse:
+    async def names(
+        request: NamesRequest, response: Response, visitor: Visitor = None
+    ) -> NamesResponse:
         response.headers["Cache-Control"] = "no-store"
+        take_free(visitor)
         try:
             return await suggest_names(writer, engine, request)
+        except NamesInvalid as error:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from error
         except NamesUnavailable as error:
             log.warning("AI names failed: %s", error)
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "could not find names") from error

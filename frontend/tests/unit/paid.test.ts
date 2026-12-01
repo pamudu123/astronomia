@@ -118,13 +118,20 @@ describe("the AI route's paid check", () => {
   });
 
   it("locks a report that was not paid for", async () => {
-    expect(await paidCheck(request, "match.people", report, answering(200, FREE))).toBe("locked");
+    expect(await paidCheck(request, "chart.nature", report, answering(200, FREE))).toBe("locked");
     expect(await paidCheck(request, "chart.nature", report, answering(422, {}))).toBe("invalid");
     expect(await paidCheck(request, "chart.nature", report, answering(500, {}))).toBe("unavailable");
     const failing = vi.fn(async () => {
       throw new Error("down");
     });
     expect(await paidCheck(request, "chart.nature", report, failing)).toBe("unavailable");
+  });
+
+  it("refuses a chapter of another kind of report without asking", async () => {
+    const send = answering(200, PAID);
+    expect(await paidCheck(request, "match.people", report, send)).toBe("invalid");
+    expect(await paidCheck(request, "chart.work", { kind: "porondam" }, send)).toBe("invalid");
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("lets a shared page through only while paid reports are off", async () => {

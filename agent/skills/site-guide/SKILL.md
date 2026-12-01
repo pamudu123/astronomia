@@ -5,7 +5,13 @@ description: Every page on Sidera, what it needs, what it shows, and how to read
 
 # The site, page by page
 
-Every tool is free. The plans page says "coming soon".
+## Free and paid
+
+- Every tool and its result is free to use.
+- A **full report** of a birth chart or a match can be bought from its result page ("Get the full report"). It adds the written reading, the explain buttons, the full detail and the full PDF, and it comes with its own chat with you.
+- The chat itself gives a few free questions a week. The chat box shows how many are left and when they come back.
+- Never quote a price, a number of questions or a date for these: the page shows them, and they can change. Point to "Get the full report" on the result page.
+- Never say something is free when you are not sure. Say the page shows what is included.
 
 The App Context `page` is either a result name set by the page (such as `chart_result`) or the address without the language (such as `changes/saturn-2027-06/mesha`). For pages that only send an address, the address tells you what is on screen: look the facts up with the matching tool, then answer.
 
@@ -27,7 +33,7 @@ The App Context `page` is either a result name set by the page (such as `chart_r
 | `kendara` | Find the birth dates and times that fit an old paper horoscope | The planets as drawn on the paper chart | Page sends `old_horoscope_result` (how many fit, never the dates) |
 | `tools` | Every tool, grouped by what the person is planning | Nothing | This table |
 | `s/<code>` | Someone's shared chart or match. Talk about "this person" or "this couple" | Nothing | Page sends the result with `shared: true` |
-| `privacy`, `terms`, `plans` | Policies; plans are coming soon | Nothing | Point to the page |
+| `privacy`, `terms` | Policies | Nothing | Point to the page |
 
 Sign ids in addresses: mesha, vrishabha, mithuna, kataka, simha, kanya, tula, vrischika, dhanu, makara, kumbha, meena.
 

@@ -457,3 +457,48 @@ def test_old_free_questions_are_not_kept(client: TestClient, clock: Clock, chat_
     ask(client, browser="someone-else")
     with sqlite3.connect(chat_db) as db:
         assert db.execute("SELECT browser FROM chat_turns").fetchall() == [("someone-else",)]
+
+
+# Stopped and failed answers
+
+
+def _report(client: TestClient, turn: str, **body: Any) -> int:
+    started = client.post(f"/v1/chat/turns/{turn}/start", json={"purpose": "answer"}, headers=KEY)
+    assert started.status_code == 200, started.text
+    usage = {"input_tokens": 0, "output_tokens": 0, "cost_micros": 0, **body}
+    return client.post(f"/v1/chat/turns/{turn}/usage", json=usage, headers=KEY).status_code
+
+
+def test_a_stopped_answer_costs_at_least_an_average_one(
+    client: TestClient, accounts: AccountStore, orders: OrderStore
+) -> None:
+    paid = paid_account(accounts, orders)
+    # The person pressed stop: the provider charged, but reported no tokens.
+    assert _report(client, ask(client, headers=paid)["turn"], aborted=True) == 204
+    assert status(client, headers=paid)["paid"]["questions_left"] == 19
+
+
+def test_a_stopped_answer_that_cost_more_keeps_its_real_cost(
+    client: TestClient, accounts: AccountStore, orders: OrderStore
+) -> None:
+    paid = paid_account(accounts, orders)
+    turn = ask(client, headers=paid)["turn"]
+    assert _report(client, turn, aborted=True, cost_micros=50_000) == 204
+    assert status(client, headers=paid)["paid"]["questions_left"] == 15
+
+
+def test_an_answer_that_failed_is_given_back(client: TestClient) -> None:
+    turn = ask(client)["turn"]
+    assert status(client)["free"]["left"] == 1
+    assert _report(client, turn, failed=True) == 204
+    assert status(client)["free"]["left"] == 2
+    # Given back once: the id is gone.
+    again = {"input_tokens": 0, "output_tokens": 0, "cost_micros": 0, "failed": True}
+    gone = client.post(f"/v1/chat/turns/{turn}/usage", json=again, headers=KEY)
+    assert gone.status_code == 404
+
+
+def test_a_failed_answer_that_cost_something_still_counts(client: TestClient) -> None:
+    turn = ask(client)["turn"]
+    assert _report(client, turn, failed=True, cost_micros=900) == 204
+    assert status(client)["free"]["left"] == 1

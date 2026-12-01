@@ -23,8 +23,10 @@ export type PageContext = {
 
 /** The page name from the address: "/en/porondam/stars" -> "porondam/stars", "/en" -> "home". */
 export function pageFromPath(pathname: string): string {
-  const rest = pathname.split("/").filter(Boolean).slice(1).join("/");
-  return rest || "home";
+  const parts = pathname.split("/").filter(Boolean).slice(1);
+  // A share code or a saved item's id names someone's result: it never goes to the AI.
+  if (parts[0] === "s" || parts[0] === "my") return parts[0];
+  return parts.join("/") || "home";
 }
 
 /** Which tool a page belongs to, for the chat panel's "Reading: …" line and its suggestions. */

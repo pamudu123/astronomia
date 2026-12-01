@@ -19,6 +19,7 @@ which keeps a chapter to a single, quick call.
 
 import json
 import re
+import unicodedata
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from functools import cache
@@ -179,8 +180,31 @@ def messages(request: ExplainRequest) -> list[BaseMessage]:
     ]
 
 
+# The scripts a chapter is written in. The model now and then breaks a Sinhala word into
+# letters of another script (Russian ones, in the evaluation of November 2026).
+SCRIPTS = ("LATIN", "SINHALA", "TAMIL")
+
+
+class StrayScript(Exception):
+    """The chapter holds a letter of a script the site does not write in."""
+
+
+def stray_letter(text: str) -> str | None:
+    """The first letter that is not Latin, Sinhala or Tamil, if any. Digits, signs, joiners and
+    the icons are not letters."""
+    for ch in text:
+        if ch.isalpha() and not unicodedata.name(ch, "").startswith(SCRIPTS):
+            return ch
+    return None
+
+
 async def stream_chapter(model: BaseChatModel, request: ExplainRequest) -> AsyncIterator[str]:
-    """The chapter's text as it is written."""
+    """The chapter's text as it is written.
+
+    A chapter with a letter of another script is broken off: the stream ends with an error, so
+    the website shows "try again" and keeps nothing (a paid report keeps a chapter for good)."""
     async for chunk in model.astream(messages(request)):
         if text := chunk.text:
+            if stray_letter(text):
+                raise StrayScript("a letter of another script")
             yield text

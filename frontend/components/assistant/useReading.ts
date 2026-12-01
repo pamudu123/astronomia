@@ -15,6 +15,7 @@ import {
   writeAll,
   writtenChapters,
 } from "@/lib/assistant/explain";
+import { isRewrittenChapter } from "@/lib/entitlements";
 import type { Locale } from "@/lib/i18n";
 import type { ReportRequest } from "@/lib/report";
 
@@ -47,7 +48,14 @@ async function keepAll(
 ): Promise<void> {
   let kept = await fetchKept(report, lang);
   if (!kept.keeps) return;
-  const missing = items.filter(({ id }) => !kept.chapters[id]);
+  // A chapter that follows the latest search (the wedding dates) is also written again when
+  // the server's text is not the one this device holds for the facts now on the page.
+  const stale = (id: ChapterId, facts: PageContext) => {
+    if (!isRewrittenChapter(id)) return false;
+    const mine = chapterState(chapterKey(id, lang, facts));
+    return mine.status !== "done" || mine.text !== kept.chapters[id];
+  };
+  const missing = items.filter(({ id, facts }) => !kept.chapters[id] || stale(id, facts));
   if (missing.length) {
     missing.forEach(({ id, facts }) => forgetChapter(chapterKey(id, lang, facts)));
     await writeAll(missing, lang, progress, fetch, 4, report);
@@ -105,7 +113,8 @@ export function useReading(plan: ReadingPlan, lang: Locale, kind: "chart" | "mat
     if (!kept || kept.key !== reportKey + lang) return;
     ids.forEach((id, index) => {
       const text = kept.chapters[id];
-      if (text && keys[index]) takeKept(keys[index], text);
+      // Not a chapter that follows the latest search: its kept text may be for an earlier one.
+      if (text && keys[index] && !isRewrittenChapter(id)) takeKept(keys[index], text);
     });
   }, [kept, keysKey, reportKey, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -1101,6 +1101,10 @@ export interface paths {
         /**
          * Usage
          * @description What one run (an answer, or its follow-up buttons) cost, as the AI provider reported.
+         *
+         *     An answer that failed before anything was written is given back: it is not counted. An
+         *     answer that was stopped part way costs at least an average answer, because the provider
+         *     charges for the cut-off call without reporting it.
          */
         post: operations["usage_v1_chat_turns__turn_id__usage_post"];
         delete?: never;
@@ -3884,6 +3888,18 @@ export interface components {
              * @description Millionths of a US dollar
              */
             cost_micros: number;
+            /**
+             * Aborted
+             * @description A model call was cut off (the person stopped the answer), so the provider's charge for it is not in these numbers. Counted as at least an average answer.
+             * @default false
+             */
+            aborted: boolean;
+            /**
+             * Failed
+             * @description No model call succeeded: nothing was written. The question is given back.
+             * @default false
+             */
+            failed: boolean;
         };
         /** ValidationError */
         ValidationError: {
