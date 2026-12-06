@@ -127,7 +127,7 @@
 .hiddenList {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 16px;
+  gap: 24px 32px;
   padding: 0;
   list-style: none;
 }
@@ -138,10 +138,6 @@
   grid-template-columns: 44px 1fr;
   align-items: start;
   gap: 4px 14px;
-  padding: 18px;
-  border: 1px solid var(--line-soft);
-  border-radius: 16px;
-  background: var(--night-raised);
 }
 
 .hiddenList li > span:last-child {
@@ -170,9 +166,6 @@
 @media (max-width: 640px) {
   .hidden {
     gap: 18px;
-    padding: 22px 16px;
-  }
-  .hiddenList li {
-    padding: 16px 14px;
+    padding: 24px 20px;
   }
 }
