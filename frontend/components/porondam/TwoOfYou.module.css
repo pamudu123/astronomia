@@ -1,0 +1,162 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.card p {
+  margin: 0;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 30px;
+}
+
+/* One tab per topic, underlined in gold when chosen; scrolls sideways on a narrow phone. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.tab,
+.tabOn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabOn {
+  border-bottom-color: var(--gold);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lead {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+/* Both people side by side: the fact on the left, each person's value in their colour. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.table th,
+.table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody th {
+  width: 34%;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+/* Some names come lowercase, for use inside a sentence ("deer", "air (Vayo)"). */
+.table tbody td::first-letter {
+  text-transform: uppercase;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dotBride,
+.dotGroom {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+.dotGroom {
+  background: var(--gold);
+}
+
+/* A topic of the full report, for the free version: what it holds and the way to it. */
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 18px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--gold) 5%, var(--panel));
+}
+
+.lockedLine {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.lockedLine svg {
+  flex: none;
+  color: var(--gold);
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 20px;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px 6px;
+    font-size: 14px;
+  }
+}

@@ -1,9 +1,21 @@
+/* A box of its own, so it reads apart from the free detail above it. */
 .invite {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px 28px;
+  padding: 18px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--gold) 5%, var(--panel));
+}
+
+/* Just the price and button, in a row that already says what it is for. */
+.compact {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .words {
@@ -26,6 +38,7 @@
 
 .title svg {
   flex: none;
+  color: var(--gold);
 }
 
 .line {

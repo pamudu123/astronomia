@@ -619,7 +619,7 @@ const PAID_ACCESS = {
   checkout: null,
 };
 
-test("a failed paid check shows the free version, offers the full one, and asks again when told to", async ({ page }) => {
+test("a failed paid check shows the free version, and offers the full one", async ({ page }) => {
   let down = true;
   await page.route("**/api/v1/reports/access", (route) =>
     down ? route.fulfill({ status: 503, body: "" }) : route.fulfill(reply(200, PAID_ACCESS)),
@@ -639,15 +639,14 @@ test("a failed paid check shows the free version, offers the full one, and asks 
   await expect(kuja.getByRole("button", { name: "Get the full analysis" })).toBeVisible();
   // The card further down still offers the full report, with no price to show.
   await expect(card.getByRole("button", { name: "Buy this report" })).toBeVisible();
-  // Asking again while the backend is still away changes nothing.
-  const again = note.getByRole("button", { name: "Check again" });
-  await again.click();
-  await expect(again).toBeVisible();
+  // There is no button to ask again: opening the page again does.
+  await expect(note.getByRole("button", { name: "Check again" })).toHaveCount(0);
 
   down = false;
-  await again.click();
+  await page.reload();
   await expect(card.getByRole("heading", { name: "This is your full report" })).toBeVisible();
   await expect(page.locator('[data-version="full"]')).toHaveText("Full report");
+  await kuja.locator("summary").click();
   await expect(kuja.locator('[data-locked="full_detail"]')).toHaveCount(0);
   await expect(page.locator("[data-check-failed]")).toHaveCount(0);
 });

@@ -50,6 +50,7 @@ import { CoupleTimeline } from "./CoupleTimeline";
 import { FactorVisual } from "./FactorVisual";
 import { MatchGlance } from "./MatchGlance";
 import styles from "./Porondam.module.css";
+import { TwoOfYou } from "./TwoOfYou";
 
 type Props = {
   lang: Locale;
@@ -532,6 +533,18 @@ function PorondamResultPage({
           <p className="soft">{t.kujaQuick}</p>
         )}
       </section>
+
+      <TwoOfYou
+        lang={lang}
+        t={t.people}
+        labels={labels}
+        bride={bride}
+        groom={groom}
+        brideName={nameOf(bride, f.bride)}
+        groomName={nameOf(groom, f.groom)}
+        factors={match.factors}
+        facts={facts}
+      />
 
       {request && timeline && (
         <CoupleTimeline

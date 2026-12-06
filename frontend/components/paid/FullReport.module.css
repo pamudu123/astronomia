@@ -1,8 +1,8 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 28px 32px;
+  gap: 22px;
+  padding: 30px 32px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background:
@@ -27,6 +27,10 @@
   font-size: 26px;
 }
 
+.head p {
+  margin: 0;
+}
+
 .price {
   display: flex;
   flex-direction: column;
@@ -44,14 +48,48 @@
   font-weight: 500;
 }
 
+/* What the full report adds: a checklist in two columns, one on a phone. */
 .includes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 8px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 32px;
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
   color: var(--ink);
   font-size: 15px;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.includes li {
+  position: relative;
+  padding-left: 34px;
+}
+
+/* A gold tick in a soft gold circle, level with the first line. */
+.includes li::before,
+.includes li::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  content: "";
+}
+
+.includes li::before {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(var(--glow) / 18%);
+}
+
+.includes li::after {
+  top: 6px;
+  left: 8px;
+  width: 6px;
+  height: 10px;
+  border: solid var(--gold);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .buy {
@@ -59,16 +97,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 20px;
-}
-
-.linkButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--gold);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
 }
 
 .link {
@@ -191,6 +221,11 @@
 @media (max-width: 640px) {
   .card {
     padding: 22px 18px;
+  }
+
+  .includes {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 
   .price {

@@ -51,8 +51,10 @@
   cursor: pointer;
 }
 
+/* Outlined, so the chosen option stands out even where the raised panel is close to the page. */
 .toggleOn {
   background: var(--panel-raised);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent);
   color: var(--ink);
   font-weight: 600;
 }
@@ -66,6 +68,10 @@
 .toggleOff {
   background: transparent;
   color: var(--ink-soft);
+}
+
+.toggleOff:hover {
+  color: var(--ink);
 }
 
 /* The two ways of matching, each with one sentence on what it compares. */

@@ -43,7 +43,7 @@ export function FullReport({ lang }: { lang: Locale }) {
 
   if (!t || !report) return null;
   // No answer from the paid check: this is the free version, so the card still offers the
-  // full report (with no price, which comes from the same answer) and a way to ask again.
+  // full report (with no price, which comes from the same answer).
   const failed = access.state === "failed";
   if (!failed && (access.state !== "ready" || !access.access.paid_reports)) return null;
   const { paid, account, price } = failed

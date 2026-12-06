@@ -922,12 +922,79 @@ test("a failed paid check shows the free version, with the full analysis on offe
   const top = page.locator("main > section").first();
   const note = top.locator("[data-check-failed]");
   await expect(note).toContainText("We could not check whether this is a full report, so the free version is shown.");
-  await expect(note.getByRole("button", { name: "Check again" })).toBeVisible();
+  await expect(note.getByRole("button", { name: "Check again" })).toHaveCount(0);
   await expect(top.getByRole("button", { name: "Get the full report" })).toBeVisible();
   // The card further down offers it too, without a price the failed check could not give.
   const card = page.locator('[data-card="full-report"]');
   await expect(card.getByRole("button", { name: "Buy this report" })).toBeVisible();
   await expect(card.locator("[data-price]")).toHaveCount(0);
+});
+
+async function fullMatch(page: Page) {
+  await page.goto("/en/porondam");
+  for (const role of ["Bride", "Groom"]) {
+    const card = page.getByRole("group", { name: role });
+    await card.getByLabel("Date of birth").fill(role === "Bride" ? "1995-04-19" : "1992-08-03");
+    await card.getByLabel("Time of birth").fill("10:00");
+    await card.getByRole("combobox").fill("kandy");
+    await card.getByRole("option").first().click();
+  }
+  await page.locator("#match-consent").check();
+  await page.getByRole("button", { name: "Match the charts" }).click();
+}
+
+test("the two of you: the free version shows each person's nature and unlocks the other topics", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-full-en.json");
+  await page.route("**/api/v1/reports/access", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(FREE_ACCESS) }),
+  );
+  await fullMatch(page);
+
+  const card = page.locator('[data-card="two-of-you"]');
+  await expect(card.getByRole("heading", { name: "The two of you" })).toBeVisible();
+  // Full birth details for both: all four topics, Nature chosen.
+  const tabs = card.getByRole("tab");
+  await expect(tabs).toHaveText(["Nature", "Emotions", "Marriage signs", "7th-house rulers"]);
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  // Nature is free: both people side by side, from the match.
+  const panel = card.getByRole("tabpanel");
+  await expect(panel.getByRole("columnheader")).toHaveText(["Nimali", "Kasun"]);
+  await expect(panel.getByRole("row", { name: /Birth star/ })).toContainText("Jyeshtha");
+  await expect(panel.getByRole("row", { name: /Temperament/ })).toContainText("Rakshasa");
+  await expect(panel.getByRole("row", { name: /Lagna/ })).toBeVisible();
+  await expect(panel.locator('[data-locked="two-of-you"]')).toHaveCount(0);
+
+  // The other topics come with the full report, behind "Unlock more details".
+  await tabs.nth(1).click();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(panel.locator('[data-locked="two-of-you"]')).toContainText("This topic is in the full report");
+  await expect(panel.getByRole("table")).toHaveCount(0);
+  // The arrow keys move along the tabs.
+  await tabs.nth(1).press("ArrowRight");
+  await expect(tabs.nth(2)).toBeFocused();
+  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+  await panel.getByRole("button", { name: "Unlock more details" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("the two of you: the full report opens every topic", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-full-en.json");
+  await fullMatch(page);
+  const card = page.locator('[data-card="two-of-you"]');
+  await card.getByRole("tab", { name: "Emotions" }).click();
+  const panel = card.getByRole("tabpanel");
+  await expect(panel.getByRole("row", { name: /Moon sign ruler/ })).toContainText("Mars");
+  await expect(card.locator('[data-locked="two-of-you"]')).toHaveCount(0);
+});
+
+test("the two of you: a star match has no lagna, so only Nature and Emotions", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  await submitMatch(page);
+  const card = page.locator('[data-card="two-of-you"]');
+  await expect(card.getByRole("tab")).toHaveText(["Nature", "Emotions"]);
+  await expect(card.getByRole("row", { name: /Lagna/ })).toHaveCount(0);
 });
 
 test("a paid report says so, and opens the wedding finder with no payment of its own", async ({ page }) => {

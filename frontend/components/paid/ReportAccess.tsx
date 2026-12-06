@@ -205,7 +205,7 @@ function SharedAccess({ kind, children }: { kind: ReportRequest["kind"]; childre
 
 /**
  * In place of the paid check's answer when there was none. The page is then the free version,
- * so this says so, offers the full analysis, and can ask the backend again.
+ * so this says so and offers the full analysis.
  */
 export function CheckFailed({
   text,
@@ -219,7 +219,7 @@ export function CheckFailed({
   badge?: boolean;
 }) {
   const t = useContext(PaidText);
-  const { retry, retrying, report } = useReportAccess();
+  const { report } = useReportAccess();
   if (!t) return null;
   return (
     <div className={styles.checkFailed} data-check-failed>
@@ -229,15 +229,6 @@ export function CheckFailed({
       </div>
       <div className={styles.checkActions}>
         {buy && report && <BuyButton label={t.getFullAnalysis} className="btn btn-primary lift" />}
-        {/* Kept enabled while asking, so the keyboard does not lose its place. */}
-        <button
-          type="button"
-          className={styles.linkButton}
-          onClick={() => !retrying && retry()}
-          aria-busy={retrying}
-        >
-          {retrying ? t.checking : t.checkAgain}
-        </button>
       </div>
     </div>
   );

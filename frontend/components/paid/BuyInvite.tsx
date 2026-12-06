@@ -70,7 +70,7 @@ export function BuyInvite({ lang, detail, compact = false }: { lang: Locale; det
       {!compact && (
         <div className={styles.words}>
           <p className={styles.title}>
-            <Lock size={16} /> {t.inviteTitle}
+            <Lock size={16} color="currentColor" /> {t.inviteTitle}
           </p>
           <p className={styles.line}>
             {detail ?? (report.kind === "hadahan" ? t.inviteHadahan : t.invitePorondam)}
