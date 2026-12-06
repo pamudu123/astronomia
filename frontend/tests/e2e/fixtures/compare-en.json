@@ -18,7 +18,7 @@
     "moon_sign": "Kanya",
     "rising_sign": "Kanya"
    },
-   "agree": 11,
+   "agree": 14,
    "counted": 20,
    "summary": "More than half of the factors agree, and both essential checks pass.",
    "provisional": false,
@@ -55,7 +55,7 @@
      "name": "Gana",
      "meaning": "Temperament",
      "state": "not",
-     "reason": null,
+     "reason": "The bride is Rakshasa gana and the groom is Deva gana. These are not counted as a good pair.",
      "softened_by": []
     },
     {
@@ -63,7 +63,7 @@
      "name": "Mahendra",
      "meaning": "Family growth",
      "state": "not",
-     "reason": null,
+     "reason": "The groom's star is number 23 from the bride's, which is not one of the favourable counts.",
      "softened_by": []
     },
     {
@@ -102,8 +102,8 @@
      "id": "vashya",
      "name": "Vashya",
      "meaning": "Mutual attraction",
-     "state": "not",
-     "reason": null,
+     "state": "medium",
+     "reason": "Neither sign, Vrischika or Kanya, is under the influence of the other.",
      "softened_by": [
       "Tradition softens this because the Rashi and Yoni factors agree."
      ]
@@ -128,8 +128,8 @@
      "id": "linga",
      "name": "Linga",
      "meaning": "Masculine and feminine nature",
-     "state": "not",
-     "reason": null,
+     "state": "medium",
+     "reason": "The bride's star is male and the groom's is female. This pair does not agree.",
      "softened_by": [
       "Tradition softens this because the Yoni and Rashi factors agree."
      ]
@@ -138,7 +138,7 @@
      "id": "weekday",
      "name": "Dina",
      "meaning": "The days of birth",
-     "state": "not",
+     "state": "medium",
      "reason": null,
      "softened_by": [
       "Tradition softens this because the Graha factor agrees."
@@ -203,7 +203,7 @@
     {
      "id": "bond",
      "name": "Bond and temperament",
-     "agree": 4,
+     "agree": 6,
      "counted": 8
     },
     {
@@ -215,7 +215,7 @@
     {
      "id": "planets",
      "name": "Planets and birth days",
-     "agree": 1,
+     "agree": 2,
      "counted": 3
     },
     {
@@ -241,7 +241,7 @@
     "moon_sign": "Mithuna",
     "rising_sign": "Dhanu"
    },
-   "agree": 10,
+   "agree": 11,
    "counted": 20,
    "summary": "Both essential checks pass, but fewer than half of the factors agree.",
    "provisional": false,
@@ -278,7 +278,7 @@
      "name": "Gana",
      "meaning": "Temperament",
      "state": "not",
-     "reason": null,
+     "reason": "The bride is Rakshasa gana and the groom is Deva gana. These are not counted as a good pair.",
      "softened_by": []
     },
     {
@@ -286,7 +286,7 @@
      "name": "Mahendra",
      "meaning": "Family growth",
      "state": "not",
-     "reason": null,
+     "reason": "The groom's star is number 17 from the bride's, which is not one of the favourable counts.",
      "softened_by": []
     },
     {
@@ -326,7 +326,7 @@
      "name": "Vashya",
      "meaning": "Mutual attraction",
      "state": "not",
-     "reason": null,
+     "reason": "Neither sign, Vrischika or Mithuna, is under the influence of the other.",
      "softened_by": []
     },
     {
@@ -350,14 +350,14 @@
      "name": "Linga",
      "meaning": "Masculine and feminine nature",
      "state": "not",
-     "reason": null,
+     "reason": "The bride's star is male and the groom's is male. This pair does not agree.",
      "softened_by": []
     },
     {
      "id": "weekday",
      "name": "Dina",
      "meaning": "The days of birth",
-     "state": "not",
+     "state": "medium",
      "reason": null,
      "softened_by": [
       "Tradition softens this because the Graha factor agrees."
@@ -434,7 +434,7 @@
     {
      "id": "planets",
      "name": "Planets and birth days",
-     "agree": 1,
+     "agree": 2,
      "counted": 3
     },
     {
@@ -460,7 +460,7 @@
     "moon_sign": "Simha",
     "rising_sign": "Dhanu"
    },
-   "agree": 12,
+   "agree": 18,
    "counted": 20,
    "summary": "More than half of the factors agree, and both essential checks pass.",
    "provisional": false,
@@ -488,7 +488,7 @@
      "id": "dina",
      "name": "Nakath",
      "meaning": "A traditional check on the couple's wellbeing",
-     "state": "not",
+     "state": "medium",
      "reason": "Counting from the bride's star, the groom's is number 21. The remainder after nine is 3, which is not favourable.",
      "softened_by": [
       "Tradition softens this because the Rashi and Rashyadhipathi factors agree."
@@ -498,8 +498,8 @@
      "id": "gana",
      "name": "Gana",
      "meaning": "Temperament",
-     "state": "not",
-     "reason": null,
+     "state": "medium",
+     "reason": "The bride is Rakshasa gana and the groom is Manushya gana. These are not counted as a good pair.",
      "softened_by": [
       "Tradition softens this because the rulers of the two Moon signs are friendly (Rashyadhipathi agrees)."
      ]
@@ -508,8 +508,8 @@
      "id": "mahendra",
      "name": "Mahendra",
      "meaning": "Family growth",
-     "state": "not",
-     "reason": null,
+     "state": "medium",
+     "reason": "The groom's star is number 21 from the bride's, which is not one of the favourable counts.",
      "softened_by": [
       "Tradition softens this for family growth because the Vruksha and Nadi factors agree."
      ]
@@ -550,8 +550,8 @@
      "id": "vashya",
      "name": "Vashya",
      "meaning": "Mutual attraction",
-     "state": "not",
-     "reason": null,
+     "state": "medium",
+     "reason": "Neither sign, Vrischika or Simha, is under the influence of the other.",
      "softened_by": [
       "Tradition softens this because the Rashi and Yoni factors agree."
      ]
@@ -576,8 +576,8 @@
      "id": "linga",
      "name": "Linga",
      "meaning": "Masculine and feminine nature",
-     "state": "not",
-     "reason": null,
+     "state": "medium",
+     "reason": "The bride's star is male and the groom's is female. This pair does not agree.",
      "softened_by": [
       "Tradition softens this because the Yoni and Rashi factors agree."
      ]
@@ -586,7 +586,7 @@
      "id": "weekday",
      "name": "Dina",
      "meaning": "The days of birth",
-     "state": "not",
+     "state": "medium",
      "reason": null,
      "softened_by": [
       "Tradition softens this because the Graha factor agrees."
@@ -645,25 +645,25 @@
     {
      "id": "health",
      "name": "Wellbeing",
-     "agree": 3,
+     "agree": 4,
      "counted": 4
     },
     {
      "id": "bond",
      "name": "Bond and temperament",
-     "agree": 3,
+     "agree": 6,
      "counted": 8
     },
     {
      "id": "family",
      "name": "Family and children",
-     "agree": 2,
+     "agree": 3,
      "counted": 3
     },
     {
      "id": "planets",
      "name": "Planets and birth days",
-     "agree": 2,
+     "agree": 3,
      "counted": 3
     },
     {
@@ -682,9 +682,13 @@
  ],
  "differing": [
   "dina",
+  "gana",
+  "mahendra",
   "rashi",
   "rashyadhipathi",
+  "vashya",
   "pakshi",
+  "linga",
   "ayusha",
   "nadi"
  ],

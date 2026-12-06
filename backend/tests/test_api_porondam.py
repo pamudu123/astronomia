@@ -16,7 +16,8 @@ def test_quick_match(client: TestClient) -> None:
     assert body["status"] == "ok"
     # The birth weekdays are unknown, so that factor is shown as not checked.
     # Out of 20 like a full match: the two factors that need birth details count as not agreeing.
-    assert body["match"]["score"] == {"passed": 13, "total": 20}
+    # Vashya and Pakshi are softened to medium, and count.
+    assert body["match"]["score"] == {"passed": 15, "total": 20}
     assert body["match"]["rule_set"] == "porondam_si_v3"
     weekday = next(f for f in body["match"]["factors"] if f["id"] == "weekday")
     assert weekday["checked"] is False
@@ -65,7 +66,10 @@ def test_full_match_with_kuja_for_both(client: TestClient) -> None:
     weekday = next(f for f in body["match"]["factors"] if f["id"] == "weekday")
     assert weekday["checked"] is True
     assert weekday["facts"] == {"bride_weekday": "wednesday", "groom_weekday": "monday", "count": 6}
-    assert weekday["passed"] is False
+    # Count 6 does not agree by its own rule, but Graha agrees, which softens it: medium.
+    assert weekday["passed"] is True
+    assert weekday["medium"] is True
+    assert weekday["softened_by"] == ["graha_agrees"]
     assert "බදාදා" in weekday["reason"]
 
 
@@ -124,7 +128,7 @@ def test_stars_that_match_one_star(client: TestClient) -> None:
     assert len(body["matches"]) == 36
     rohini = next(m for m in body["matches"] if m["nakshatra"] == "rohini")
     # The same pair as the quick match above.
-    assert rohini["score"] == {"passed": 13, "total": 20}
+    assert rohini["score"] == {"passed": 15, "total": 20}
     assert rohini["essential_pass"] is True
     assert [c["id"] for c in rohini["hard_checks"]] == ["rajju", "vedha"]
     assert body["matches"][0]["essential_pass"] is True
@@ -217,7 +221,7 @@ def test_timeline_with_an_unclear_clock_time_says_whose(client: TestClient) -> N
     assert body["timeline"] is None
 
 
-def test_a_factor_that_does_not_agree_says_what_softens_it(client: TestClient) -> None:
+def test_a_softened_factor_says_what_softens_it(client: TestClient) -> None:
     # Ashwini and Ashlesha share the feet rajju, one ascending and one descending.
     for lang, word in (("en", "ascending"), ("si", "ආරෝහණ")):
         body = client.post(
@@ -229,8 +233,20 @@ def test_a_factor_that_does_not_agree_says_what_softens_it(client: TestClient) -
             },
         ).json()
         rajju = next(f for f in body["match"]["hard_checks"] if f["id"] == "rajju")
-        assert rajju["passed"] is False
+        # It passes the essential check as medium, and its reason says it would not on its own.
+        assert rajju["passed"] is True
+        assert rajju["medium"] is True
         assert rajju["softened_by"] == ["rajju_direction"]
+        if lang == "en":
+            assert rajju["reason"].endswith("which on its own would not pass this essential check.")
         assert word in rajju["softened_text"][0]
-        agreeing = [f for f in body["match"]["factors"] if f["passed"]]
-        assert all(f["softened_by"] == [] for f in agreeing)
+        # Every other factor a tradition softens is medium, and counts as agreeing.
+        softened = [f for f in body["match"]["factors"] if f["softened_by"]]
+        assert softened
+        assert all(f["passed"] and f["medium"] and f["softened_text"] for f in softened)
+        # Its reason is still the rule's own: the sentence for a factor that does not agree.
+        if lang == "en":
+            vashya = next(f for f in softened if f["id"] == "vashya")
+            assert vashya["reason"].startswith("Neither sign")
+        assert not any(f["softened_by"] for f in body["match"]["factors"] if not f["passed"])
+        assert body["match"]["summary"] != "essential_fail"

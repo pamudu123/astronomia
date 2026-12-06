@@ -34,7 +34,8 @@ def test_added_factors_agree_with_the_site(row: dict) -> None:  # type: ignore[t
         weekdays=tuple(row["weekdays"]),
         lagnas=tuple(row["lagnas"]),
     )
-    ours = {f.id: f.passed for f in result.factors}
+    # Our rules against theirs, before any traditional exception softens a factor.
+    ours = {f.id: f.agrees_by_rule for f in result.factors}
     for theirs, our_id in ADDED.items():
         assert ours[our_id] is (row["results"][theirs] != "bad"), theirs
 
@@ -44,7 +45,7 @@ def test_the_site_agrees_with_our_yoni_and_nadi() -> None:
     # (see the domain notes), so it is left out here.
     for row in ROWS:
         result = match(star_point(*row["bride"]), star_point(*row["groom"]))
-        ours = {f.id: f.passed for f in result.factors}
+        ours = {f.id: f.agrees_by_rule for f in result.factors}
         for factor in ("yoni", "nadi"):
             assert ours[factor] is (row["results"][factor] != "bad"), factor
 
@@ -71,11 +72,13 @@ def test_medium_results_agree_with_the_site(row: dict) -> None:  # type: ignore[
         lagnas=tuple(row["lagnas"]),
     )
     ours = {f.id: f.grade for f in result.factors}
+    # A factor our rule says does not agree, softened to medium: not one of the rule's own.
+    softened = {f.id: bool(f.softened_by) for f in result.factors}
     for theirs, our_id in GRADED.items():
         site = row["results"][theirs]
         # Only where both agree: Gana follows a published table, which differs from the site's
-        # for Deva with Rakshasa (see the domain notes). Softened does not agree either.
-        if site == "bad" or ours[our_id] in ("bad", "softened"):
+        # for Deva with Rakshasa (see the domain notes). Softened does not agree by our rule.
+        if site == "bad" or ours[our_id] == "bad" or softened[our_id]:
             continue
         # One Deva bride with a Manushya groom came out good on the site; every other was medium.
         if our_id == "gana" and site == "good" and ours[our_id] == "medium":

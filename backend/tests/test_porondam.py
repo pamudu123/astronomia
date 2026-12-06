@@ -1,5 +1,7 @@
 import pytest
 
+from dataclasses import replace
+
 from app.engine.porondam import (
     FactorResult,
     MatchResult,
@@ -16,8 +18,10 @@ from app.engine.zodiac import NAKSHATRA, RASHI
 def factor(
     bride: str, groom: str, factor_id: str, bride_pada: int = 1, groom_pada: int = 1
 ) -> FactorResult:
+    """The factor as its own rule leaves it: before any traditional exception softens it."""
     result = match(star_point(bride, bride_pada), star_point(groom, groom_pada))
-    return next(f for f in result.factors if f.id == factor_id)
+    found = next(f for f in result.factors if f.id == factor_id)
+    return replace(found, passed=found.agrees_by_rule)
 
 
 def test_rules_are_confirmed_and_have_all_twenty_factors() -> None:
@@ -164,7 +168,9 @@ def test_score_and_summary() -> None:
     assert len(result.scored) == 20
     assert [f.id for f in result.unchecked] == ["weekday", "graha"]
     assert len(result.hard_checks) == 2
-    assert result.passed == 13
+    # 13 agree by their own rules, and Vashya and Pakshi are softened to medium, which counts.
+    assert result.passed == 15
+    assert [f.id for f in result.factors if f.softened_by] == ["vashya", "pakshi"]
     full = match(star_point("anuradha", 2), star_point("rohini", 1), weekdays=(0, 1), lagnas=(0, 4))
     assert len(full.scored) == 20
     assert full.unchecked == []
@@ -369,17 +375,29 @@ def test_graha_is_not_checked_without_lagnas() -> None:
 
 
 def _failed(result: MatchResult) -> dict[str, tuple[str, ...]]:
-    return {f.id: f.softened_by for f in result.factors if f.checked and not f.passed}
+    """Each checked factor whose own rule does not agree, with the exceptions that soften it."""
+    return {f.id: f.softened_by for f in result.factors if f.checked and not f.agrees_by_rule}
 
 
-def test_softening_never_changes_the_result() -> None:
-    plain = load_rules()
+def test_a_softened_factor_is_medium_and_counts_rajju_too() -> None:
+    assert "softening" in load_rules()
+    seen_hard = False
     for b in ("ashwini", "rohini", "magha", "mula"):
         for g in ("ashlesha", "rohini", "swati", "revati"):
             result = match(star_point(b, 1), star_point(g, 3))
-            assert all(f.passed is False for f in result.factors if f.softened_by)
-            assert all(not f.softened_by for f in result.factors if f.passed or not f.checked)
-    assert "softening" in plain
+            for f in result.factors:
+                if not f.softened_by:
+                    continue
+                assert f.checked and not f.agrees_by_rule
+                assert f.passed and f.medium and f.grade == "medium"
+                seen_hard = seen_hard or f.hard
+            assert result.passed == sum(f.passed for f in result.factors)
+    # Ashwini and Ashlesha: a softened Rajju, which passes the essential check as medium.
+    assert seen_hard
+    softened = match(star_point("ashwini", 1), star_point("ashlesha", 1))
+    assert softened.summary != "essential_fail"
+    # The same rajju with no softening still fails it.
+    assert match(star_point("ashwini", 1), star_point("magha", 1)).summary == "essential_fail"
 
 
 def test_rajju_is_softened_when_one_star_ascends_and_the_other_descends() -> None:
@@ -397,16 +415,3 @@ def test_nadi_is_softened_for_the_same_star_in_another_pada() -> None:
     assert same_pada["nadi"] == ()
     assert other_pada["nadi"] == ("same_star_different_pada",)
     assert other_pada["gothra"] == ("different_star_or_pada",)
-
-
-def test_a_softened_factor_is_graded_softened_and_still_does_not_agree() -> None:
-    result = match(star_point("rohini", 1), star_point("rohini", 3))
-    nadi = next(f for f in result.factors if f.id == "nadi")
-    assert nadi.softened_by and not nadi.passed
-    assert nadi.grade == "softened"
-    plain = next(
-        f for f in match(star_point("rohini", 1), star_point("rohini", 1)).factors if f.id == "nadi"
-    )
-    assert plain.grade == "bad"
-    # Softened factors never add to the count.
-    assert result.passed == sum(f.passed for f in result.factors)

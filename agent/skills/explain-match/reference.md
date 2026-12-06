@@ -77,11 +77,11 @@ A factor marked `medium: true` agrees, but only partly (මධ්‍යම, madh
 | Bhutha | Two different elements that are not opposed | "your elements differ but don't clash" |
 | Linga | One star is feminine and the other neutral | "a workable balance, not the preferred one" |
 
-Other factors are shown as agreeing or not, with no medium.
+Any factor that a traditional exception softens is medium too (see "Softening" below).
 
 ## Softening (dosha bhanga)
 
-When a factor doesn't agree, Sri Lankan astrologers look for conditions that soften it ("dosha bhanga", the blemish broken). The site checks the ones below and lists those that apply as `softened_by`, with its own sentence. The factor still counts as not agreeing, and the count and summary don't change: softening is a reason for calm, not a pass. Provisional, like the rules.
+When a factor doesn't agree, Sri Lankan astrologers look for conditions that soften it ("dosha bhanga", the blemish broken). The site checks the ones below and lists those that apply as `softened_by`, with its own sentence. A softened factor is **medium**: it counts as agreeing, in the score and the share that agree, as Sri Lankan porondam sites show it. Its `reason` is still the rule's own result; the softening says why it is medium. An essential check is no exception: a softened Rajju passes as medium. Provisional, like the rules.
 
 | Factor | Softened when (the site's rule) | How to say it |
 |---|---|---|
@@ -96,7 +96,7 @@ When a factor doesn't agree, Sri Lankan astrologers look for conditions that sof
 | Linga | Yoni and Rashi both agree | |
 | Dina (birth weekdays) | Graha agrees | |
 | Nadi | The same birth star in a different pada, or the same Moon sign with different stars | The two classical Nadi exceptions |
-| Rajju (essential) | One star ascending and the other descending in the rajju (a named variant, not the usual rule) | "some astrologers follow a variant that softens a same-rajju result in this case; it isn't the usual rule, so talk it over with a human astrologer" |
+| Rajju (essential) | One star ascending and the other descending in the rajju (a named variant, not the usual rule) | "the same rajju would not pass on its own, but some astrologers follow a variant that softens it in this case, so it passes as medium; it isn't the usual rule, so talk it over with a human astrologer" |
 
 What Sri Lankan writers add, and the site does not check (mention only as what some astrologers say): a strong 7th house, or Jupiter looking at the 7th, in both charts; friendly rising-sign rulers; a strong wedding nakath (a strong auspicious time is believed to soften many blemishes). Some go as far as saying a Rajju or Nadi result alone means nothing. The site and this assistant don't say that.
 

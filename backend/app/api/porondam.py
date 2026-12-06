@@ -78,8 +78,9 @@ class FactorOut(BaseModel):
     checked: bool = True
     facts: dict[str, str | int]
     reason: str
-    # For a factor that does not agree: traditional exceptions that soften it (dosha bhanga),
-    # as ids and as sentences. Information only: the factor still counts as not agreeing.
+    # For a factor that does not agree by its own rule: traditional exceptions that soften it
+    # (dosha bhanga), as ids and as sentences. Such a factor is medium and counts as agreeing,
+    # an essential check (Rajju) too.
     softened_by: list[str] = []
     softened_text: list[str] = []
     # Agrees, but only partly (madhyama). Counts in full as agreeing. False on matches saved
@@ -122,8 +123,13 @@ class PorondamResponse(BaseModel):
 
 
 def _factor_out(result: FactorResult, lang: Lang) -> FactorOut:
-    outcome = "pass" if result.passed else "fail"
+    # The reason is the rule's own result: a softened factor is medium and counts as agreeing,
+    # but its rule does not agree, and `softened_text` says what softens it. A factor whose fail
+    # sentence says outright that it does not pass (Rajju) has its own sentence for that.
+    outcome = "pass" if result.agrees_by_rule else "fail"
     code = f"{result.id}_{outcome if result.checked else 'unchecked'}"
+    if result.softened_by and f"{result.id}_softened" in labels(lang)["porondam_reason"]:
+        code = f"{result.id}_softened"
     return FactorOut(
         id=result.id,
         hard=result.hard,

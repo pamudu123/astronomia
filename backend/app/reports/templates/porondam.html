@@ -38,7 +38,7 @@
   {{ v.people(people, r) }}
 
   <h2>{{ r.ring_title }}</h2>
-  {{ v.ring(ring, passed, total, r, score, ring_softened) }}
+  {{ v.ring(ring, passed, total, r, score) }}
   <p class="lead">{{ summary }}</p>
   {% if same_star %}<p class="soft lead">{{ same_star }}</p>{% endif %}
 </section>
@@ -74,7 +74,7 @@
       {% for row in factors %}
       <tr>
         <td class="row-name" style="width: 24%">{{ row.name }}<br><span class="small soft" style="font-weight: 400">{{ row.meaning }}</span></td>
-        <td class="nowrap" style="width: 18%"><span class="pill {{ 'pill-off' if not row.checked else 'pill-pass' if row.passed else 'pill-soft' if row.softened else 'pill-fail' }}">{{ row.result }}</span></td>
+        <td class="nowrap" style="width: 18%"><span class="pill {{ 'pill-off' if not row.checked else 'pill-pass' if row.passed else 'pill-fail' }}">{{ row.result }}</span></td>
         <td>{{ row.reason }}{% for text in row.softened_text %}<br><span class="small soft">{{ text }}</span>{% endfor %}</td>
       </tr>
       {% endfor %}

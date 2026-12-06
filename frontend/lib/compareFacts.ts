@@ -18,7 +18,6 @@ export type FactorResult = FactorLine["state"];
 const RESULT: Record<FactorResult, string> = {
   agree: "agrees",
   medium: "agrees partly (medium)",
-  softened: "does not agree, but tradition softens it (medium, softened)",
   not: "does not agree",
   unchecked: "not checked",
 };

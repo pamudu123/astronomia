@@ -67,8 +67,7 @@ NOT_FOUND = "no such match to compare"
 NOT_PAID = "compare is part of the full report"
 NOT_SAME = "the matches do not share this person"
 
-# softened: does not agree, but a traditional exception softens it. Not counted, like "not".
-State = Literal["agree", "medium", "softened", "not", "unchecked"]
+State = Literal["agree", "medium", "not", "unchecked"]
 
 
 # What makes two entries the same person
@@ -245,7 +244,7 @@ def _state(factor: FactorOut) -> State:
     if not factor.checked:
         return "unchecked"
     if not factor.passed:
-        return "softened" if factor.softened_by else "not"
+        return "not"
     return "medium" if factor.medium else "agree"
 
 

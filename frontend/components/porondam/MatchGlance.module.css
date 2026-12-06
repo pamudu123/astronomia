@@ -28,7 +28,6 @@
 
 .segPass,
 .segMedium,
-.segSoftened,
 .segFail,
 .segOff {
   transition: opacity 0.2s ease;
@@ -39,15 +38,8 @@
   fill: var(--teal);
 }
 
-/* Medium still agrees: the same colour, lighter, with an edge. */
+/* Medium still agrees, partly: yellow, with an edge. */
 .segMedium {
-  fill: color-mix(in srgb, var(--teal) 45%, transparent);
-  stroke: var(--teal);
-  stroke-width: 0.8;
-}
-
-/* Softened does not agree, but tradition softens it: amber between agreeing and not. */
-.segSoftened {
   fill: color-mix(in srgb, var(--gold-fill) 55%, transparent);
   stroke: var(--gold);
   stroke-width: 0.8;
@@ -176,7 +168,6 @@
 @media (prefers-reduced-motion: reduce) {
   .segPass,
   .segMedium,
-  .segSoftened,
   .segFail,
   .segOff {
     transition: none;
