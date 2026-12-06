@@ -137,7 +137,8 @@ CHAPTER_VISUAL: dict[str, tuple[str, tuple[int, ...]]] = {
     "chart.mars": ("mars", ()),
     "match.people": ("people", ()),
     "match.styles": ("people", ()),
-    "match.factors": ("ring", ()),
+    # Every factor in a table; the score ring is with the summing up.
+    "match.factors": ("factors", ()),
     "match.summary": ("ring", ()),
     "match.checks": ("checks", ()),
     "match.mars": ("checks", ()),
@@ -501,7 +502,7 @@ def render_porondam(
         "ring": ring,
         "full": full,
         "banners": section_uris(),
-        "chapters": _reading(reading if full else (), {"people", "ring", "checks"}),
+        "chapters": _reading(reading if full else (), {"people", "ring", "factors", "checks"}),
         "r": report,
         "title": report["porondam_title"].format(bride=people[0]["name"], groom=people[1]["name"]),
         "people": people,

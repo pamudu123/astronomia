@@ -599,6 +599,19 @@ function PorondamResultPage({
       {/* A full report with the same bride or groom as another one this account holds. */}
       {request && <CompareMatches lang={lang} />}
 
+      {/* At the end of the reading: keep it as a PDF, or try another match. */}
+      {(report || onAgain) && (
+        <div className={styles.endActions} data-card="end-actions">
+          {report && <ReportButton request={report} reading={forPdf} aiNotice={aiNotice} t={t} />}
+          {onAgain && (
+            <button type="button" className={`btn btn-outline lift ${styles.again}`} onClick={onAgain}>
+              {t.again}
+              <ArrowRight />
+            </button>
+          )}
+        </div>
+      )}
+
       {match.provisional && (
         <section className={styles.footRow}>
           <p className={styles.small}>{t.provisional}</p>

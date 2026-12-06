@@ -40,6 +40,7 @@
 {% elif chapter.visual == "mars" %}{{ v.mars(mars, r) }}
 {% elif chapter.visual == "people" %}{{ v.people(people, r) }}
 {% elif chapter.visual == "ring" %}{{ v.ring(ring, passed, total, r, score) }}
+{% elif chapter.visual == "factors" %}{{ v.factor_table(factors + hard_checks, r) }}
 {% elif chapter.visual == "checks" %}{{ v.checks(hard_checks, kuja, r) }}
 {% endif %}
 {%- endmacro %}

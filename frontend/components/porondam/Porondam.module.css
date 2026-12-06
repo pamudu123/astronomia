@@ -828,6 +828,14 @@
   gap: 12px;
 }
 
+/* Download PDF and Try another match, at the end of the reading. */
+.endActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .again {
   background: none;
   cursor: pointer;

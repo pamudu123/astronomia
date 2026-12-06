@@ -133,6 +133,29 @@
 </table>
 {%- endmacro %}
 
+{# Every factor, its result and why, Rajju and Vedha last: the "All the factors" chapter. The
+   same table as the report's factor by factor section. #}
+{% macro factor_table(rows, r) -%}
+<table class="table factor-table">
+  <thead>
+    <tr>
+      <th scope="col">{{ r.factor }}</th>
+      <th scope="col">{{ r.result }}</th>
+      <th scope="col">{{ r.reason }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="row-name" style="width: 24%">{{ row.name }}<br><span class="small soft" style="font-weight: 400">{{ row.meaning }}</span></td>
+      <td class="nowrap" style="width: 18%"><span class="pill {{ 'pill-off' if not row.checked else 'pill-pass' if row.passed else 'pill-fail' }}">{{ row.result }}</span></td>
+      <td>{{ row.reason }}{% for text in row.softened_text %}<br><span class="small soft">{{ text }}</span>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}
+
 {% macro people(items, r) -%}
 <table class="duo">
   <tbody>

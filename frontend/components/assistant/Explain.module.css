@@ -664,17 +664,20 @@
 }
 
 /*
- * In a topic or explain panel, a chapter fills the box: the answer card and the diagram run its
+ * In a topic or explain panel, and in the full reading, a chapter fills the box: the answer card and the diagram run its
  * full width, and on a wide box the parts sit in two columns, so lines stay short and no side is
  * left blank. A last part on its own spans both columns. Last in the file, so it wins over the
  * reading widths above.
  */
-.panel .chapter {
+.panel .chapter,
+.reading .chapter {
   container: chapter / inline-size;
 }
 
 .panel .text,
-.panel .after {
+.panel .after,
+.reading .text,
+.reading .after {
   max-width: none;
 }
 
