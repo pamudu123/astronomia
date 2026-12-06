@@ -272,6 +272,25 @@
   max-width: 640px;
 }
 
+/* The moon moving up beside the heading once the details are in. */
+.moonArrive {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moonArrive {
+    animation: moonArrive 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes moonArrive {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.8);
+  }
+}
+
 .heroTitle {
   font-size: clamp(32px, 4vw, 46px);
   line-height: 1.15;
@@ -293,6 +312,20 @@
   grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
   align-items: start;
   gap: 24px;
+}
+
+.detailsColumn {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* The moon beside the empty form, before the charts take its place. */
+.moonSide {
+  align-self: center;
+  display: flex;
+  justify-content: center;
 }
 
 .detailsCard,
@@ -338,117 +371,10 @@
   height: 18px;
 }
 
+/* As wide as the details box above it. */
 .submitWide {
   width: 100%;
-  max-width: 420px;
   justify-content: center;
-}
-
-/* The chart check before the details are complete. */
-.waiting {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.waitingTitle {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.emptyPair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  justify-items: center;
-}
-
-.emptyChart {
-  width: 100%;
-  max-width: 170px;
-}
-
-.emptyFrame {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 5;
-}
-
-.emptyLines {
-  fill: none;
-  stroke: var(--line-soft);
-}
-
-.emptyLabel {
-  fill: var(--ink-soft);
-  font-size: 13px;
-  text-anchor: middle;
-}
-
-.steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.step,
-.stepNext,
-.stepDone {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-field);
-  background: var(--night-raised);
-}
-
-.stepNext {
-  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
-}
-
-.stepDone {
-  border-color: color-mix(in srgb, var(--teal) 35%, transparent);
-}
-
-.stepMark {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  border: 1.5px dashed var(--ink-soft);
-  border-radius: 50%;
-}
-
-.stepNext .stepMark {
-  border-color: var(--gold);
-}
-
-.stepDone .stepMark {
-  border: 0;
-  background: var(--teal);
-  color: var(--night);
-}
-
-.stepText {
-  display: flex;
-  flex-direction: column;
-}
-
-.stepLabel {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.stepHint {
-  color: var(--ink-soft);
-  font-size: 13px;
 }
 
 /* Other ways in, under the form. */

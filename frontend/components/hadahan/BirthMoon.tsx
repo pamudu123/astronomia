@@ -13,6 +13,8 @@ type Props = {
   /** The date typed so far, YYYY-MM-DD, or empty. */
   date: string;
   t: Dictionary["hadahan"]["form"];
+  /** The 27 stars under the Moon, the birth star lit: once the details are in. */
+  stars?: boolean;
 };
 
 /** The 27 stars on a shallow curve under the Moon, in the order the Moon passes them. */
@@ -27,20 +29,18 @@ const STARS = NAKSHATRA.map((_, index) => {
   };
 });
 
-const capitalise = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
 /**
- * The moon beside the birth form. Once a date is given it shows the Moon's phase that night and
- * lights the birth star it stood near: something of the reader's own before the chart is ready.
+ * The moon of the birth form. Beside the empty form it is the Moon alone, showing that night's
+ * phase once a date is given. Once the details are in it moves above the form with the 27 stars
+ * under it and the birth star lit.
  */
-export function BirthMoon({ lang, date, t }: Props) {
+export function BirthMoon({ lang, date, t, stars = false }: Props) {
   const moon = moonOnDate(date);
-  const star = moon ? NAKSHATRA[moon.star] : null;
   const phase = moon ? t.moonPhases[moon.phase] : "";
-  const starName = star ? star[lang] : "";
+  const lit = stars && moon ? moon.star : null;
 
   return (
-    <figure className={styles.figure} data-birth-moon={moon ? moon.phase : "none"}>
+    <figure className={stars ? `${styles.figure} ${styles.withStars}` : styles.figure} data-birth-moon={moon ? moon.phase : "none"}>
       <div className={styles.moonWrap}>
         <svg aria-hidden="true" viewBox="0 0 320 320" className={styles.halo}>
           <circle
@@ -61,7 +61,7 @@ export function BirthMoon({ lang, date, t }: Props) {
           alt={moon ? fill(t.moonAltPhase, { date, phase }) : t.moonAlt}
           width={322}
           height={323}
-          className={moon ? styles.moon : `${styles.moon} ${styles.moonWaiting}`}
+          className={styles.moon}
           priority
         />
         {moon && (
@@ -71,40 +71,32 @@ export function BirthMoon({ lang, date, t }: Props) {
         )}
       </div>
 
-      <div aria-hidden="true" className={styles.sky}>
-        {STARS.map((item, index) => {
-          const on = moon?.star === index;
-          return (
-            <span
-              key={NAKSHATRA[index].key}
-              className={on ? styles.starOn : moon ? styles.star : `${styles.star} ${styles.twinkle}`}
-              style={{
-                left: `${item.x}%`,
-                top: `${item.y}%`,
-                width: on ? 12 : item.size,
-                height: on ? 12 : item.size,
-                animationDelay: `${item.delay}s`,
-              }}
-            />
-          );
-        })}
-        {moon && (
-          <span className={styles.starName} style={{ left: `${STARS[moon.star].x}%`, top: `calc(${STARS[moon.star].y}% + 14px)` }}>
-            {starName}
-          </span>
-        )}
-      </div>
-
-      <figcaption className={styles.caption} aria-live="polite">
-        {moon ? (
-          <>
-            <span className={`display ${styles.phase}`}>{fill(t.moonPhase, { phase: capitalise(phase), lit: moon.lit })}</span>
-            <span className={styles.line}>{fill(t.moonLine, { phase, star: starName })}</span>
-          </>
-        ) : (
-          <span className={styles.line}>{t.moonPrompt}</span>
-        )}
-      </figcaption>
+      {stars && (
+        <div className={styles.sky} data-birth-star={lit === null ? undefined : NAKSHATRA[lit].key}>
+          {STARS.map((item, index) => {
+            const on = lit === index;
+            return (
+              <span
+                key={NAKSHATRA[index].key}
+                aria-hidden="true"
+                className={on ? styles.starOn : `${styles.star} ${styles.twinkle}`}
+                style={{
+                  left: `${item.x}%`,
+                  top: `${item.y}%`,
+                  width: on ? 12 : item.size,
+                  height: on ? 12 : item.size,
+                  animationDelay: `${item.delay}s`,
+                }}
+              />
+            );
+          })}
+          {lit !== null && (
+            <span className={styles.starName} style={{ left: `${STARS[lit].x}%`, top: `calc(${STARS[lit].y}% + 14px)` }}>
+              {NAKSHATRA[lit][lang]}
+            </span>
+          )}
+        </div>
+      )}
     </figure>
   );
 }

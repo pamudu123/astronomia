@@ -1,6 +1,6 @@
 .figure {
   flex: none;
-  width: min(320px, 100%);
+  width: min(340px, 100%);
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -10,10 +10,15 @@
 
 .moonWrap {
   position: relative;
-  width: 250px;
+  width: 320px;
   max-width: 100%;
   aspect-ratio: 1 / 1;
   animation: drift 7s ease-in-out infinite;
+}
+
+/* Above the form, with the stars: a little smaller, so the heading keeps its room. */
+.withStars .moonWrap {
+  width: 250px;
 }
 
 .halo {
@@ -35,10 +40,6 @@
   top: 26%;
   width: 48%;
   height: 48%;
-}
-
-.moonWaiting {
-  opacity: 0.55;
 }
 
 .shadow path {
@@ -81,25 +82,6 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-}
-
-.caption {
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  text-align: center;
-}
-
-.phase {
-  font-size: 20px;
-}
-
-.line {
-  max-width: 280px;
-  color: var(--ink-soft);
-  font-size: 14px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

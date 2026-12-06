@@ -270,9 +270,6 @@
       "submit": "Show my hadahan",
       "working": "Working out your chart",
       "moonAltPhase": "The moon on {date}: {phase}",
-      "moonPrompt": "Enter your date of birth to see the moon and stars on the night you were born.",
-      "moonPhase": "{phase} · {lit}% lit",
-      "moonLine": "You were born under a {phase}, with the Moon near {star}.",
       "moonPhases": {
         "new": "new moon",
         "waxingCrescent": "waxing crescent moon",
@@ -284,14 +281,6 @@
         "waningCrescent": "waning crescent moon"
       },
       "detailsTitle": "Birth details",
-      "chartEmpty": "Your rashi and navamsha charts appear here once these three are filled in, so you can compare them with the family's copy.",
-      "stepDate": "Day, month and year",
-      "stepTime": "As written on the birth certificate",
-      "stepPlace": "The town or nearest city",
-      "stepDateDone": "Gives the Moon sign and birth star",
-      "stepTimeDone": "Gives the lagna",
-      "stepPlaceDone": "Fixes the time zone",
-      "stepsLabel": "Details still needed",
       "matchLink": "Match this chart with a partner",
       "moonAlt": "The full moon"
     },

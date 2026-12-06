@@ -50,8 +50,6 @@ type Props = {
   ) => void;
   /** Shown inside another page: no page wrapper or side panel, and its own heading. */
   embedded?: { title: string; lead: string; submit: string; working: string };
-  /** Text for the link to the old horoscope search, shown in the side panel. */
-  kendara?: Dictionary["kendara"];
   /** A line above the fields, such as where the values came from. */
   notice?: string;
   /** Called as the values change, so a page can keep a draft. */
@@ -153,7 +151,6 @@ export function BirthForm({
   onRetry,
   onSubmit,
   embedded,
-  kendara,
   notice,
   onChange,
   askName = true,
@@ -461,9 +458,11 @@ export function BirthForm({
     );
   }
 
-  // The page of its own: the heading and the birth-night moon above, the details beside the chart
-  // that checks them, the button under both (the same layout as the match form).
+  // The page of its own: the heading, the details with the moon beside them, and the button under
+  // the details. Once the details are in, the moon moves up beside the heading, with the stars
+  // under it, and the two charts take its place (the same layout as the match form).
   const showCheck = preview && lookUpTime && !unknownTime;
+  const moonUp = Boolean(showCheck && request);
   return (
     <main id="main" className={`container ${styles.standalone}`}>
       <div className={`rise ${styles.hero}`}>
@@ -472,111 +471,43 @@ export function BirthForm({
           <Heading className={`display ${styles.heroTitle}`}>{f.title}</Heading>
           <p className="soft">{f.lead}</p>
         </div>
-        <BirthMoon lang={lang} date={values.date} t={f} />
+        {moonUp && (
+          <div className={styles.moonArrive}>
+            <BirthMoon lang={lang} date={values.date} t={f} stars />
+          </div>
+        )}
       </div>
 
       <form className={styles.form} onSubmit={submit} noValidate>
         <fieldset className={`form-lock ${styles.formFields}`} disabled={!hydrated}>
           <div className={styles.columns}>
-            <div className={`rise ${styles.detailsCard}`} style={{ animationDelay: ".1s" }}>
-              <p className={styles.cardLabel}>{f.detailsTitle}</p>
-              {fields}
+            <div className={styles.detailsColumn}>
+              <div className={`rise ${styles.detailsCard}`} style={{ animationDelay: ".1s" }}>
+                <p className={styles.cardLabel}>{f.detailsTitle}</p>
+                {fields}
+              </div>
+              {messages}
+              {submitButton}
             </div>
-            {showCheck && (
-              <section
-                className={`rise ${styles.checkCard}`}
-                style={{ animationDelay: ".15s" }}
-                aria-label={request ? undefined : t.chartCheck.title}
-              >
-                {request ? (
-                  <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
-                ) : (
-                  <ChartWaiting values={values} t={t} />
-                )}
+            {moonUp && preview && request ? (
+              <section className={`rise ${styles.checkCard}`} style={{ animationDelay: ".15s" }}>
+                <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
               </section>
+            ) : (
+              <div className={`rise ${styles.moonSide}`} style={{ animationDelay: ".15s" }}>
+                <BirthMoon lang={lang} date={values.date} t={f} />
+              </div>
             )}
           </div>
-          {messages}
-          {submitButton}
         </fieldset>
       </form>
 
       <nav className={styles.moreLinks} aria-label={f.detailsTitle}>
-        {kendara && (
-          <Link href={`/${lang}/kendara`} className={styles.moreLink}>
-            {kendara.link} {kendara.linkAction}
-            <ArrowRight size={16} />
-          </Link>
-        )}
         <Link href={`/${lang}/porondam`} className={styles.moreLink}>
           {f.matchLink}
           <ArrowRight size={16} />
         </Link>
       </nav>
     </main>
-  );
-}
-
-/** A faint empty kendara: where the chart will be drawn. */
-function EmptyKendara({ label }: { label: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 240 240" className={styles.emptyChart}>
-      <rect x="1" y="1" width="238" height="238" className={styles.emptyFrame} />
-      <path
-        d="M80 1V239M160 1V239M1 80H239M1 160H239M1 1L80 80M239 1L160 80M1 239L80 160M239 239L160 160"
-        className={styles.emptyLines}
-      />
-      <text x="120" y="126" className={styles.emptyLabel}>
-        {label}
-      </text>
-    </svg>
-  );
-}
-
-/**
- * The chart check before the details are complete: an empty kendara pair and the three details
- * it waits for, each ticked as it is given, so the box is never a blank space.
- */
-function ChartWaiting({ values, t }: { values: FormValues; t: Dictionary["hadahan"] }) {
-  const f = t.form;
-  const placeDone = values.manual
-    ? Boolean(values.latitude.trim() && values.longitude.trim() && values.timezone.trim())
-    : Boolean(values.place);
-  const steps = [
-    { key: "date", label: f.date, done: Boolean(values.date), hint: f.stepDate, doneHint: f.stepDateDone },
-    { key: "time", label: f.time, done: Boolean(values.time), hint: f.stepTime, doneHint: f.stepTimeDone },
-    { key: "place", label: f.place, done: placeDone, hint: f.stepPlace, doneHint: f.stepPlaceDone },
-  ];
-  const next = steps.find((step) => !step.done)?.key;
-  return (
-    <div className={styles.waiting} data-chart-check="waiting">
-      <p className={styles.waitingTitle}>{t.chartCheck.title}</p>
-      <p className="soft">{f.chartEmpty}</p>
-      <div className={styles.emptyPair}>
-        <EmptyKendara label={t.chartCheck.rashi} />
-        <EmptyKendara label={t.chartCheck.navamsha} />
-      </div>
-      <ul className={styles.steps} aria-label={f.stepsLabel}>
-        {steps.map((step) => (
-          <li
-            key={step.key}
-            className={step.done ? styles.stepDone : step.key === next ? styles.stepNext : styles.step}
-            data-done={step.done || undefined}
-          >
-            <span aria-hidden="true" className={styles.stepMark}>
-              {step.done && (
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
-              )}
-            </span>
-            <span className={styles.stepText}>
-              <span className={styles.stepLabel}>{step.label}</span>
-              <span className={styles.stepHint}>{step.done ? step.doneHint : step.hint}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
