@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CHART_READING, CHART_TOPICS, MATCH_READING } from "@/lib/assistant/explain";
+import { CHART_READING, CHART_TOPICS, MATCH_READING, MATCH_TOPICS } from "@/lib/assistant/explain";
 import { CHAPTER_ART, chapterPicture } from "@/lib/assistant/chapterArt";
 import { CHAPTER_VISUAL, barLayout, spread, wheelLayout } from "@/lib/assistant/visuals";
 import { RASHI } from "@/lib/rashi";
@@ -67,7 +67,7 @@ describe("barLayout", () => {
 
 describe("CHAPTER_VISUAL", () => {
   it("names only chapters of the readings", () => {
-    const known = new Set([...CHART_READING, ...CHART_TOPICS, ...MATCH_READING]);
+    const known = new Set([...CHART_READING, ...CHART_TOPICS, ...MATCH_READING, ...MATCH_TOPICS]);
     for (const id of Object.keys(CHAPTER_VISUAL)) expect(known.has(id as never)).toBe(true);
   });
 });
@@ -76,7 +76,7 @@ describe("pictures", () => {
   const web = join(__dirname, "../../../design/assets/web");
 
   it("has one for every chapter of the readings, on disk", () => {
-    for (const id of new Set([...CHART_READING, ...CHART_TOPICS, ...MATCH_READING])) {
+    for (const id of new Set([...CHART_READING, ...CHART_TOPICS, ...MATCH_READING, ...MATCH_TOPICS])) {
       expect(existsSync(join(web, "chapters", `${CHAPTER_ART[id]}.webp`)), id).toBe(true);
     }
     expect(chapterPicture("nakath.day")).toBeNull();

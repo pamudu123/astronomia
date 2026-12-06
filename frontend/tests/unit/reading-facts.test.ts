@@ -390,6 +390,23 @@ describe("matchReadingContext", () => {
     expect(found).toContain("Ravi-Sukra yoga");
     expect(found).toContain("Papa Kartari");
   });
+
+  it("gives each chart's money, home, children and gains houses for the topic chips", () => {
+    expect((matchReadingContext(full, labels, "en").result as Record<string, unknown>).life_areas_in_each_chart).toBe(
+      "needs full birth details for both people",
+    );
+    const withPlacements = {
+      ...full,
+      bride: { ...full.bride, placements: placed({ jupiter: 5 }) },
+      groom: { ...full.groom, placements: placed({ venus: 2 }) },
+    } as unknown as Porondam;
+    const areas = (matchReadingContext(withPlacements, labels, "en").result as {
+      life_areas_in_each_chart: { bride: { house: number; planets: string[] }[]; provisional: boolean };
+    }).life_areas_in_each_chart;
+    expect(areas.bride.map((h) => h.house)).toEqual([2, 4, 5, 11]);
+    expect(areas.bride.find((h) => h.house === 5)?.planets).toContain("Jupiter");
+    expect(areas.provisional).toBe(true);
+  });
 });
 
 describe("coupleYearsContext", () => {

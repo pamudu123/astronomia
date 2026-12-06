@@ -8,6 +8,7 @@ import {
   CHART_TOPICS,
   MATCH_PLACES,
   MATCH_READING,
+  MATCH_TOPICS,
   PAGE_PLACES,
   blocks,
   chapterKey,
@@ -63,7 +64,7 @@ describe("chapter keys", () => {
 
 describe("the chapters and their words", () => {
   it("has a title for every chapter in both languages", () => {
-    for (const id of [...MATCH_READING, ...CHART_READING, ...CHART_TOPICS, ...Object.values(PAGE_PLACES).flat()]) {
+    for (const id of [...MATCH_READING, ...CHART_READING, ...CHART_TOPICS, ...MATCH_TOPICS, ...Object.values(PAGE_PLACES).flat()]) {
       expect(en.assistant.explain.chapters[id]).toBeTruthy();
       expect(si.assistant.explain.chapters[id]).toBeTruthy();
     }
@@ -80,6 +81,11 @@ describe("the chapters and their words", () => {
       for (const id of ids) expect(CHART_READING).toContain(id);
     }
     expect(CHART_TOPICS.every((id) => id.startsWith("chart."))).toBe(true);
+  });
+
+  it("keeps the match topics to match chapters, the years ahead the only one also in the reading", () => {
+    expect(MATCH_TOPICS.every((id) => id.startsWith("match."))).toBe(true);
+    expect(MATCH_TOPICS.filter((id) => MATCH_READING.includes(id))).toEqual(["match.people", "match.years"]);
   });
 });
 
@@ -354,7 +360,7 @@ describe("parts", () => {
   });
 
   it("has a picture for every chapter", () => {
-    for (const id of [...MATCH_READING, ...CHART_READING, ...CHART_TOPICS, ...Object.values(PAGE_PLACES).flat()]) {
+    for (const id of [...MATCH_READING, ...CHART_READING, ...CHART_TOPICS, ...MATCH_TOPICS, ...Object.values(PAGE_PLACES).flat()]) {
       expect(SPOTS[CHAPTER_SPOT[id]]).toBeDefined();
     }
   });

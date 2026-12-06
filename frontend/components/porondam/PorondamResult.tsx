@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { MatchDiagram } from "@/components/assistant/ChapterDiagram";
 import { SavedTime, type SavedTimes } from "@/components/account/SavedTime";
-import { AiExplain, FullReading } from "@/components/assistant/Explain";
+import { AiExplain, FullReading, TopicChips } from "@/components/assistant/Explain";
 import { useAssistantContext, useAssistantVisuals } from "@/components/assistant/PageContext";
 import { useReading } from "@/components/assistant/useReading";
 import { ArrowRight } from "@/components/Icons";
@@ -20,7 +20,7 @@ import { FreeNote, GetFullReport, VersionBadge } from "@/components/paid/ReportS
 import { SaveGate } from "@/components/account/SaveGate";
 import { ShareButton } from "@/components/ShareButton";
 import { type PageContext, matchContext } from "@/lib/assistant/context";
-import { type ChapterId, MATCH_EXTRA, MATCH_PLACES, MATCH_READING } from "@/lib/assistant/explain";
+import { type ChapterId, MATCH_EXTRA, MATCH_PLACES, MATCH_READING, MATCH_TOPICS } from "@/lib/assistant/explain";
 import { coupleYearsContext, matchReadingContext, weddingReadingContext } from "@/lib/assistant/pages";
 import { type Labels, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -165,6 +165,8 @@ function PorondamResultPage({
   const chapters = MATCH_READING.filter(
     (id) => !MATCH_EXTRA.includes(id) || (id === "match.years" ? Boolean(request && timeline) : Boolean(weddingFacts)),
   );
+  // The years ahead chip once the couple's timeline has loaded, so it always has facts to read.
+  const topics = MATCH_TOPICS.filter((id) => id !== "match.years" || Boolean(yearsFacts));
   // The match chapters: what the chat hears about and the PDF prints (the paid PDF writes any
   // not written yet).
   const extraFor: Partial<Record<ChapterId, PageContext | null>> = {
@@ -172,7 +174,7 @@ function PorondamResultPage({
     "match.wedding": weddingFacts,
   };
   const { forPdf, aiNotice } = useReading(
-    { ids: chapters, factsFor: (id) => (id in extraFor ? (extraFor[id] ?? null) : facts) },
+    { ids: [...chapters, ...topics.filter((id) => !chapters.includes(id))], factsFor: (id) => (id in extraFor ? (extraFor[id] ?? null) : facts) },
     lang,
     "match",
   );
@@ -533,6 +535,16 @@ function PorondamResultPage({
           <p className="soft">{t.kujaQuick}</p>
         )}
       </section>
+
+      {/* The life topic chips: one part of life together each; the years ahead with the timeline. */}
+      <TopicChips
+        chapters={topics}
+        lang={lang}
+        facts={facts}
+        extra={{ "match.years": yearsFacts }}
+        diagram={(id) => <MatchDiagram id={id} result={result} labels={labels} />}
+        match
+      />
 
       {request && timeline && (
         <CoupleTimeline

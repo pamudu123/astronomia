@@ -497,18 +497,26 @@ export function TopicChips({
   chapters,
   lang,
   facts,
+  extra,
   diagram,
+  match = false,
 }: {
   chapters: ChapterId[];
   lang: Locale;
   facts: PageContext | null;
+  /** Chapters read from other facts than the page's (the match's years ahead). */
+  extra?: Partial<Record<ChapterId, PageContext | null>>;
   diagram?: (id: ChapterId) => ReactNode;
+  /** Under a match: its own title and lead. */
+  match?: boolean;
 }) {
   const t = useExplainText();
   const [picked, setPicked] = useState<ChapterId | null>(null);
   const base = useId();
   const allowed = useCanUse("ai_explain");
   if (!t || !facts) return null;
+  const title = match ? t.topics.matchTitle : t.topics.title;
+  const factsOf = (id: ChapterId) => (extra && id in extra ? (extra[id] ?? null) : facts);
 
   return (
     <section className={`rise ${styles.topics}`} aria-labelledby={`${base}-title`} data-card="topics">
@@ -517,11 +525,11 @@ export function TopicChips({
           <span aria-hidden="true" className={styles.spark}>
             ✦
           </span>{" "}
-          {t.topics.title}
+          {title}
         </h2>
-        <p className="soft">{t.topics.lead}</p>
+        <p className="soft">{match ? t.topics.matchLead : t.topics.lead}</p>
       </div>
-      <div className={styles.chips} role="group" aria-label={t.topics.title}>
+      <div className={styles.chips} role="group" aria-label={title}>
         {chapters.map((id) => (
           <button
             key={id}
@@ -541,7 +549,7 @@ export function TopicChips({
         <div id={`${base}-panel`} className={styles.panel}>
           {allowed ? (
             <AiNoticeGate>
-              <Chapter key={picked} id={picked} lang={lang} facts={facts} t={t} heading diagram={diagram?.(picked)} />
+              <Chapter key={picked} id={picked} lang={lang} facts={factsOf(picked)} t={t} heading diagram={diagram?.(picked)} />
               <p className={styles.label}>{t.label}</p>
             </AiNoticeGate>
           ) : (

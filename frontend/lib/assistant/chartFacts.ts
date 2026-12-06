@@ -142,8 +142,11 @@ export const HOUSE_AREA: Record<number, string> = {
   12: "spending, rest, living abroad",
 };
 
-/** Each house: its life area, its sign, its ruler and where the ruler sits, the planets in it and looking at it. */
-export function houseFacts(chart: Chart, labels: Labels): Json[] {
+/**
+ * Each house: its life area, its sign, its ruler and where the ruler sits, the planets in it and
+ * looking at it. Needs only the rising sign and the planets, so a match person's chart works too.
+ */
+export function houseFacts(chart: { lagna: { sign: string }; planets: Placement[] }, labels: Labels): Json[] {
   const names = namesFrom(labels);
   const start = SIGNS.indexOf(chart.lagna.sign as (typeof SIGNS)[number]);
   if (start < 0) return [];

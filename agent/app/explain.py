@@ -65,6 +65,11 @@ CHAPTERS: dict[str, Chapter] = {
     "match.lords": Chapter("explain-match", "Your two 7th-house rulers"),
     "match.years": Chapter("explain-match", "Your years ahead"),
     "match.wedding": Chapter("ceremonies-and-names", "Wedding dates"),
+    # The match page's life topic chips: one part of life together each.
+    "match.bond": Chapter("explain-match", "Love and understanding"),
+    "match.family": Chapter("explain-match", "Family and children"),
+    "match.home": Chapter("explain-match", "Money and home"),
+    "match.wellbeing": Chapter("explain-match", "Wellbeing together"),
     # Several matches that share one person, side by side (backend/app/api/compare.py). Its
     # facts come from the website's server, never from the browser (frontend/app/api/compare).
     "compare.matches": Chapter(
