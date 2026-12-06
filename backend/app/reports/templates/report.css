@@ -908,6 +908,10 @@ html[lang="si"] .table-tight th {
 .key-pass {
   background: #8a6212;
 }
+.key-soft {
+  background: #f3dfae;
+  border: 0.8pt solid #8a6212;
+}
 .key-fail {
   background: #f6e3da;
   border: 0.8pt solid #a8492a;

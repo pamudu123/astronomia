@@ -279,6 +279,7 @@ report:
   fail: Does not pass
   medium: Medium
   softened: Medium (softened)
+  softened_note: "Medium (softened) does not agree, but a traditional exception softens it. It counts as not agreeing."
   not_counted: Not checked
   factors: Factor by factor
   factor: Factor
