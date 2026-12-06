@@ -20,3 +20,17 @@ export const RASHI: Rashi[] = [
   { key: "kumbha", en: "Kumbha", si: "කුම්භ", image: "/images/rashi-11-kumbha.webp" },
   { key: "meena", en: "Meena", si: "මීන", image: "/images/rashi-12-meena.webp" },
 ];
+
+/** The line-drawn glyph of a sign, by its key ("simha"), or undefined for an unknown key. */
+export function rashiGlyph(key: string): string | undefined {
+  const index = RASHI.findIndex((rashi) => rashi.key === key);
+  if (index < 0) return undefined;
+  return `/images/glyphs/rashi-${String(index + 1).padStart(2, "0")}-${key}.svg`;
+}
+
+/** The lagna sign, worked back from any one planet's sign and its house from the lagna. */
+export function lagnaFrom(sign: string, house: number): string | undefined {
+  const index = RASHI.findIndex((rashi) => rashi.key === sign);
+  if (index < 0) return undefined;
+  return RASHI[(index - (house - 1) + 12) % 12].key;
+}

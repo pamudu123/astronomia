@@ -364,7 +364,7 @@ function HadahanResultPage({
               labels={labels}
               mode={mode}
               title={mode === "rashi" ? t.chartRashi : t.chartNavamsha}
-              subtitle={date ? formatDate(`${date}T00:00:00Z`, lang) : undefined}
+              lagna={mode === "rashi" ? chart.lagna.sign : chart.lagna.navamsha_sign}
               ariaLabel={fill(t.chartLabel, { chart: mode === "rashi" ? t.chartRashi : t.chartNavamsha })}
               lagnaMark={t.lagnaMark}
               highlight={guide ? guide.planet : kuja.present ? "mars" : undefined}

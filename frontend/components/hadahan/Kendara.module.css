@@ -53,6 +53,19 @@
   text-anchor: middle;
 }
 
+.lagnaGlyph {
+  animation: fade 0.8s ease-out 0.6s both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .centreSub {
   fill: var(--ink-soft);
   font-size: 12px;
