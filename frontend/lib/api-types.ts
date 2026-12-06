@@ -1741,7 +1741,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "agree" | "medium" | "not" | "unchecked";
+            state: "agree" | "medium" | "softened" | "not" | "unchecked";
             /** Reason */
             reason?: string | null;
             /**

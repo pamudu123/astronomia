@@ -402,24 +402,33 @@ def render_hadahan(
     return _render("hadahan.html", lang, report["hadahan_kind"], context)
 
 
-def _factor(factor: FactorOut, table: dict[str, Any]) -> dict[str, Any]:
+def _factor(factor: FactorOut, table: dict[str, Any], essential: bool = False) -> dict[str, Any]:
+    """One row of the factor table. A factor that does not agree but that tradition softens is
+    "medium (softened)", as on the page. An essential check (Rajju, Vedha) passes or does not, as
+    in the page's own panel for them: its softening is only a sentence under the reason."""
     names = table["porondam_factor"][factor.id]
     report = table["report"]
+    softened = factor.checked and not factor.passed and bool(factor.softened_by)
     return {
         "name": names["name"],
         "meaning": names["meaning"],
         "passed": factor.passed,
         "checked": factor.checked,
+        "softened": softened,
         "result": (
             report["not_counted"]
             if not factor.checked
             else report["medium"]
-            if factor.passed and factor.medium
+            if factor.passed and factor.medium and not essential
             else report["pass"]
             if factor.passed
+            else report["softened"]
+            if softened and not essential
             else report["fail"]
         ),
         "reason": factor.reason,
+        # The traditional exceptions that soften it, as sentences: the page shows them too.
+        "softened_text": list(factor.softened_text) if softened else [],
     }
 
 
@@ -479,14 +488,19 @@ def render_porondam(
             charts.append(_chart(chart_out(found, lang), lang, "rashi", person["name"]))
 
     factors = [_factor(f, table) for f in result.factors]
-    hard_checks = [_factor(f, table) for f in result.hard_checks]
+    hard_checks = [_factor(f, table, essential=True) for f in result.hard_checks]
     # All 20 around the ring, Rajju and Vedha too, as the score counts them.
-    ring = factor_ring(
-        [
-            "unchecked" if not f["checked"] else "pass" if f["passed"] else "fail"
-            for f in [*factors, *hard_checks]
-        ]
-    )
+    ring_states = [
+        "unchecked"
+        if not f["checked"]
+        else "pass"
+        if f["passed"]
+        else "softened"
+        if f["softened"]
+        else "fail"
+        for f in [*factors, *hard_checks]
+    ]
+    ring = factor_ring(ring_states)
     context = {
         "cover": {
             "eyebrow": report["cover_porondam"],
@@ -497,6 +511,7 @@ def render_porondam(
         "passed": result.score.passed,
         "total": result.score.total,
         "ring": ring,
+        "ring_softened": "softened" in ring_states,
         "full": full,
         "banners": section_uris(),
         "chapters": _reading(reading if full else (), {"people", "ring", "checks"}),

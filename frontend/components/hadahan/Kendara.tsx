@@ -162,7 +162,7 @@ export function Kendara({
           width="46"
           height="46"
           className={styles.lagnaGlyph}
-          data-lagna={lagna}
+          data-lagna-glyph={lagna}
           aria-hidden="true"
         />
       )}

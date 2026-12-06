@@ -620,6 +620,10 @@ html[lang="si"] .table-tight th {
   background: #f6e3da;
   color: #8f3b20;
 }
+.pill-soft {
+  background: #f5ead2;
+  color: #7a5410;
+}
 .pill-off {
   background: #f1eee6;
   color: #6b6558;
@@ -903,6 +907,10 @@ html[lang="si"] .table-tight th {
 }
 .key-pass {
   background: #8a6212;
+}
+.key-soft {
+  background: #f3dfae;
+  border: 0.8pt solid #8a6212;
 }
 .key-fail {
   background: #f6e3da;

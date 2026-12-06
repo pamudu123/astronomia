@@ -449,6 +449,12 @@
   stroke: var(--gold);
 }
 
+/* Softened does not agree, but tradition softens it: between the two. */
+.factorSegment[data-state="softened"] {
+  fill: color-mix(in srgb, var(--coral) 40%, transparent);
+  stroke: var(--gold);
+}
+
 .factorSegment[data-state="fail"] {
   fill: color-mix(in srgb, var(--coral) 18%, transparent);
   stroke: var(--coral);
@@ -494,6 +500,11 @@
 .legend[data-state="medium"]::before {
   border: 1px solid var(--gold);
   background: color-mix(in srgb, var(--gold) 40%, transparent);
+}
+
+.legend[data-state="softened"]::before {
+  border: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--coral) 40%, transparent);
 }
 
 .legend[data-state="fail"]::before {

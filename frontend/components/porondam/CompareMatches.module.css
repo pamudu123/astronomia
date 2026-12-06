@@ -226,6 +226,7 @@
 
 .pass,
 .medium,
+.softened,
 .fail,
 .off {
   display: inline-block;
@@ -245,6 +246,14 @@
   padding: 1px 9px;
   border: 1.5px solid var(--teal);
   background: color-mix(in srgb, var(--teal) 14%, transparent);
+  color: var(--ink);
+}
+
+/* Does not agree, but tradition softens it: amber as an outline. */
+.softened {
+  padding: 1px 9px;
+  border: 1.5px solid var(--gold);
+  background: color-mix(in srgb, var(--gold-fill) 16%, transparent);
   color: var(--ink);
 }
 

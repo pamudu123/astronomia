@@ -104,12 +104,21 @@ export const isCounted = (factor: Pick<Factor, "checked">): boolean => factor.ch
 
 /**
  * How one factor came out: agrees in full (pass), agrees only partly (medium, which still counts
- * in full), does not agree (fail), or could not be checked (off). A result from before medium
- * existed has no `medium`, so its factors show as agreeing in full.
+ * in full), does not agree but a traditional exception softens it (softened, shown as "medium
+ * (softened)" and counted as not agreeing), does not agree (fail), or could not be checked (off).
+ * A result from before medium existed has no `medium`, so its factors show as agreeing in full.
  */
-export type FactorState = "pass" | "medium" | "fail" | "off";
-export const stateOf = (factor: Pick<Factor, "checked" | "passed" | "medium">): FactorState =>
-  !isCounted(factor) ? "off" : !factor.passed ? "fail" : factor.medium ? "medium" : "pass";
+export type FactorState = "pass" | "medium" | "softened" | "fail" | "off";
+export const stateOf = (factor: Pick<Factor, "checked" | "passed" | "medium" | "softened_by">): FactorState =>
+  !isCounted(factor)
+    ? "off"
+    : !factor.passed
+      ? factor.softened_by?.length
+        ? "softened"
+        : "fail"
+      : factor.medium
+        ? "medium"
+        : "pass";
 
 /** A factor that could not be checked (it needs the birth dates) shows only under "all". */
 export function filterFactors(factors: Factor[], filter: FactorFilter): Factor[] {

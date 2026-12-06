@@ -36,11 +36,16 @@ class FactorResult:
 
     @property
     def grade(self) -> str:
-        """good, medium or bad, or unchecked when the match lacks what the factor needs."""
+        """good, medium, softened or bad, or unchecked when the match lacks what the factor needs.
+
+        softened is a factor that does not agree, but that a traditional exception softens. The
+        page shows it as "medium (softened)", as Sri Lankan porondam sites do. It still counts as
+        not agreeing (owner's decision, 2026-12-06).
+        """
         if not self.checked:
             return "unchecked"
         if not self.passed:
-            return "bad"
+            return "softened" if self.softened_by else "bad"
         return "medium" if self.medium else "good"
 
 

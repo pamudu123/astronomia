@@ -397,3 +397,16 @@ def test_nadi_is_softened_for_the_same_star_in_another_pada() -> None:
     assert same_pada["nadi"] == ()
     assert other_pada["nadi"] == ("same_star_different_pada",)
     assert other_pada["gothra"] == ("different_star_or_pada",)
+
+
+def test_a_softened_factor_is_graded_softened_and_still_does_not_agree() -> None:
+    result = match(star_point("rohini", 1), star_point("rohini", 3))
+    nadi = next(f for f in result.factors if f.id == "nadi")
+    assert nadi.softened_by and not nadi.passed
+    assert nadi.grade == "softened"
+    plain = next(
+        f for f in match(star_point("rohini", 1), star_point("rohini", 1)).factors if f.id == "nadi"
+    )
+    assert plain.grade == "bad"
+    # Softened factors never add to the count.
+    assert result.passed == sum(f.passed for f in result.factors)

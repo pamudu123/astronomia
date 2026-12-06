@@ -25,6 +25,7 @@ description: How to write natural, polite spoken Sinhala for the site, which wor
 | Rajju and Vedha | රජ්ජු සහ වේධ |
 | not checked (needs full birth details) | පරීක්ෂා කළ නොහැක |
 | medium (agrees partly) | මධ්‍යම |
+| medium (softened): doesn't agree, but tradition softens it | මධ්‍යම (දෝෂ භංග) |
 | Mars check | කුජ දෝෂය |
 | birth star | උපන් නැකත |
 | rising sign | ලග්නය |

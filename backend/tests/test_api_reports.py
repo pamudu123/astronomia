@@ -308,3 +308,21 @@ def test_reading_size_is_limited(client: TestClient) -> None:
     assert (
         client.post("/v1/reports/pdf", json={**hadahan(), "reading": too_many}).status_code == 422
     )
+
+
+def test_a_softened_factor_prints_as_medium_softened_with_its_reason(client: TestClient) -> None:
+    # Ashwini and Ashlesha share the feet rajju, one ascending and one descending: the Rajju
+    # check is softened, and so are some of the other factors that do not agree.
+    reader = post(
+        client,
+        porondam(
+            {"name": "", "nakshatra": "ashwini", "pada": 1},
+            {"name": "", "nakshatra": "ashlesha", "pada": 1},
+        ),
+    )
+    content = flat(reader)
+    assert "Medium (softened)" in content
+    assert "Medium (softened) does not agree, but a traditional exception softens it." in content
+    # The essential check itself still does not pass: only the sentence under it softens it.
+    assert "Rajju Does not pass" in content
+    assert "Rajju Medium (softened)" not in content

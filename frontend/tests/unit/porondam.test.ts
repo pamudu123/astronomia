@@ -40,6 +40,12 @@ describe("stateOf", () => {
     expect(stateOf({ ...factor("weekday", false), checked: false })).toBe("off");
   });
 
+  it("shows a factor that does not agree but is softened as softened", () => {
+    expect(stateOf({ ...factor("nadi", false), softened_by: ["same_star_different_pada"] })).toBe("softened");
+    // A factor not checked has no softening to show.
+    expect(stateOf({ ...factor("weekday", false), checked: false, softened_by: ["graha_agrees"] })).toBe("off");
+  });
+
   it("shows a result from before medium existed as agreeing in full", () => {
     const old: Partial<Factor> = factor("gana", true);
     delete old.medium;
