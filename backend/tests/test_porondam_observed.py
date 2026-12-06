@@ -74,8 +74,8 @@ def test_medium_results_agree_with_the_site(row: dict) -> None:  # type: ignore[
     for theirs, our_id in GRADED.items():
         site = row["results"][theirs]
         # Only where both agree: Gana follows a published table, which differs from the site's
-        # for Deva with Rakshasa (see the domain notes).
-        if site == "bad" or ours[our_id] == "bad":
+        # for Deva with Rakshasa (see the domain notes). Softened does not agree either.
+        if site == "bad" or ours[our_id] in ("bad", "softened"):
             continue
         # One Deva bride with a Manushya groom came out good on the site; every other was medium.
         if our_id == "gana" and site == "good" and ours[our_id] == "medium":

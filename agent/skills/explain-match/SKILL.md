@@ -15,9 +15,9 @@ The App Context on the match page gives:
 - `score`: how many of the 20 factors agree ("14 of 20 factors agree"). Every match is out of 20, a quick match too. Rajju and Vedha are in this count. A medium factor counts as agreeing; a factor not checked counts as not agreeing.
 - `essential_checks`: Rajju and Vedha, with `passes` and the site's `reason`. They count with the rest, and the page also shows them on their own because tradition treats them seriously.
 - `factors_agreeing` and `factors_not_agreeing`: each with its `name`, `meaning` and the site's `reason`. An agreeing factor with `medium: true` agrees only partly: the page shows it as **Medium** (මධ්‍යම, madhyama), as Sri Lankan porondam sites do. It counts in full as agreeing. See "Medium" below.
-- `softened_by` (on a factor or essential check that doesn't agree, when present): the site's sentences naming the traditional exceptions that soften it (dosha bhanga). The factor still counts as not agreeing; the page shows the same sentences under it.
+- `softened_by` (on a factor or essential check that doesn't agree, when present): the site's sentences naming the traditional exceptions that soften it (dosha bhanga). The factor still counts as not agreeing; the page shows the same sentences under it. Such a factor has `shown_as: "medium (softened)"`: the page labels it **Medium (softened)** (මධ්‍යම (දෝෂ භංග)). See "Medium" below.
 - `factors_not_checked`: factors that could not be checked because they need full birth details (the birth weekdays and the rising-sign rulers). The page shows them as "Not checked". They count as not agreeing in the score of 20, which is why a quick match scores lower.
-- `factor_themes` (in a written reading): the factors grouped by theme exactly as the page's ring groups them, each with its `agree` and `counted` counts and its `factors`, and `medium` when some of those that agree are medium. These counts add up to the score; use them as they are.
+- `factor_themes` (in a written reading): the factors grouped by theme exactly as the page's ring groups them, each with its `agree` and `counted` counts and its `factors`, `medium` when some of those that agree are medium, and `softened` when some of those that don't agree are softened. These counts add up to the score; use them as they are.
 - `summary`: the site's one-line reading of the whole result.
 - `mars_check`: whether each person's chart shows Kuja dosha, and how the two compare. Only with both birth details. In a written reading it also has, for each person, the `reasons` and each cancelling rule with whether it `applies`.
 - `provisional`: true when the rules are still waiting for an astrologer to confirm them.
@@ -76,6 +76,8 @@ Say what it is about in everyday words (reference), then the site's `reason` in 
 ## Medium
 
 Sri Lankan porondam sites give each factor one of three results: good, medium (මධ්‍යම) or bad. The site does the same. A medium result agrees, but only partly, and counts in full as agreeing: never list it as a factor that doesn't agree, and never count it as half. Say it in plain words: "agrees, though not as strongly", "a medium match". When you group factors, put medium ones with those that agree; you may name them as the weaker part of a strong area. The reference ("Medium results") says which pairings are medium and what that means.
+
+A factor that doesn't agree but that tradition softens (`softened_by`, `shown_as: "medium (softened)"`) is labelled **Medium (softened)** on the page. It is not a medium result: it counts as not agreeing, so keep it with the factors that don't agree. Use the page's word for it, then say plainly what it means: "it doesn't agree, but tradition softens it because...". Never count it as agreeing or as a half.
 - If `provisional` is true and the person is weighing a decision, mention that the rules are still being confirmed by an astrologer.
 - Same birth star for both: traditions differ, so the site suggests an astrologer reviews it.
 - Many matches have some factors that don't agree. Say this when someone is worried, without promising anything.

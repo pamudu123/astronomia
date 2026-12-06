@@ -24,7 +24,7 @@ The `match_compare` facts give:
   - `summary`: the site's one-line reading of that match.
   - `essential_checks`: Rajju and Vedha, each with `passes`, the site's `reason` and `softened_by` when present.
   - `factor_themes`: the life areas of the page's ring, each with `agree` and `counted`. Use these counts as they are.
-  - `factors`: every other factor with its `result`: "agrees", "agrees partly (medium)", "does not agree" or "not checked". A `reason` is given only for the factors that differ between the matches.
+  - `factors`: every other factor with its `result`: "agrees", "agrees partly (medium)", "does not agree, but tradition softens it (medium, softened)", "does not agree" or "not checked". A softened one counts as not agreeing. A `reason` is given only for the factors that differ between the matches.
   - `mars_check`: whether the person who stays the same and the partner each show Kuja dosha, and the site's sentence comparing them. "not checked" when a partner has no full birth details.
   - `quick_match`: true when that partner was entered by birth star only. Two factors then cannot be checked and count as not agreeing, so that match can reach 18 at most. Say so once if it explains a lower count: it is missing information, not a weaker match.
   - `provisional`: true while the rules wait for an astrologer to confirm them.

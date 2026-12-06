@@ -1,6 +1,6 @@
 import type { Labels } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { type Factor, type Person, type Porondam, isCounted } from "@/lib/porondam";
+import { type Factor, type Person, type Porondam, isCounted, stateOf } from "@/lib/porondam";
 
 /**
  * What the assistant sees: the page the person has open and a short summary of what is on
@@ -159,9 +159,16 @@ export function matchContext(
         reason: f.reason,
         ...softening(f),
       })),
+      // A softened factor does not agree, but a traditional exception softens it. The page shows
+      // it as "medium (softened)"; it still counts as not agreeing.
       factors_not_agreeing: counted
         .filter((f) => !f.passed)
-        .map((f) => ({ ...factorSummary(f, labels), reason: f.reason, ...softening(f) })),
+        .map((f) => ({
+          ...factorSummary(f, labels),
+          reason: f.reason,
+          ...softening(f),
+          ...(stateOf(f) === "softened" && { shown_as: "medium (softened)" }),
+        })),
       // With the reason too, so the assistant can say why a factor agrees ("both stars are
       // in the same temperament group"), not only that it does.
       // A medium factor agrees only partly (madhyama). It counts in full as agreeing.

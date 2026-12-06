@@ -620,6 +620,10 @@ html[lang="si"] .table-tight th {
   background: #f6e3da;
   color: #8f3b20;
 }
+.pill-soft {
+  background: #f5ead2;
+  color: #7a5410;
+}
 .pill-off {
   background: #f1eee6;
   color: #6b6558;

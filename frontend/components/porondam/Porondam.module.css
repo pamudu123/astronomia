@@ -454,6 +454,7 @@
 
 .markerPass,
 .markerMedium,
+.markerSoftened,
 .markerFail,
 .markerOff {
   display: flex;
@@ -467,6 +468,7 @@
 
 .markerPass:hover,
 .markerMedium:hover,
+.markerSoftened:hover,
 .markerFail:hover,
 .markerOff:hover {
   color: var(--gold);
@@ -515,6 +517,43 @@
   border: 1.5px solid var(--teal);
   border-radius: 5px;
   color: var(--teal);
+}
+
+/* Softened does not agree, but tradition softens it: amber, between agreeing and not. */
+.markerSoftened .markerIcon {
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+}
+
+/* The tag is long: it goes under the name when the two don't fit side by side, instead of
+   squeezing the name. */
+.markerSoftened {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.markerSoftened .markerName {
+  overflow-wrap: break-word;
+}
+
+.markerTagSoftened {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.legendSoftened {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--gold);
+  border-radius: 5px;
+  color: var(--gold);
 }
 
 .markerFail .markerIcon {
@@ -614,6 +653,7 @@
 
 .pillPass,
 .pillMedium,
+.pillSoftened,
 .pillFail {
   display: inline-flex;
   align-items: center;
@@ -634,6 +674,14 @@
   padding: 3px 11px;
   border: 1.5px solid var(--teal);
   background: color-mix(in srgb, var(--teal) 14%, transparent);
+  color: var(--ink);
+}
+
+/* Softened does not agree, but tradition softens it: amber as an outline. */
+.pillSoftened {
+  padding: 3px 11px;
+  border: 1.5px solid var(--gold);
+  background: color-mix(in srgb, var(--gold-fill) 16%, transparent);
   color: var(--ink);
 }
 

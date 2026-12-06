@@ -262,6 +262,7 @@ report:
   pass: "ගැළපේ"
   fail: "නොගැළපේ"
   medium: "මධ්‍යම"
+  softened: "මධ්‍යම (දෝෂ භංග)"
   not_counted: පරීක්ෂා කළ නොහැක
   factors: කරුණෙන් කරුණ
   factor: කරුණ

@@ -114,6 +114,12 @@ test("the summary ring groups all 20 factors by life area, with the share that a
   await expect(ring.locator('[data-segment="off"]')).toHaveCount(2);
   await expect(ring.locator('[data-segment="pass"]')).toHaveCount(11);
   await expect(ring.locator('[data-segment="medium"]')).toHaveCount(2);
+  // Vashya and Pakshi do not agree, but tradition softens them: shown as medium (softened), and
+  // not counted. The other three that do not agree have no softening.
+  await expect(ring.locator('[data-segment="softened"]')).toHaveCount(2);
+  await expect(ring.locator('[data-segment="fail"]')).toHaveCount(3);
+  await expect(factors.locator('[data-marker="softened"]')).toContainText(["Vashya", "Pakshi"]);
+  await expect(factors).toContainText("Medium (softened) does not agree");
   // The middle shows the share that agree, medium included, 13 of 20; screen readers hear it
   // with the count.
   await expect(ring).toContainText("65%");

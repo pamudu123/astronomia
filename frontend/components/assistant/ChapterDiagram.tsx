@@ -382,6 +382,9 @@ function drawMatch(t: Words, { visual, result, labels }: MatchParts & { visual: 
             {all.some((factor) => stateOf(factor) === "medium") && (
               <p className={styles.legend} data-state="medium">{t.medium}</p>
             )}
+            {all.some((factor) => stateOf(factor) === "softened") && (
+              <p className={styles.legend} data-state="softened">{t.softened}</p>
+            )}
             <p className={styles.legend} data-state="fail">{t.fail}</p>
             <p className={styles.legend} data-state="off">{t.notCounted}</p>
           </div>

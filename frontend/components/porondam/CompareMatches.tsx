@@ -306,6 +306,7 @@ type Text = NonNullable<React.ContextType<typeof PaidText>>["compare"];
 const PILL: Record<FactorResult, string> = {
   agree: styles.pass,
   medium: styles.medium,
+  softened: styles.softened,
   not: styles.fail,
   unchecked: styles.off,
 };

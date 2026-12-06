@@ -23,14 +23,29 @@ type Props = {
 };
 
 type State = FactorState;
-const SEGMENT: Record<State, string> = { pass: styles.segPass, medium: styles.segMedium, fail: styles.segFail, off: styles.segOff };
+const SEGMENT: Record<State, string> = {
+  pass: styles.segPass,
+  medium: styles.segMedium,
+  softened: styles.segSoftened,
+  fail: styles.segFail,
+  off: styles.segOff,
+};
 const MARKER: Record<State, string> = {
   pass: page.markerPass,
   medium: page.markerMedium,
+  softened: page.markerSoftened,
   fail: page.markerFail,
   off: page.markerOff,
 };
-const PILL: Record<State, string> = { pass: page.pillPass, medium: page.pillMedium, fail: page.pillFail, off: page.pillOff };
+const PILL: Record<State, string> = {
+  pass: page.pillPass,
+  medium: page.pillMedium,
+  softened: page.pillSoftened,
+  fail: page.pillFail,
+  off: page.pillOff,
+};
+/** Agrees, in full or partly: the tick. */
+const agrees = (state: State) => state === "pass" || state === "medium";
 
 // The ring, in the SVG's own units.
 const CENTRE = 60;
@@ -73,7 +88,7 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
     SEGMENT_GAP,
   );
   const status = (state: State) =>
-    ({ off: t.notCounted, pass: t.agrees, medium: t.medium, fail: t.notAgrees })[state];
+    ({ off: t.notCounted, pass: t.agrees, medium: t.medium, softened: t.softened, fail: t.notAgrees })[state];
   const keyOf = (id: string) => id || "rest";
 
   let index = 0;
@@ -156,7 +171,7 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
                       <td className={styles.tableArea}>{group.name}</td>
                       <td>
                         <span className={PILL[state]}>
-                          {state !== "off" && <Check ok={state !== "fail"} />}
+                          {state !== "off" && <Check ok={agrees(state)} />}
                           {status(state)}
                         </span>
                       </td>
@@ -204,12 +219,17 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
                         onClick={onPick}
                       >
                         <span className={page.markerIcon} aria-hidden="true">
-                          {state === "off" ? "–" : <Check ok={state !== "fail"} />}
+                          {state === "off" ? "–" : <Check ok={agrees(state)} />}
                         </span>
                         <span className={page.markerName}>{name}</span>
                         {state === "medium" && (
                           <span className={page.markerTag} aria-hidden="true">
                             {t.medium}
+                          </span>
+                        )}
+                        {state === "softened" && (
+                          <span className={page.markerTagSoftened} aria-hidden="true">
+                            {t.softened}
                           </span>
                         )}
                       </a>

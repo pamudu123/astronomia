@@ -410,6 +410,7 @@ def _factor(factor: FactorOut, table: dict[str, Any]) -> dict[str, Any]:
         "meaning": names["meaning"],
         "passed": factor.passed,
         "checked": factor.checked,
+        "softened": factor.checked and not factor.passed and bool(factor.softened_by),
         "result": (
             report["not_counted"]
             if not factor.checked
@@ -417,6 +418,8 @@ def _factor(factor: FactorOut, table: dict[str, Any]) -> dict[str, Any]:
             if factor.passed and factor.medium
             else report["pass"]
             if factor.passed
+            else report["softened"]
+            if factor.softened_by
             else report["fail"]
         ),
         "reason": factor.reason,

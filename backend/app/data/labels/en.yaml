@@ -278,6 +278,7 @@ report:
   pass: Pass
   fail: Does not pass
   medium: Medium
+  softened: Medium (softened)
   not_counted: Not checked
   factors: Factor by factor
   factor: Factor
