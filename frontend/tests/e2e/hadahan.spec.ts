@@ -87,6 +87,8 @@ test("a birth gives the full hadahan", async ({ page }) => {
   await expect(page.getByRole("table")).toContainText("Mars");
   await expect(page.getByRole("heading", { name: "Dasha timeline" })).toBeVisible();
   await expect(page.locator('[data-card="kuja"]')).toContainText("Present, but weaker");
+  // At the end of the reading: the PDF, then another chart.
+  await expect(page.locator('[data-card="end-actions"]').getByRole("button")).toHaveText([/Download PDF/, /Check another chart/]);
 
   // Birth details went in the request body and never into the page address.
   expect(JSON.parse(requests[0])).toMatchObject({ date: "1995-04-19", time: "14:35", lang: "en" });
@@ -230,7 +232,7 @@ test("the result downloads as a PDF report", async ({ page }) => {
   await page.getByRole("button", { name: "Show my hadahan" }).click();
 
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   expect((await download).suggestedFilename()).toBe("sidera-hadahan.pdf");
 
   // The details go in the request body, and the page address never changes.
@@ -251,7 +253,7 @@ test("a failed PDF says so", async ({ page }) => {
   await page.getByRole("combobox").fill("kandy");
   await page.getByRole("option").first().click();
   await page.getByRole("button", { name: "මගේ හඳහන පෙන්වන්න" }).click();
-  await page.getByRole("button", { name: "PDF ලෙස බාගන්න" }).click();
+  await page.getByRole("button", { name: "PDF ලෙස බාගන්න" }).first().click();
   await expect(page.getByRole("alert").filter({ hasText: "PDF සෑදීමට නොහැකි විය" })).toBeVisible();
 });
 

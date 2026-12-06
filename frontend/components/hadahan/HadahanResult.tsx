@@ -274,10 +274,6 @@ function HadahanResultPage({
         </dl>
         {onEdit && (
           <div className={styles.detailsFoot}>
-            <p className={styles.detailsWarn}>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>
-              {t.detailsHint}
-            </p>
             <button type="button" className={styles.editButton} onClick={onEdit}>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg>
               {t.edit}
@@ -577,11 +573,24 @@ function HadahanResultPage({
         {t.pageNote}
       </p>
 
-      {onAgain && (
-        <button type="button" className={`btn btn-outline lift ${styles.again}`} onClick={onAgain}>
-          {t.again}
-          <ArrowRight />
-        </button>
+      {/* At the end of the reading: keep it as a PDF, or start another chart. */}
+      {(request || onAgain) && (
+        <div className={styles.endActions} data-card="end-actions">
+          {request && (
+            <ReportButton
+              request={{ kind: "hadahan", name, birth: { ...request, lang } }}
+              reading={forPdf}
+              aiNotice={aiNotice}
+              t={t}
+            />
+          )}
+          {onAgain && (
+            <button type="button" className={`btn btn-outline lift ${styles.again}`} onClick={onAgain}>
+              {t.again}
+              <ArrowRight />
+            </button>
+          )}
+        </div>
       )}
 
       {request && next && (

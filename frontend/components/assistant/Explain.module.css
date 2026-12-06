@@ -655,3 +655,37 @@
 .diagram {
   margin: 4px 0 18px;
 }
+
+/* A chapter's parts, one under another. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/*
+ * In a topic or explain panel, a chapter fills the box: the answer card and the diagram run its
+ * full width, and on a wide box the parts sit in two columns, so lines stay short and no side is
+ * left blank. A last part on its own spans both columns. Last in the file, so it wins over the
+ * reading widths above.
+ */
+.panel .chapter {
+  container: chapter / inline-size;
+}
+
+.panel .text,
+.panel .after {
+  max-width: none;
+}
+
+@container chapter (min-width: 760px) {
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 36px;
+  }
+
+  .parts > .part:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

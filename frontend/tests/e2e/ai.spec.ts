@@ -341,7 +341,7 @@ test("the paid PDF asks for the AI notice, writes every chapter for this report,
   });
   await quickMatch(page);
 
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   const notice = page.locator("[data-ai-notice]").first();
   await expect(notice).toContainText(NOTICE);
   expect(calls).toEqual([]);
@@ -359,7 +359,7 @@ test("the paid PDF asks for the AI notice, writes every chapter for this report,
   // The reading opens by itself, and the next PDF asks the AI for nothing.
   await expect(page.locator('[data-card="full-reading"] ol')).toBeVisible();
   const asked = calls.length;
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect.poll(() => made.length).toBe(2);
   expect(calls.length).toBe(asked);
 });
@@ -395,7 +395,7 @@ test("the paid PDF has a chapter written again that this device holds but the re
   const made = await mockPdf(page);
   await quickMatch(page);
 
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect.poll(() => made.length, { timeout: 30_000 }).toBe(1);
   expect(calls.filter((id) => id === "match.people")).toHaveLength(2);
   expect(new Set(calls).size).toBe(calls.length - 1);
@@ -412,12 +412,12 @@ test("a paid PDF with a chapter missing is not handed over, and trying again wri
   });
   await quickMatch(page);
 
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect(page.getByText("The PDF could not be made. Please try again.")).toBeVisible({ timeout: 30_000 });
   expect(made).toEqual([]);
   down = false;
   const before = calls.length;
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect.poll(() => made.length, { timeout: 30_000 }).toBe(1);
   expect(calls.slice(before)).toEqual(["match.lords"]);
 });
@@ -428,7 +428,7 @@ test("the free PDF asks the AI for nothing, even where this browser once held th
   await mockKept(page);
   const made = await mockPdf(page);
   await quickMatch(page);
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect.poll(() => made.length, { timeout: 30_000 }).toBe(1);
 
   // Then signed out: the same report, not paid for by anyone here.
@@ -437,10 +437,10 @@ test("the free PDF asks the AI for nothing, even where this browser once held th
   );
   await page.reload(); // the result is remembered in this tab
   // The free version: the PDF asks first, and the free one is downloaded.
-  await expect(page.getByRole("button", { name: "Download PDF (free version)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download PDF (free version)" }).first()).toBeVisible();
   const asked = calls.length;
   await expect(page.locator('[data-card="full-reading"] ol')).toHaveCount(0);
-  await page.getByRole("button", { name: "Download PDF (free version)" }).click();
+  await page.getByRole("button", { name: "Download PDF (free version)" }).first().click();
   await page.locator("[data-pdf-choice]").getByRole("button", { name: "Download the free PDF" }).click();
   await expect.poll(() => made.length).toBe(2);
   expect(made[1].reading ?? []).toEqual([]);

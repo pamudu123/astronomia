@@ -126,19 +126,23 @@ function Reading({ id, text, t, diagram }: { id: ChapterId; text: string; t: Tex
         </div>
       )}
       {diagram && <div className={styles.diagram}>{diagram}</div>}
-      {sections.map((section, index) => (
-        <section key={index} className={styles.part} data-tone={tone(section.lead.icon)}>
-          <p className={styles.partLead}>
-            {section.lead.icon && (
-              <span className={styles.partIcon} aria-hidden="true">
-                {section.lead.icon}
-              </span>
-            )}
-            <strong>{section.lead.text}</strong>
-          </p>
-          <Blocks items={section.blocks} />
-        </section>
-      ))}
+      {sections.length > 0 && (
+        <div className={styles.parts}>
+          {sections.map((section, index) => (
+            <section key={index} className={styles.part} data-tone={tone(section.lead.icon)}>
+              <p className={styles.partLead}>
+                {section.lead.icon && (
+                  <span className={styles.partIcon} aria-hidden="true">
+                    {section.lead.icon}
+                  </span>
+                )}
+                <strong>{section.lead.text}</strong>
+              </p>
+              <Blocks items={section.blocks} />
+            </section>
+          ))}
+        </div>
+      )}
     </>
   );
 }
