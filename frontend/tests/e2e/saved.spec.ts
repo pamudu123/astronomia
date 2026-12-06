@@ -101,7 +101,7 @@ test("a hadahan is saved quietly as a guest, and My reports appears", async ({ p
     pdfTokens.push(await route.request().headerValue("x-sidera-token"));
     return route.fulfill({ status: 200, contentType: "application/pdf", body: "%PDF-1.7" });
   });
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect.poll(() => pdfTokens.length).toBe(1);
   expect(pdfTokens[0]).toBe(tokens[0]);
 
@@ -432,7 +432,7 @@ test("a saved hadahan opens with its PDF and Share buttons", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Share", exact: true })).toBeVisible();
   await expect(page.locator("[data-save]")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
   await expect.poll(() => pdf.length).toBe(1);
   expect(JSON.parse(pdf[0])).toEqual({
     kind: "hadahan",

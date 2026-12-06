@@ -124,28 +124,7 @@
 
 .detailsFoot {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.detailsWarn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-soft);
-  font-size: 14px;
-}
-
-.detailsWarn svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--coral);
-  stroke-width: 2;
-  stroke-linecap: round;
+  justify-content: flex-end;
 }
 
 .editButton {
@@ -287,6 +266,14 @@
   color: var(--ink-soft);
   font-size: 15px;
   line-height: 1.6;
+}
+
+/* Download PDF and Check another chart, at the end of the reading. */
+.endActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .again {
