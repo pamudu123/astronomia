@@ -5,6 +5,9 @@ services:
     build: ./backend
     ports:
       - "8000:8000"
+    environment:
+      # Paid reports on, as on staging (docs/20).
+      ASTRONOMIA_PAID_REPORTS: "true"
     volumes:
       # Share links live here, so they survive a restart.
       - shares:/srv/var

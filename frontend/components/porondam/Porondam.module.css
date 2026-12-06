@@ -195,6 +195,8 @@
 }
 
 .submit {
+  width: 100%;
+  max-width: 420px;
   min-height: 56px;
   border: 0;
   font-size: 17px;
