@@ -128,6 +128,17 @@ class UsageIn(BaseModel):
     cached_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(ge=0)
     cost_micros: int = Field(ge=0, description="Millionths of a US dollar")
+    aborted: bool = Field(
+        default=False,
+        description=(
+            "A model call was cut off (the person stopped the answer), so the provider's "
+            "charge for it is not in these numbers. Counted as at least an average answer."
+        ),
+    )
+    failed: bool = Field(
+        default=False,
+        description="No model call succeeded: nothing was written. The question is given back.",
+    )
 
 
 # Helpers
@@ -293,15 +304,27 @@ def start(turn_id: uuid.UUID, body: StartIn, chats: Chats, settings: SettingsDep
     status_code=status.HTTP_204_NO_CONTENT,
     responses={404: {"description": "No question taken up with this id"}},
 )
-def usage(turn_id: uuid.UUID, body: UsageIn, chats: Chats) -> None:
-    """What one run (an answer, or its follow-up buttons) cost, as the AI provider reported."""
+def usage(turn_id: uuid.UUID, body: UsageIn, chats: Chats, settings: SettingsDep) -> None:
+    """What one run (an answer, or its follow-up buttons) cost, as the AI provider reported.
+
+    An answer that failed before anything was written is given back: it is not counted. An
+    answer that was stopped part way costs at least an average answer, because the provider
+    charges for the cut-off call without reporting it.
+    """
+    if body.failed and body.cost_micros == 0 and not body.aborted:
+        if not chats.release(str(turn_id)):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "no such question")
+        return
+    cost = body.cost_micros
+    if body.aborted:
+        cost = max(cost, micros(settings.chat_answer_usd))
     recorded = chats.record(
         str(turn_id),
         Usage(
             input_tokens=body.input_tokens,
             cached_tokens=body.cached_tokens,
             output_tokens=body.output_tokens,
-            cost_micros=body.cost_micros,
+            cost_micros=cost,
         ),
     )
     if not recorded:

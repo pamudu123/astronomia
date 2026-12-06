@@ -10,6 +10,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { SaveButton } from "@/components/account/SaveButton";
 import { DetailLocked, FullReport } from "@/components/paid/FullReport";
 import { PaidOnly, ReportScope } from "@/components/paid/ReportAccess";
+import { FreeNote, GetFullReport, VersionBadge } from "@/components/paid/ReportStatus";
 import { SaveGate } from "@/components/account/SaveGate";
 import { ShareButton } from "@/components/ShareButton";
 import { SavedTime, type SavedTimes } from "@/components/account/SavedTime";
@@ -165,7 +166,13 @@ function HadahanResultPage({
   const extraFacts = useMemo(() => {
     if (!request) return undefined;
     const withExtras = extras ? chartExtrasContext(facts, extras) : null;
-    return Object.fromEntries(CHART_EXTRA.map((id) => [id, withExtras]));
+    // A chapter whose own facts could not be fetched is not written: without Saturn's periods
+    // the Saturn chapter would be made up, and a paid report keeps a chapter for good.
+    const has: Partial<Record<ChapterId, boolean>> = {
+      "chart.saturn": Boolean(extras?.journey),
+      "chart.ahead": Boolean(extras?.upcoming),
+    };
+    return Object.fromEntries(CHART_EXTRA.map((id) => [id, has[id] ? withExtras : null]));
   }, [request, extras, facts]);
   // The reading's chapters, then the topic-only ones: what the chat hears about and the PDF
   // prints (the paid PDF writes any not written yet).
@@ -225,11 +232,15 @@ function HadahanResultPage({
     <main id="main" className={`container ${styles.page}`}>
       <section className={`rise ${styles.top}`}>
         <div className={styles.topText}>
-          <span className={`sinhala ${styles.eyebrow}`}>{t.eyebrow}</span>
+          <span className={styles.eyebrowRow}>
+            <span className={`sinhala ${styles.eyebrow}`}>{t.eyebrow}</span>
+            <VersionBadge />
+          </span>
           <h1 className={`display ${styles.title}`}>{title}</h1>
         </div>
         {request && (
           <div className={styles.actions}>
+            <GetFullReport lang={lang} />
             <ReportButton
               request={{ kind: "hadahan", name, birth: { ...request, lang } }}
               reading={forPdf}
@@ -269,6 +280,18 @@ function HadahanResultPage({
                 ]}
               />
             )}
+            {/* Another person's chart, from the top: nobody should have to scroll to start again. */}
+            {onAgain && (
+              <button type="button" className={`btn btn-outline lift ${styles.again}`} onClick={onAgain}>
+                {t.again}
+                <ArrowRight />
+              </button>
+            )}
+          </div>
+        )}
+        {request && (
+          <div className={styles.freeNote}>
+            <FreeNote />
           </div>
         )}
       </section>

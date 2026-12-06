@@ -133,6 +133,7 @@ export function SharedApp({ lang, code, dict }: Props) {
           lang={lang}
           t={dict.porondam.result}
           f={dict.porondam.form}
+          check={dict.hadahan.chartCheck}
           labels={labels}
           result={shared.porondam}
           readOnlyAction={

@@ -19,6 +19,7 @@ which keeps a chapter to a single, quick call.
 
 import json
 import re
+import unicodedata
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from functools import cache
@@ -47,6 +48,8 @@ class Chapter:
     title: str
     # Read the skill's reference notes too (meanings of every factor, the Moon sign styles).
     reference: bool = True
+    # A skill that builds on another one reads that one's whole text first.
+    builds_on: str | None = None
 
 
 # Every chapter and explain button the site can ask for. The ids are shared with the website
@@ -62,6 +65,11 @@ CHAPTERS: dict[str, Chapter] = {
     "match.lords": Chapter("explain-match", "Your two 7th-house rulers"),
     "match.years": Chapter("explain-match", "Your years ahead"),
     "match.wedding": Chapter("ceremonies-and-names", "Wedding dates"),
+    # Several matches that share one person, side by side (backend/app/api/compare.py). Its
+    # facts come from the website's server, never from the browser (frontend/app/api/compare).
+    "compare.matches": Chapter(
+        "compare-matches", "Comparing your matches", builds_on="explain-match"
+    ),
     # The birth chart: the full reading, and the topic chips (family, studies, abroad).
     "chart.summary": Chapter("birth-chart", "Birth summary"),
     "chart.combinations": Chapter("personal-reading", "Special combinations"),
@@ -79,7 +87,8 @@ CHAPTERS: dict[str, Chapter] = {
     "chart.mars": Chapter("personal-reading", "The Mars check"),
     "chart.care": Chapter("personal-reading", "Areas to take care of"),
     # One explain button each on the other main pages (docs/17). The child tools
-    # (name letters, first letters) have none: no AI on child results (docs/09).
+    # (name letters, first letters) have none: no AI on child results (docs/09). The baby
+    # names list's AI search (app/names.py) sends only the chosen letters and filters.
     "nakath.day": Chapter("calendar-and-nakath", "What kind of day it is"),
     "avurudu.times": Chapter("avurudu", "The Avurudu timetable"),
     "changes.mine": Chapter("birth-chart", "What this change means for you"),
@@ -142,8 +151,14 @@ def system_prompt(chapter_id: str, language: Language) -> str:
         PROMPT_FILE.read_text(encoding="utf-8").strip(),
         guide_sections(GUIDE_FILE.read_text(encoding="utf-8")),
         "# Skill: how a chapter looks\n\n" + _skill("explain-card", reference=False),
-        f"# Skill: {chapter.skill}\n\n" + _skill(chapter.skill, reference=chapter.reference),
     ]
+    if chapter.builds_on:
+        parts.append(
+            f"# Skill: {chapter.builds_on}\n\n" + _skill(chapter.builds_on, reference=True)
+        )
+    parts.append(
+        f"# Skill: {chapter.skill}\n\n" + _skill(chapter.skill, reference=chapter.reference)
+    )
     if language == "si":
         parts.append("# Skill: writing in Sinhala\n\n" + _skill("sinhala-style", reference=False))
     return "\n\n".join(parts)
@@ -165,8 +180,31 @@ def messages(request: ExplainRequest) -> list[BaseMessage]:
     ]
 
 
+# The scripts a chapter is written in. The model now and then breaks a Sinhala word into
+# letters of another script (Russian ones, in the evaluation of November 2026).
+SCRIPTS = ("LATIN", "SINHALA", "TAMIL")
+
+
+class StrayScript(Exception):
+    """The chapter holds a letter of a script the site does not write in."""
+
+
+def stray_letter(text: str) -> str | None:
+    """The first letter that is not Latin, Sinhala or Tamil, if any. Digits, signs, joiners and
+    the icons are not letters."""
+    for ch in text:
+        if ch.isalpha() and not unicodedata.name(ch, "").startswith(SCRIPTS):
+            return ch
+    return None
+
+
 async def stream_chapter(model: BaseChatModel, request: ExplainRequest) -> AsyncIterator[str]:
-    """The chapter's text as it is written."""
+    """The chapter's text as it is written.
+
+    A chapter with a letter of another script is broken off: the stream ends with an error, so
+    the website shows "try again" and keeps nothing (a paid report keeps a chapter for good)."""
     async for chunk in model.astream(messages(request)):
         if text := chunk.text:
+            if stray_letter(text):
+                raise StrayScript("a letter of another script")
             yield text

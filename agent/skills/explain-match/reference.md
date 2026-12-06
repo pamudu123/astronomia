@@ -64,6 +64,21 @@ When both Moon signs are on the page, you can add each person's emotional style 
 
 Elements make this easy: fire (Mesha, Simha, Dhanu), earth (Vrishabha, Kanya, Makara), air (Mithuna, Tula, Kumbha), water (Kataka, Vrischika, Meena). Same element: easy understanding. Fire with air, or earth with water: natural support. Fire with water, or earth with air: different energies that need patience.
 
+## Medium results
+
+A factor marked `medium: true` agrees, but only partly (මධ්‍යම, madhyama). It counts in full as agreeing. The site marks these, following the results Sri Lankan porondam sites give:
+
+| Factor | Medium when | Say |
+|---|---|---|
+| Gana | One is deva (gentle) and the other manushya (human) | "similar enough temperaments, one a little gentler" |
+| Vruksha | The bride's star has a hard tree and the groom's a milk tree | "the family-growth sign agrees, though not in the strongest way" |
+| Ayusha | The two stars are 6 to 10 apart in the count of 28 | "the steady-shared-life check agrees, in the middle range" |
+| Pakshi | The bride's bird is the eagle and the groom's the crow | "the birds get on, though not as closely as some pairs" |
+| Bhutha | Two different elements that are not opposed | "your elements differ but don't clash" |
+| Linga | One star is feminine and the other neutral | "a workable balance, not the preferred one" |
+
+Other factors are shown as agreeing or not, with no medium.
+
 ## Softening (dosha bhanga)
 
 When a factor doesn't agree, Sri Lankan astrologers look for conditions that soften it ("dosha bhanga", the blemish broken). The site checks the ones below and lists those that apply as `softened_by`, with its own sentence. The factor still counts as not agreeing, and the count and summary don't change: softening is a reason for calm, not a pass. Provisional, like the rules.
@@ -93,7 +108,7 @@ The site's rules follow one Sri Lankan method (see the rules file). Others diffe
 - **Stree Deergha:** the site needs a count above 13; some writers accept above 7 or 9, and call above 14 best.
 - **Dina:** the site uses the order of the two birth weekdays; some astrologers instead ask whether the planets ruling the two weekdays are friends.
 - **Graha:** the site compares the rising-sign and Moon-sign rulers; others weigh the hard planets (Mars, Saturn, Rahu, Ketu) and the 7th house in both charts.
-- **Bhutha:** the same element, earth with water, or fire with air is best; only fire with water is counted against.
+- **Bhutha:** the same element, earth with water, or fire with air is best; only fire with water is counted against. The site shows the same element as good and any other pair, except fire with water, as medium.
 - **Nadi:** writers note it was traditionally a check on family health, and some suggest ordinary blood tests to couples who worry. Never predict anything about children.
 
 **Sources (softening and other methods)**

@@ -43,7 +43,9 @@ def tools(engine: EngineClient) -> list[BaseTool]:
                     "star": m["name"],
                     "sign": m["rashi_name"],
                     "padas": m["padas"],
-                    # Named as the site names them: "factors agree", "essential checks".
+                    # Named as the site names them: "factors agree", "essential checks". Out of
+                    # 20: with birth stars alone, the two factors that need birth details count
+                    # as not agreeing.
                     "factors_agree": f"{m['score']['passed']} of {m['score']['total']}",
                     "essential_checks_pass": m["essential_pass"],
                     "essential_checks": {c["name"]: c["passed"] for c in m["hard_checks"]},

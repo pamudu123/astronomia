@@ -1,0 +1,693 @@
+{
+ "role": "bride",
+ "person": {
+  "name": "Nimali",
+  "birth_star": "Jyeshtha",
+  "pada": 3,
+  "moon_sign": "Vrischika",
+  "rising_sign": "Mithuna"
+ },
+ "matches": [
+  {
+   "label": "A",
+   "id": null,
+   "partner": {
+    "name": "Kasun",
+    "birth_star": "Hasta",
+    "pada": 3,
+    "moon_sign": "Kanya",
+    "rising_sign": "Kanya"
+   },
+   "agree": 11,
+   "counted": 20,
+   "summary": "More than half of the factors agree, and both essential checks pass.",
+   "provisional": false,
+   "quick_match": false,
+   "essential_checks": [
+    {
+     "id": "rajju",
+     "name": "Rajju",
+     "meaning": "A traditional star check on the couple's wellbeing",
+     "state": "agree",
+     "reason": "The bride's star is in the Pada (feet) rajju and the groom's in the Kantha (neck) rajju. Different rajju is essential.",
+     "softened_by": []
+    },
+    {
+     "id": "vedha",
+     "name": "Vedha",
+     "meaning": "Stars that must not afflict each other",
+     "state": "agree",
+     "reason": "Jyeshtha and Hasta are not an afflicting pair.",
+     "softened_by": []
+    }
+   ],
+   "factors": [
+    {
+     "id": "dina",
+     "name": "Nakath",
+     "meaning": "A traditional check on the couple's wellbeing",
+     "state": "not",
+     "reason": "Counting from the bride's star, the groom's is number 23. The remainder after nine is 5, which is not favourable.",
+     "softened_by": []
+    },
+    {
+     "id": "gana",
+     "name": "Gana",
+     "meaning": "Temperament",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "mahendra",
+     "name": "Mahendra",
+     "meaning": "Family growth",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "stree_deergha",
+     "name": "Stree Deergha",
+     "meaning": "Wellbeing of the bride",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "yoni",
+     "name": "Yoni",
+     "meaning": "Physical compatibility",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "rashi",
+     "name": "Rashi",
+     "meaning": "Emotional bond",
+     "state": "agree",
+     "reason": "The groom's Moon sign is number 11 from the bride's, which is favourable.",
+     "softened_by": []
+    },
+    {
+     "id": "rashyadhipathi",
+     "name": "Rashyadhipathi",
+     "meaning": "Rulers of the two signs",
+     "state": "not",
+     "reason": "Mars rules the bride's sign and Mercury the groom's. They are counted as enemies.",
+     "softened_by": []
+    },
+    {
+     "id": "vashya",
+     "name": "Vashya",
+     "meaning": "Mutual attraction",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Rashi and Yoni factors agree."
+     ]
+    },
+    {
+     "id": "gothra",
+     "name": "Gothra",
+     "meaning": "Family lineage",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "pakshi",
+     "name": "Pakshi",
+     "meaning": "Harmony between the two",
+     "state": "agree",
+     "reason": "The bird of the bride's star is the cock and of the groom's the crow. They are not enemies.",
+     "softened_by": []
+    },
+    {
+     "id": "linga",
+     "name": "Linga",
+     "meaning": "Masculine and feminine nature",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Yoni and Rashi factors agree."
+     ]
+    },
+    {
+     "id": "weekday",
+     "name": "Dina",
+     "meaning": "The days of birth",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Graha factor agrees."
+     ]
+    },
+    {
+     "id": "varna",
+     "name": "Varna",
+     "meaning": "Temperament and outlook",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "bhuta",
+     "name": "Bhutha",
+     "meaning": "The five elements",
+     "state": "medium",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "vruksha",
+     "name": "Vruksha",
+     "meaning": "A traditional check on children and family life",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "ayusha",
+     "name": "Ayusha",
+     "meaning": "A traditional check on the couple's wellbeing",
+     "state": "medium",
+     "reason": "The two stars are 6 apart in the count of 28 stars, which agrees.",
+     "softened_by": []
+    },
+    {
+     "id": "graha",
+     "name": "Graha",
+     "meaning": "The ruling planets of both charts",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "nadi",
+     "name": "Nadi",
+     "meaning": "A traditional check on the family's wellbeing",
+     "state": "not",
+     "reason": "Both are Aadi nadi. The same nadi is not favourable.",
+     "softened_by": []
+    }
+   ],
+   "themes": [
+    {
+     "id": "health",
+     "name": "Wellbeing",
+     "agree": 2,
+     "counted": 4
+    },
+    {
+     "id": "bond",
+     "name": "Bond and temperament",
+     "agree": 4,
+     "counted": 8
+    },
+    {
+     "id": "family",
+     "name": "Family and children",
+     "agree": 2,
+     "counted": 3
+    },
+    {
+     "id": "planets",
+     "name": "Planets and birth days",
+     "agree": 1,
+     "counted": 3
+    },
+    {
+     "id": "essential",
+     "name": "Essential checks",
+     "agree": 2,
+     "counted": 2
+    }
+   ],
+   "mars_check": {
+    "person": true,
+    "partner": false,
+    "comparison": "The bride's chart shows Kuja dosha and the groom's does not. This is something to review."
+   }
+  },
+  {
+   "label": "B",
+   "id": "4a5a1211-091c-443e-a02c-6389c50b8c78",
+   "partner": {
+    "name": "Sahan",
+    "birth_star": "Punarvasu",
+    "pada": 2,
+    "moon_sign": "Mithuna",
+    "rising_sign": "Dhanu"
+   },
+   "agree": 10,
+   "counted": 20,
+   "summary": "Both essential checks pass, but fewer than half of the factors agree.",
+   "provisional": false,
+   "quick_match": false,
+   "essential_checks": [
+    {
+     "id": "rajju",
+     "name": "Rajju",
+     "meaning": "A traditional star check on the couple's wellbeing",
+     "state": "agree",
+     "reason": "The bride's star is in the Pada (feet) rajju and the groom's in the Nabhi (navel) rajju. Different rajju is essential.",
+     "softened_by": []
+    },
+    {
+     "id": "vedha",
+     "name": "Vedha",
+     "meaning": "Stars that must not afflict each other",
+     "state": "agree",
+     "reason": "Jyeshtha and Punarvasu are not an afflicting pair.",
+     "softened_by": []
+    }
+   ],
+   "factors": [
+    {
+     "id": "dina",
+     "name": "Nakath",
+     "meaning": "A traditional check on the couple's wellbeing",
+     "state": "agree",
+     "reason": "Counting from the bride's star, the groom's is number 17. The remainder after nine is 8, which is favourable.",
+     "softened_by": []
+    },
+    {
+     "id": "gana",
+     "name": "Gana",
+     "meaning": "Temperament",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "mahendra",
+     "name": "Mahendra",
+     "meaning": "Family growth",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "stree_deergha",
+     "name": "Stree Deergha",
+     "meaning": "Wellbeing of the bride",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "yoni",
+     "name": "Yoni",
+     "meaning": "Physical compatibility",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "rashi",
+     "name": "Rashi",
+     "meaning": "Emotional bond",
+     "state": "not",
+     "reason": "The groom's Moon sign is number 8 from the bride's, which is a difficult distance.",
+     "softened_by": []
+    },
+    {
+     "id": "rashyadhipathi",
+     "name": "Rashyadhipathi",
+     "meaning": "Rulers of the two signs",
+     "state": "not",
+     "reason": "Mars rules the bride's sign and Mercury the groom's. They are counted as enemies.",
+     "softened_by": []
+    },
+    {
+     "id": "vashya",
+     "name": "Vashya",
+     "meaning": "Mutual attraction",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "gothra",
+     "name": "Gothra",
+     "meaning": "Family lineage",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "pakshi",
+     "name": "Pakshi",
+     "meaning": "Harmony between the two",
+     "state": "not",
+     "reason": "The bird of the bride's star is the cock and of the groom's the owl. They are counted as enemies.",
+     "softened_by": []
+    },
+    {
+     "id": "linga",
+     "name": "Linga",
+     "meaning": "Masculine and feminine nature",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "weekday",
+     "name": "Dina",
+     "meaning": "The days of birth",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Graha factor agrees."
+     ]
+    },
+    {
+     "id": "varna",
+     "name": "Varna",
+     "meaning": "Temperament and outlook",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "bhuta",
+     "name": "Bhutha",
+     "meaning": "The five elements",
+     "state": "medium",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "vruksha",
+     "name": "Vruksha",
+     "meaning": "A traditional check on children and family life",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "ayusha",
+     "name": "Ayusha",
+     "meaning": "A traditional check on the couple's wellbeing",
+     "state": "agree",
+     "reason": "The two stars are 12 apart in the count of 28 stars, which agrees.",
+     "softened_by": []
+    },
+    {
+     "id": "graha",
+     "name": "Graha",
+     "meaning": "The ruling planets of both charts",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "nadi",
+     "name": "Nadi",
+     "meaning": "A traditional check on the family's wellbeing",
+     "state": "not",
+     "reason": "Both are Aadi nadi. The same nadi is not favourable.",
+     "softened_by": []
+    }
+   ],
+   "themes": [
+    {
+     "id": "health",
+     "name": "Wellbeing",
+     "agree": 3,
+     "counted": 4
+    },
+    {
+     "id": "bond",
+     "name": "Bond and temperament",
+     "agree": 2,
+     "counted": 8
+    },
+    {
+     "id": "family",
+     "name": "Family and children",
+     "agree": 2,
+     "counted": 3
+    },
+    {
+     "id": "planets",
+     "name": "Planets and birth days",
+     "agree": 1,
+     "counted": 3
+    },
+    {
+     "id": "essential",
+     "name": "Essential checks",
+     "agree": 2,
+     "counted": 2
+    }
+   ],
+   "mars_check": {
+    "person": true,
+    "partner": false,
+    "comparison": "The bride's chart shows Kuja dosha and the groom's does not. This is something to review."
+   }
+  },
+  {
+   "label": "C",
+   "id": "b13172d0-cda6-4538-8b5c-783eb6588174",
+   "partner": {
+    "name": "Ruwan",
+    "birth_star": "Purva Phalguni",
+    "pada": 2,
+    "moon_sign": "Simha",
+    "rising_sign": "Dhanu"
+   },
+   "agree": 12,
+   "counted": 20,
+   "summary": "More than half of the factors agree, and both essential checks pass.",
+   "provisional": false,
+   "quick_match": false,
+   "essential_checks": [
+    {
+     "id": "rajju",
+     "name": "Rajju",
+     "meaning": "A traditional star check on the couple's wellbeing",
+     "state": "agree",
+     "reason": "The bride's star is in the Pada (feet) rajju and the groom's in the Kati (waist) rajju. Different rajju is essential.",
+     "softened_by": []
+    },
+    {
+     "id": "vedha",
+     "name": "Vedha",
+     "meaning": "Stars that must not afflict each other",
+     "state": "agree",
+     "reason": "Jyeshtha and Purva Phalguni are not an afflicting pair.",
+     "softened_by": []
+    }
+   ],
+   "factors": [
+    {
+     "id": "dina",
+     "name": "Nakath",
+     "meaning": "A traditional check on the couple's wellbeing",
+     "state": "not",
+     "reason": "Counting from the bride's star, the groom's is number 21. The remainder after nine is 3, which is not favourable.",
+     "softened_by": [
+      "Tradition softens this because the Rashi and Rashyadhipathi factors agree."
+     ]
+    },
+    {
+     "id": "gana",
+     "name": "Gana",
+     "meaning": "Temperament",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the rulers of the two Moon signs are friendly (Rashyadhipathi agrees)."
+     ]
+    },
+    {
+     "id": "mahendra",
+     "name": "Mahendra",
+     "meaning": "Family growth",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this for family growth because the Vruksha and Nadi factors agree."
+     ]
+    },
+    {
+     "id": "stree_deergha",
+     "name": "Stree Deergha",
+     "meaning": "Wellbeing of the bride",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "yoni",
+     "name": "Yoni",
+     "meaning": "Physical compatibility",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "rashi",
+     "name": "Rashi",
+     "meaning": "Emotional bond",
+     "state": "agree",
+     "reason": "The groom's Moon sign is number 10 from the bride's, which is favourable.",
+     "softened_by": []
+    },
+    {
+     "id": "rashyadhipathi",
+     "name": "Rashyadhipathi",
+     "meaning": "Rulers of the two signs",
+     "state": "agree",
+     "reason": "Mars rules the bride's sign and Sun the groom's. They are not enemies.",
+     "softened_by": []
+    },
+    {
+     "id": "vashya",
+     "name": "Vashya",
+     "meaning": "Mutual attraction",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Rashi and Yoni factors agree."
+     ]
+    },
+    {
+     "id": "gothra",
+     "name": "Gothra",
+     "meaning": "Family lineage",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "pakshi",
+     "name": "Pakshi",
+     "meaning": "Harmony between the two",
+     "state": "not",
+     "reason": "The bird of the bride's star is the cock and of the groom's the owl. They are counted as enemies.",
+     "softened_by": []
+    },
+    {
+     "id": "linga",
+     "name": "Linga",
+     "meaning": "Masculine and feminine nature",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Yoni and Rashi factors agree."
+     ]
+    },
+    {
+     "id": "weekday",
+     "name": "Dina",
+     "meaning": "The days of birth",
+     "state": "not",
+     "reason": null,
+     "softened_by": [
+      "Tradition softens this because the Graha factor agrees."
+     ]
+    },
+    {
+     "id": "varna",
+     "name": "Varna",
+     "meaning": "Temperament and outlook",
+     "state": "not",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "bhuta",
+     "name": "Bhutha",
+     "meaning": "The five elements",
+     "state": "medium",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "vruksha",
+     "name": "Vruksha",
+     "meaning": "A traditional check on children and family life",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "ayusha",
+     "name": "Ayusha",
+     "meaning": "A traditional check on the couple's wellbeing",
+     "state": "medium",
+     "reason": "The two stars are 8 apart in the count of 28 stars, which agrees.",
+     "softened_by": []
+    },
+    {
+     "id": "graha",
+     "name": "Graha",
+     "meaning": "The ruling planets of both charts",
+     "state": "agree",
+     "reason": null,
+     "softened_by": []
+    },
+    {
+     "id": "nadi",
+     "name": "Nadi",
+     "meaning": "A traditional check on the family's wellbeing",
+     "state": "agree",
+     "reason": "The bride is Aadi nadi and the groom is Madhya nadi. Different nadi is favourable.",
+     "softened_by": []
+    }
+   ],
+   "themes": [
+    {
+     "id": "health",
+     "name": "Wellbeing",
+     "agree": 3,
+     "counted": 4
+    },
+    {
+     "id": "bond",
+     "name": "Bond and temperament",
+     "agree": 3,
+     "counted": 8
+    },
+    {
+     "id": "family",
+     "name": "Family and children",
+     "agree": 2,
+     "counted": 3
+    },
+    {
+     "id": "planets",
+     "name": "Planets and birth days",
+     "agree": 2,
+     "counted": 3
+    },
+    {
+     "id": "essential",
+     "name": "Essential checks",
+     "agree": 2,
+     "counted": 2
+    }
+   ],
+   "mars_check": {
+    "person": true,
+    "partner": true,
+    "comparison": "Both charts show Kuja dosha, so they are often read as balancing each other."
+   }
+  }
+ ],
+ "differing": [
+  "dina",
+  "rashi",
+  "rashyadhipathi",
+  "pakshi",
+  "ayusha",
+  "nadi"
+ ],
+ "reading": null,
+ "keeps": false
+}

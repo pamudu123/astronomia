@@ -220,6 +220,7 @@ function HadahanPage({
       error={error}
       onRetry={failed ? retry : undefined}
       kendara={kendara}
+      preview={{ labels }}
       notice={filled ? kendara?.handoff.notice : undefined}
       onSubmit={(request, values, placeText) => {
         clearHandoff();

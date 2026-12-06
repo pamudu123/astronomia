@@ -12,6 +12,7 @@ description: How to write natural, polite spoken Sinhala for the site, which wor
 - Avoid heavy formal or literary forms when a common word exists.
 - Don't add English or Sanskrit glosses in brackets after headings or terms ("(Vedic Remedies)", "(D10)") unless the person used them or they truly help; once at most.
 - Keep the same words the site uses, so the chat and the page match.
+- Sinhala words in Sinhala letters only, whole. Never a letter of any other script (Russian, Greek, Hindi and so on) inside or beside a Sinhala word. English letters only for a whole English word or name.
 
 ## Words the site uses
 
@@ -22,7 +23,8 @@ description: How to write natural, polite spoken Sinhala for the site, which wor
 | does not agree | නොගැළපේ |
 | essential check | අත්‍යවශ්‍ය පරීක්ෂාව |
 | Rajju and Vedha | රජ්ජු සහ වේධ |
-| not counted | ගණනට නැත |
+| not checked (needs full birth details) | පරීක්ෂා කළ නොහැක |
+| medium (agrees partly) | මධ්‍යම |
 | Mars check | කුජ දෝෂය |
 | birth star | උපන් නැකත |
 | rising sign | ලග්නය |

@@ -23,8 +23,10 @@ export type PageContext = {
 
 /** The page name from the address: "/en/porondam/stars" -> "porondam/stars", "/en" -> "home". */
 export function pageFromPath(pathname: string): string {
-  const rest = pathname.split("/").filter(Boolean).slice(1).join("/");
-  return rest || "home";
+  const parts = pathname.split("/").filter(Boolean).slice(1);
+  // A share code or a saved item's id names someone's result: it never goes to the AI.
+  if (parts[0] === "s" || parts[0] === "my") return parts[0];
+  return parts.join("/") || "home";
 }
 
 /** Which tool a page belongs to, for the chat panel's "Reading: …" line and its suggestions. */
@@ -134,8 +136,9 @@ export function matchContext(
 ): PageContext {
   const { match, bride, groom, kuja } = result;
   if (!match || !bride || !groom) return { page: "match", language, ...(shared && { shared }) };
-  // The page's own rule: only an explicit `checked: false` is not counted, so an older saved
-  // result without the field counts every factor, as the page shows it.
+  // The page's own rule: only an explicit `checked: false` was not checked, so an older saved
+  // result without the field has every factor checked, as the page shows it. Every factor is in
+  // the score of 20; one not checked counts as not agreeing.
   const counted = match.factors.filter(isCounted);
   return {
     page: "match_result",
@@ -146,6 +149,7 @@ export function matchContext(
       groom: personSummary(groom, labels),
       quick_match: bride.mode === "quick" || groom.mode === "quick",
       provisional: match.provisional,
+      // Out of 20: medium factors count as agreeing, factors not checked as not agreeing.
       score: { agree: match.score.passed, counted: match.score.total },
       summary: match.summary_text,
       ...(match.same_star && { same_star: match.same_star_text }),
@@ -160,10 +164,11 @@ export function matchContext(
         .map((f) => ({ ...factorSummary(f, labels), reason: f.reason, ...softening(f) })),
       // With the reason too, so the assistant can say why a factor agrees ("both stars are
       // in the same temperament group"), not only that it does.
+      // A medium factor agrees only partly (madhyama). It counts in full as agreeing.
       factors_agreeing: counted
         .filter((f) => f.passed)
-        .map((f) => ({ ...factorSummary(f, labels), reason: f.reason })),
-      factors_not_counted: match.factors
+        .map((f) => ({ ...factorSummary(f, labels), reason: f.reason, ...(f.medium && { medium: true }) })),
+      factors_not_checked: match.factors
         .filter((f) => !isCounted(f))
         .map((f) => factorSummary(f, labels).name),
       mars_check: kuja

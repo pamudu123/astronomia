@@ -50,6 +50,9 @@ class PlacementOut(BaseModel):
     body: Body
     sign: str
     house: int
+    # For drawing the navamsha chart beside the rashi one, so a couple can check both
+    # against their paper horoscopes. Missing from matches saved before it was added.
+    navamsha_house: int | None = None
 
 
 class PersonOut(BaseModel):
@@ -59,6 +62,7 @@ class PersonOut(BaseModel):
     pada: int
     rashi: str
     lagna: str | None
+    navamsha_lagna: str | None = None
     offset_label: str | None
     # Each planet's sign and house, with full birth details only. For the marriage
     # combinations in each chart (docs/17, match chapter 5). No degrees.
@@ -78,6 +82,9 @@ class FactorOut(BaseModel):
     # as ids and as sentences. Information only: the factor still counts as not agreeing.
     softened_by: list[str] = []
     softened_text: list[str] = []
+    # Agrees, but only partly (madhyama). Counts in full as agreeing. False on matches saved
+    # before it was added.
+    medium: bool = False
 
 
 class ScoreOut(BaseModel):
@@ -126,6 +133,7 @@ def _factor_out(result: FactorResult, lang: Lang) -> FactorOut:
         reason=reason(lang, code, result.facts, section="porondam_reason"),
         softened_by=list(result.softened_by),
         softened_text=[reason(lang, s, section="porondam_softening") for s in result.softened_by],
+        medium=result.medium,
     )
 
 
@@ -160,9 +168,15 @@ def _person(
         pada=chart.moon.pada,
         rashi=RASHI[chart.moon.sign],
         lagna=RASHI[chart.lagna.sign],
+        navamsha_lagna=RASHI[chart.lagna.navamsha_sign],
         offset_label=birth.time.offset_label,
         placements=[
-            PlacementOut(body=body, sign=RASHI[placed.point.sign], house=placed.house)
+            PlacementOut(
+                body=body,
+                sign=RASHI[placed.point.sign],
+                house=placed.house,
+                navamsha_house=placed.navamsha_house,
+            )
             for body, placed in chart.planets.items()
         ],
     )

@@ -1,8 +1,10 @@
 "use client";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
-import { type FormValues, type MissingField, latestBirth } from "@/components/hadahan/BirthForm";
+import { type FormValues, type MissingField, latestBirth, toRequest } from "@/components/hadahan/BirthForm";
 import formStyles from "@/components/hadahan/BirthForm.module.css";
+import type { ChartCheckText } from "@/components/hadahan/ChartPair";
+import { ChartPreview } from "@/components/hadahan/ChartPreview";
 import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
 import type { Labels } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -23,6 +25,8 @@ type Props = {
   labels: Labels | null;
   t: Dictionary["porondam"]["form"];
   h: Dictionary["hadahan"]["form"];
+  /** Text for the lagna and navamsha charts drawn under the full birth details. */
+  check: ChartCheckText;
   /** Updates are functions of the current values, so quick edits never overwrite each other. */
   onFull: (update: (current: FormValues) => FormValues) => void;
   onQuick: (update: (current: QuickInput) => QuickInput) => void;
@@ -37,7 +41,21 @@ export type PersonField = MissingField | "star";
 /** The id of one person's field, so the form can take the visitor to it. */
 export const fieldId = (role: "bride" | "groom", field: string) => `${role}-${field}`;
 
-export function PersonCard({ role, lang, mode, full, quick, labels, t, h, onFull, onQuick, missing, dateError }: Props) {
+export function PersonCard({
+  role,
+  lang,
+  mode,
+  full,
+  quick,
+  labels,
+  t,
+  h,
+  check,
+  onFull,
+  onQuick,
+  missing,
+  dateError,
+}: Props) {
   const hydrated = useHydrated();
   const id = (field: string) => fieldId(role, field);
   const needed = (field: PersonField) => missing.includes(field) || undefined;
@@ -114,6 +132,8 @@ export function PersonCard({ role, lang, mode, full, quick, labels, t, h, onFull
             inputId={id("place")}
             invalid={needed("place")}
           />
+          {/* This person's charts, once the date, time and place are in, to check against their copy. */}
+          <ChartPreview request={toRequest(full)} lang={lang} labels={labels} t={check} />
         </>
       ) : (
         <div className={formStyles.pair}>

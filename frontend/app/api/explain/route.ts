@@ -10,6 +10,7 @@
  * A paid report keeps each chapter from the first time it is written (lib/keptChapters.ts), so
  * the AI is never asked for it again and the words never change.
  */
+import { addressOf } from "@/lib/chatLimits";
 import { keepingStream, keptChapter } from "@/lib/keptChapters";
 import { paidCheck } from "@/lib/paidCheck";
 
@@ -40,6 +41,9 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof id !== "string" || !LANGUAGES.has(String(language)) || !facts || typeof facts !== "object") {
     return bad("Needs id, language and facts.");
   }
+  // The comparison of several matches has a route of its own (app/api/compare), which checks
+  // that every match is paid for and builds the facts on the server. Never from here.
+  if (id.startsWith("compare.")) return bad("Not a chapter of this page.", 404);
   const check = await paidCheck(request, id, report);
   if (check === "locked") return bad("Part of the full report.", 402);
   if (check === "invalid") return bad("Not a report.");
@@ -61,7 +65,12 @@ export async function POST(request: Request): Promise<Response> {
   try {
     upstream = await fetch(`${agentUrl.replace(/\/+$/, "")}/explain`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(accessKey ? { "X-Access-Key": accessKey } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessKey ? { "X-Access-Key": accessKey } : {}),
+        // The free pages' explain buttons have a quiet ceiling per visitor (agent/app/guard.py).
+        "X-Sidera-Visitor": addressOf(request),
+      },
       // Only the three fields, so nothing else from the browser reaches the agent.
       body: JSON.stringify({ id, language, facts }),
       signal: request.signal,
@@ -69,6 +78,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return bad("The assistant is not answering.", 502);
   }
+  if (upstream.status === 429) return bad("Too many for now. Please try again later.", 429);
   if (!upstream.ok || !upstream.body) return bad("The assistant could not write this.", 502);
   return new Response(upstream.body.pipeThrough(keepingStream(asked)), { headers: textHeaders });
 }

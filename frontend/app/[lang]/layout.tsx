@@ -86,7 +86,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <a className="skip-link" href="#main">
           {dict.nav.skip}
         </a>
-        <PaidTextProvider value={dict.paid}>
+        <PaidTextProvider value={dict.paid} buy={dict.buy}>
           <Page lang={lang} dict={dict}>
             <SiteHeader lang={lang} dict={dict} />
             <NotFoundTextProvider

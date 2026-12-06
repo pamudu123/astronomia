@@ -56,15 +56,33 @@ class ChapterStore:
         sql = statement.format(report_chapters=table)
         return db.execute(sql.replace("?", "%s") if self._pg else sql, tuple(params))
 
-    def keep(self, order_id: str, user_id: str, language: str, chapter_id: str, text: str) -> str:
-        """Keeps a chapter unless the report has it already. Returns the text that is kept."""
+    def keep(
+        self,
+        order_id: str,
+        user_id: str,
+        language: str,
+        chapter_id: str,
+        text: str,
+        *,
+        replace: bool = False,
+    ) -> str:
+        """Keeps a chapter unless the report has it already. Returns the text that is kept.
+
+        `replace`: for a chapter whose facts can change after it was written (the wedding dates
+        follow the latest search), the new text takes the place of the old."""
         now = self.clock()
+        conflict = (
+            "ON CONFLICT (order_id, language, chapter_id) DO UPDATE SET "
+            "text = excluded.text, created_at = excluded.created_at"
+            if replace
+            else "ON CONFLICT DO NOTHING"
+        )
         with self._connect() as db:
             self._run(
                 db,
                 "INSERT INTO {report_chapters} "
                 "(order_id, user_id, language, chapter_id, text, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                f"VALUES (?, ?, ?, ?, ?, ?) {conflict}",
                 (
                     order_id,
                     user_id,
@@ -100,6 +118,16 @@ class ChapterStore:
                 db,
                 "DELETE FROM {report_chapters} WHERE order_id = ? AND user_id = ?",
                 (order_id, user_id),
+            )
+
+    def forget_comparisons(self, user_id: str) -> None:
+        """For a deleted saved match: a comparison names several matches and no row says which,
+        so every comparison the account keeps goes. One still wanted is written again."""
+        with self._connect() as db:
+            self._run(
+                db,
+                "DELETE FROM {report_chapters} WHERE user_id = ? AND chapter_id LIKE ?",
+                (user_id, "compare.%"),
             )
 
     def move_user(self, from_user: str, to_user: str) -> None:

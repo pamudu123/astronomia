@@ -78,6 +78,8 @@ type Props = {
   subtitle?: string;
   /** The lagna sign's key ("simha"), drawn as its glyph in the middle. */
   lagna?: string;
+  /** False draws the lines at once, without drawing them in (small charts for checking). */
+  drawIn?: boolean;
 };
 
 export function Kendara({
@@ -92,6 +94,7 @@ export function Kendara({
   numbered = false,
   subtitle,
   lagna,
+  drawIn = true,
 }: Props) {
   const glyph = lagna ? rashiGlyph(lagna) : undefined;
   // The middle box runs from 100 to 200. With a glyph, it sits above the title.
@@ -123,7 +126,8 @@ export function Kendara({
             {house}
           </text>
         ))}
-      <path d={LINES} className={styles.lines} />
+      {/* Measured as 1, so the drawing-in dash always covers every line, whatever their length. */}
+      <path d={LINES} pathLength={1} className={drawIn ? styles.linesDrawn : styles.lines} />
       <text x="150" y="20" className={styles.lagnaMark}>
         {lagnaMark}
       </text>

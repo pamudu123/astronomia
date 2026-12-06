@@ -1,6 +1,6 @@
 import "server-only";
 
-import { type Access, isReportChapter } from "./entitlements";
+import { type Access, chapterFitsReport, isReportChapter } from "./entitlements";
 import { backendHeaders } from "./staging";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -34,6 +34,7 @@ export async function paidCheck(
   const headers = { ...backendHeaders(), ...accountHeaders(request), "Content-Type": "application/json" };
   try {
     if (report && typeof report === "object") {
+      if (!chapterFitsReport(id, report)) return "invalid";
       const response = await send(`${BACKEND}/v1/reports/access`, {
         method: "POST",
         headers,

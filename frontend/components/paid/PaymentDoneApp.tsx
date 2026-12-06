@@ -3,17 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { saveReport } from "@/lib/account";
-import { type Basket, buyPath, getPayment, loadBasket, paymentInAddress } from "@/lib/buy";
+import { type Basket, buyPath, loadBasket, paymentInAddress, waitForPayment } from "@/lib/buy";
 import type { Access } from "@/lib/entitlements";
 import type { Locale } from "@/lib/i18n";
-import { fetchAccess } from "@/lib/paid";
 
 import styles from "./Buy.module.css";
 import { type BuyText, Frame, Unlocked } from "./BuyApp";
-
-const EVERY_MS = 2_000;
-const FOR_MS = 60_000;
 
 type View =
   | { kind: "waiting" }
@@ -23,8 +18,6 @@ type View =
   // Paid, but this tab no longer knows the report (storage was cleared).
   | { kind: "paid" }
   | { kind: "unlocked"; basket: Basket; account: Access["account"]; savedId: string | null };
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Back from the payment. This page proves nothing: it asks the server what became of the payment,
@@ -44,24 +37,12 @@ export function PaymentDoneApp({ lang, t }: { lang: Locale; t: BuyText }) {
     async function run(): Promise<void> {
       const id = paymentInAddress(window.location.search);
       if (!id) return show({ kind: "gone" });
-      const until = Date.now() + FOR_MS;
-      let payment = await getPayment(id);
-      while (payment.status === "pending") {
-        if (Date.now() >= until) return show({ kind: "slow" });
-        await wait(EVERY_MS);
-        if (!current) return;
-        payment = await getPayment(id);
-      }
-      if (payment.status !== "paid") return show({ kind: "unpaid", status: payment.status });
       const basket = loadBasket();
-      const access = basket && (await fetchAccess(basket.report));
-      if (!basket || !access?.paid) return show({ kind: "paid" });
-      // Kept in My reports as paid. If that does not work, the report is unlocked all the same.
-      const savedId = await saveReport(basket.report).then(
-        (saved) => saved.id,
-        () => null,
-      );
-      show({ kind: "unlocked", basket, account: access.account, savedId });
+      const result = await waitForPayment(id, basket?.report ?? null, () => current);
+      if (result.kind === "unlocked" && basket) {
+        return show({ kind: "unlocked", basket, account: result.access.account, savedId: result.savedId });
+      }
+      show(result.kind === "unlocked" ? { kind: "paid" } : result);
     }
 
     run().catch(() => show({ kind: "gone" }));

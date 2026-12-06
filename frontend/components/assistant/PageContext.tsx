@@ -8,9 +8,10 @@ import type { HeldVisuals, PageVisuals } from "@/lib/assistant/pageVisuals";
 
 /**
  * Where on the page a summary comes from: the page's main result, or a part inside it (the
- * wedding dates under a match, the chapters of the AI reading written so far).
+ * wedding dates under a match, the chapters of the AI reading written so far, the matches
+ * compared under a match).
  */
-export type Slot = "main" | "wedding" | "reading";
+export type Slot = "main" | "wedding" | "reading" | "compare";
 
 type Setter = (slot: Slot, context: PageContext | null) => void;
 

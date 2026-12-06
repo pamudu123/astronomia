@@ -63,14 +63,14 @@ def test_every_porondam_factor_has_names_and_both_reasons() -> None:
         for factor_id in ids:
             assert f"{factor_id}_pass" in table["porondam_reason"]
             assert f"{factor_id}_fail" in table["porondam_reason"]
-        # A factor that needs the birth dates says why it was not counted.
+        # A factor that needs the birth dates says why it could not be checked.
         assert "weekday_unchecked" in table["porondam_reason"]
 
 
-def test_every_counted_porondam_factor_sits_in_one_theme() -> None:
+def test_every_porondam_factor_sits_in_one_theme() -> None:
     from app.engine.porondam import load_rules
 
-    counted = [f["id"] for f in load_rules()["factors"] if not f.get("hard")]
+    counted = [f["id"] for f in load_rules()["factors"]]  # Rajju and Vedha count too
     themes = {lang: labels(lang)["porondam_theme"] for lang in ("si", "en")}
     # Both languages group the factors the same way, in the same order.
     assert {k: v["factors"] for k, v in themes["si"].items()} == {

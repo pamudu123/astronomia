@@ -334,6 +334,19 @@ class ChatStore:
             )
             return bool(cursor.rowcount)
 
+    def release(self, turn_id: str) -> bool:
+        """Gives back a question whose answer failed before anything was written: it no longer
+        counts toward any limit. Only a question that was taken up and has cost nothing so far.
+        False for any other."""
+        with self._connect() as db:
+            cursor = self._run(
+                db,
+                "DELETE FROM {chat_turns} WHERE id = ? AND started_at IS NOT NULL "
+                "AND cost_micros = 0 AND NOT suggested",
+                (turn_id,),
+            )
+            return bool(cursor.rowcount)
+
     def move_user(self, from_user: str, to_user: str) -> None:
         """For a guest who joined a Google account: what the guest's reports' chat used goes
         with the reports, so joining does not give it back."""

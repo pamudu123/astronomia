@@ -1,7 +1,7 @@
 import "server-only";
 
 import { chatKey } from "./chatLimits";
-import { isReportChapter } from "./entitlements";
+import { isReportChapter, isRewrittenChapter } from "./entitlements";
 import { backendHeaders } from "./staging";
 
 /**
@@ -31,7 +31,9 @@ function headersFor({ request, id, report }: Asked): Record<string, string> | nu
  */
 export async function keptChapter(asked: Asked, send: typeof fetch = fetch): Promise<string | null> {
   const headers = headersFor(asked);
-  if (!headers) return null;
+  // A chapter that follows what the person last searched for is written for the facts sent,
+  // not taken from an earlier search.
+  if (!headers || isRewrittenChapter(asked.id)) return null;
   const response = await send(`${BACKEND}/v1/reports/chapters`, {
     method: "POST",
     headers,

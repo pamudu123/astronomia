@@ -444,6 +444,11 @@
   stroke: var(--gold);
 }
 
+.factorSegment[data-state="medium"] {
+  fill: color-mix(in srgb, var(--gold) 40%, transparent);
+  stroke: var(--gold);
+}
+
 .factorSegment[data-state="fail"] {
   fill: color-mix(in srgb, var(--coral) 18%, transparent);
   stroke: var(--coral);
@@ -484,6 +489,11 @@
 
 .legend[data-state="pass"]::before {
   background: var(--gold);
+}
+
+.legend[data-state="medium"]::before {
+  border: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 40%, transparent);
 }
 
 .legend[data-state="fail"]::before {

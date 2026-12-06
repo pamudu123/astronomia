@@ -1,0 +1,284 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 20px;
+  }
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.subtitle {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.form,
+.result,
+.ai {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.roles,
+.matches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.same {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* A whole row to tap, with the box at the first line of its words. */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 32px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--gold);
+}
+
+.score {
+  color: var(--ink-soft);
+}
+
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-raised);
+}
+
+.invalid {
+  border-color: var(--coral);
+}
+
+.idea {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.problem {
+  margin: 0;
+  color: var(--coral);
+  font-size: 14px;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Up to four matches: on a phone the table scrolls inside its frame, never the page. */
+.frame {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.frame:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.table th,
+.table td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  min-width: 132px;
+  background: rgb(var(--glow) / 10%);
+}
+
+.table thead th:first-child {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table tbody th,
+.table tbody td {
+  border-top: 1px solid var(--line-soft);
+}
+
+.letter {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 8px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--night);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.partner {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.open,
+.here {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.open {
+  color: var(--gold);
+  text-decoration: underline;
+}
+
+.here {
+  color: var(--ink-soft);
+}
+
+.count {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.band th {
+  background: color-mix(in srgb, var(--panel-raised) 70%, transparent);
+  color: var(--ink-soft);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.meaning {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.pass,
+.medium,
+.fail,
+.off {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pass {
+  background: var(--teal);
+  color: var(--night);
+}
+
+.medium {
+  padding: 1px 9px;
+  border: 1.5px solid var(--teal);
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+  color: var(--ink);
+}
+
+.fail {
+  background: var(--coral);
+  color: var(--night);
+}
+
+.off {
+  padding: 1px 9px;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.small {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.ai {
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.aiLabel {
+  margin: 0 0 10px;
+  color: var(--mist);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.writing {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}

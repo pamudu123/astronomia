@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { type Labels, fill } from "@/lib/hadahan";
-import { type Factor, groupFactors, isCounted, ringSegments } from "@/lib/porondam";
+import { type Factor, type FactorState, groupFactors, ringSegments, stateOf } from "@/lib/porondam";
 
 import { Check } from "./Check";
 import styles from "./MatchGlance.module.css";
@@ -22,8 +22,15 @@ type Props = {
   children?: React.ReactNode;
 };
 
-type State = "pass" | "fail" | "off";
-const stateOf = (factor: Factor): State => (!isCounted(factor) ? "off" : factor.passed ? "pass" : "fail");
+type State = FactorState;
+const SEGMENT: Record<State, string> = { pass: styles.segPass, medium: styles.segMedium, fail: styles.segFail, off: styles.segOff };
+const MARKER: Record<State, string> = {
+  pass: page.markerPass,
+  medium: page.markerMedium,
+  fail: page.markerFail,
+  off: page.markerOff,
+};
+const PILL: Record<State, string> = { pass: page.pillPass, medium: page.pillMedium, fail: page.pillFail, off: page.pillOff };
 
 // The ring, in the SVG's own units.
 const CENTRE = 60;
@@ -50,19 +57,23 @@ function arc(start: number, end: number): string {
 }
 
 /**
- * The match at a glance: a ring with one segment per factor, grouped by life area, and every
- * factor by name under its group. The ring is a picture of the list, so screen readers get the
- * list alone. Rajju and Vedha are not here: the page shows them apart from the count.
+ * The match at a glance: a ring with one segment per factor, grouped by life area, with the share
+ * that agree in its middle, and every factor by name: under its group, or in one table for those
+ * who know porondam that way. The ring is a picture of the list, so screen readers get the list
+ * alone. All 20 factors count, Rajju and Vedha too.
  */
 export function MatchGlance({ factors, labels, t, passed, total, onPick, children }: Props) {
   const [active, setActive] = useState<string | null>(null);
+  const [view, setView] = useState<"groups" | "table">("groups");
+  const percent = total > 0 ? Math.round((passed / total) * 100) : 0;
   const groups = groupFactors(factors, labels.porondam_theme);
   const segments = ringSegments(
     groups.map((group) => group.factors.length),
     GROUP_GAP,
     SEGMENT_GAP,
   );
-  const status = (state: State) => (state === "off" ? t.notCounted : state === "pass" ? t.agrees : t.notAgrees);
+  const status = (state: State) =>
+    ({ off: t.notCounted, pass: t.agrees, medium: t.medium, fail: t.notAgrees })[state];
   const keyOf = (id: string) => id || "rest";
 
   let index = 0;
@@ -75,7 +86,7 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
         <a key={factor.id} href={`#factor-${factor.id}`} tabIndex={-1} onClick={onPick}>
           <path
             d={arc(start, end)}
-            className={`${state === "off" ? styles.segOff : state === "pass" ? styles.segPass : styles.segFail} ${dim ? styles.dim : ""}`}
+            className={`${SEGMENT[state]} ${dim ? styles.dim : ""}`}
             data-segment={state}
           >
             <title>{`${labels.porondam_factor[factor.id]?.name ?? factor.id}: ${status(state)}`}</title>
@@ -90,16 +101,73 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
       <div className={styles.top}>
         <svg viewBox="0 0 120 120" className={styles.ring} aria-hidden="true" data-ring>
           {ring}
-          <text x={CENTRE} y={CENTRE - 4} className={styles.ringCount}>
-            {passed}
+          <text x={CENTRE} y={CENTRE - 4} className={styles.ringCount} data-percent={percent}>
+            {fill(t.ringPercent, { percent })}
           </text>
           <text x={CENTRE} y={CENTRE + 15} className={styles.ringOf}>
-            {fill(t.ringOf, { total })}
+            {t.ringAgree}
           </text>
         </svg>
+        <span className="visually-hidden">{fill(t.percentLabel, { percent, passed, total })}</span>
         <div className={styles.side}>{children}</div>
       </div>
 
+      <div role="group" aria-label={t.views} className={`${page.toggle} ${styles.views}`}>
+        {(
+          [
+            ["groups", t.viewGroups],
+            ["table", t.viewTable],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={view === value}
+            className={view === value ? page.toggleOn : page.toggleOff}
+            onClick={() => setView(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === "table" ? (
+        <div className={styles.tableWrap}>
+          <table className={styles.table} data-factor-table>
+            <thead>
+              <tr>
+                <th scope="col">{t.tableFactor}</th>
+                <th scope="col">{t.tableArea}</th>
+                <th scope="col">{t.tableResult}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.flatMap((group) =>
+                group.factors.map((factor) => {
+                  const state = stateOf(factor);
+                  const name = labels.porondam_factor[factor.id]?.name ?? factor.id;
+                  return (
+                    <tr key={factor.id} data-row={state}>
+                      <th scope="row">
+                        <a href={`#factor-${factor.id}`} onClick={onPick} className={styles.tableLink}>
+                          {name}
+                        </a>
+                      </th>
+                      <td className={styles.tableArea}>{group.name}</td>
+                      <td>
+                        <span className={PILL[state]}>
+                          {state !== "off" && <Check ok={state !== "fail"} />}
+                          {status(state)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                }),
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
       <div className={styles.groups}>
         {groups.map((group) => {
           const key = keyOf(group.id);
@@ -132,13 +200,18 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
                       <a
                         href={`#factor-${factor.id}`}
                         aria-label={`${name}: ${status(state)}`}
-                        className={state === "off" ? page.markerOff : state === "pass" ? page.markerPass : page.markerFail}
+                        className={MARKER[state]}
                         onClick={onPick}
                       >
                         <span className={page.markerIcon} aria-hidden="true">
-                          {state === "off" ? "–" : <Check ok={state === "pass"} />}
+                          {state === "off" ? "–" : <Check ok={state !== "fail"} />}
                         </span>
                         <span className={page.markerName}>{name}</span>
+                        {state === "medium" && (
+                          <span className={page.markerTag} aria-hidden="true">
+                            {t.medium}
+                          </span>
+                        )}
                       </a>
                     </li>
                   );
@@ -148,6 +221,7 @@ export function MatchGlance({ factors, labels, t, passed, total, onPick, childre
           );
         })}
       </div>
+      )}
       {groups.some((group) => group.name) && <p className={page.small}>{t.themesNote}</p>}
     </div>
   );

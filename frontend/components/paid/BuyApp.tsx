@@ -6,7 +6,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { Lock } from "@/components/Icons";
-import { type Basket, backOf, keepBasket, loadBasket, startPayment, testPaymentPath } from "@/lib/buy";
+import { type Basket, type Payment, backOf, keepBasket, loadBasket, startPayment, testPaymentPath } from "@/lib/buy";
 import type { Access } from "@/lib/entitlements";
 import { fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -163,6 +163,7 @@ function Order({ lang, t, paid, basket }: Props & { basket: Basket }) {
         onUnlocked={(next, id) => {
           setSavedId(id);
           set(next);
+          window.scrollTo({ top: 0 });
         }}
       />
       <BackLink href={back} text={t.back} />
@@ -182,9 +183,13 @@ type CheckoutProps = Props & {
   basket: Basket;
   access: Access;
   onUnlocked: (access: Access, savedId: string | null) => void;
+  /** Takes a started payment. Left out: the browser goes to the payment's own page. */
+  onPayment?: (payment: Payment) => void;
+  /** Inside the buying dialog: one column, no cards. */
+  flat?: boolean;
 };
 
-function Checkout({ lang, t, paid, basket, access, onUnlocked }: CheckoutProps) {
+export function Checkout({ lang, t, paid, basket, access, onUnlocked, onPayment, flat = false }: CheckoutProps) {
   const router = useRouter();
   const { retry } = useReportAccess();
   const base = useId();
@@ -238,12 +243,12 @@ function Checkout({ lang, t, paid, basket, access, onUnlocked }: CheckoutProps) 
       if (free && quote) {
         const done = await unlockReport(report, quote.code);
         onUnlocked(done.access, done.saved?.id ?? null);
-        window.scrollTo({ top: 0 });
         return;
       }
-      keepBasket(basket); // for the pages the payment goes through
+      keepBasket(basket); // for the pages a payment can come back to
       const payment = await startPayment(report, quote?.code ?? null);
-      router.push(testPaymentPath(lang, payment.id));
+      if (onPayment) onPayment(payment);
+      else router.push(testPaymentPath(lang, payment.id));
     } catch (caught) {
       const text = problemOf(caught);
       // Bought or opened somewhere else meanwhile: show that instead.
@@ -259,8 +264,8 @@ function Checkout({ lang, t, paid, basket, access, onUnlocked }: CheckoutProps) 
 
   const codeProblem = problem?.of === "code" ? t.problems[problem.text] : null;
   return (
-    <div className={styles.columns}>
-      <section className={`rise ${styles.card}`} aria-labelledby={`${base}-report`} data-buy-report>
+    <div className={flat ? styles.stack : styles.columns}>
+      <section className={flat ? styles.flat : `rise ${styles.card}`} aria-labelledby={`${base}-report`} data-buy-report>
         <span className={styles.eyebrow}>{t.reportLabel}</span>
         <h2 id={`${base}-report`} className={`display ${styles.cardTitle}`}>
           {reportName(report, t)}
@@ -276,7 +281,7 @@ function Checkout({ lang, t, paid, basket, access, onUnlocked }: CheckoutProps) 
         </ul>
       </section>
 
-      <section className={`rise ${styles.card}`} aria-labelledby={`${base}-order`} data-buy-order>
+      <section className={flat ? styles.flat : `rise ${styles.card}`} aria-labelledby={`${base}-order`} data-buy-order>
         <h2 id={`${base}-order`} className={`display ${styles.cardTitle}`}>
           {t.orderTitle}
         </h2>
@@ -425,7 +430,7 @@ export function Unlocked({
   );
 }
 
-function Tick() {
+export function Tick() {
   return (
     <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M7 14.5l5 5 9.5-11" />

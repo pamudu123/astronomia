@@ -1,14 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { type Access, type AccessState, NO_REPORT, type Feature, canUse } from "@/lib/entitlements";
+import type { Locale } from "@/lib/i18n";
 import { onSavedChange } from "@/lib/account";
 import { fetchAccess, fetchPaidReportsOn } from "@/lib/paid";
 import type { ReportRequest } from "@/lib/report";
 
+import { BuyButton } from "./BuyInvite";
 import styles from "./FullReport.module.css";
+
+// Loaded when "Buy this report" is first pressed, so no page carries it for nothing.
+const BuyDialog = dynamic(() => import("./BuyDialog").then((found) => found.BuyDialog), { ssr: false });
 
 type Value = {
   access: AccessState;
@@ -18,6 +24,8 @@ type Value = {
   kind: ReportRequest["kind"] | null;
   /** The chart on the page has Kuja dosha, whose rules the full report opens. */
   kuja: boolean;
+  /** Opens the buying dialog over the page, for the report on it. */
+  buy: (lang: Locale) => void;
   /** Takes the answer from an unlock, so the page opens up at once. */
   set: (access: Access) => void;
   /** Asks the backend again, after a check that failed. */
@@ -26,7 +34,7 @@ type Value = {
   retrying: boolean;
 };
 
-const NOTHING = { set: () => {}, retry: () => {}, retrying: false };
+const NOTHING = { buy: () => {}, set: () => {}, retry: () => {}, retrying: false };
 const ReportAccessContext = createContext<Value>({
   ...NOTHING,
   access: NO_REPORT,
@@ -38,8 +46,23 @@ const ReportAccessContext = createContext<Value>({
 /** The words of "Get the full report", given once by the layout for every page. */
 export const PaidText = createContext<Dictionary["paid"] | null>(null);
 
-export function PaidTextProvider({ value, children }: { value: Dictionary["paid"]; children: ReactNode }) {
-  return <PaidText value={value}>{children}</PaidText>;
+/** The words of the buying dialog, given with them. */
+export const BuyTextContext = createContext<Dictionary["buy"] | null>(null);
+
+export function PaidTextProvider({
+  value,
+  buy,
+  children,
+}: {
+  value: Dictionary["paid"];
+  buy: Dictionary["buy"];
+  children: ReactNode;
+}) {
+  return (
+    <PaidText value={value}>
+      <BuyTextContext value={buy}>{children}</BuyTextContext>
+    </PaidText>
+  );
 }
 
 /**
@@ -82,17 +105,25 @@ export function ReportAccessProvider({
   }, [key, asked]);
 
   const set = useCallback((access: Access) => setFound({ key, access }), [key]);
+  // The buying dialog lives here, above every "Buy this report", so it stays while they go.
+  const [buying, setBuying] = useState<{ key: string; lang: Locale } | null>(null);
+  const buy = useCallback((lang: Locale) => setBuying({ key, lang }), [key]);
   const value = useMemo<Value>(() => {
     const parsed = JSON.parse(key) as ReportRequest;
-    const rest = { report: parsed, kind: parsed.kind, kuja, set, retry, retrying };
+    const rest = { report: parsed, kind: parsed.kind, kuja, buy, set, retry, retrying };
     if (found?.key === key) return { ...rest, access: { state: "ready", access: found.access } };
     // No answer from the backend: the free result shows, with a way to ask again (FullReport).
     // The server would refuse anything paid until it can check.
     if (failed === key) return { ...rest, access: { state: "failed" } };
     return { ...rest, access: { state: "loading" } };
-  }, [found, failed, key, kuja, set, retry, retrying]);
+  }, [found, failed, key, kuja, buy, set, retry, retrying]);
 
-  return <ReportAccessContext value={value}>{children}</ReportAccessContext>;
+  return (
+    <ReportAccessContext value={value}>
+      {children}
+      {buying?.key === key && <BuyDialog lang={buying.lang} onClose={() => setBuying(null)} />}
+    </ReportAccessContext>
+  );
 }
 
 const FREE: Access = {
@@ -172,23 +203,42 @@ function SharedAccess({ kind, children }: { kind: ReportRequest["kind"]; childre
   );
 }
 
-/** In place of the paid check's answer when there was none: says so, and asks again. */
-export function CheckFailed({ text }: { text?: string }) {
+/**
+ * In place of the paid check's answer when there was none. The page is then the free version,
+ * so this says so, offers the full analysis, and can ask the backend again.
+ */
+export function CheckFailed({
+  text,
+  buy = true,
+  badge = true,
+}: {
+  text?: string;
+  /** False where a buy button is beside it already. */
+  buy?: boolean;
+  /** False where the page says "Free version" beside it already. */
+  badge?: boolean;
+}) {
   const t = useContext(PaidText);
-  const { retry, retrying } = useReportAccess();
+  const { retry, retrying, report } = useReportAccess();
   if (!t) return null;
   return (
     <div className={styles.checkFailed} data-check-failed>
-      <p role="status">{text ?? t.checkFailed}</p>
-      {/* Kept enabled while asking, so the keyboard does not lose its place. */}
-      <button
-        type="button"
-        className={styles.linkButton}
-        onClick={() => !retrying && retry()}
-        aria-busy={retrying}
-      >
-        {retrying ? t.checking : t.checkAgain}
-      </button>
+      <div className={styles.checkWords}>
+        {badge && <span className={styles.freeBadge}>{t.freeBadge}</span>}
+        <p role="status">{text ?? t.checkFailed}</p>
+      </div>
+      <div className={styles.checkActions}>
+        {buy && report && <BuyButton label={t.getFullAnalysis} className="btn btn-primary lift" />}
+        {/* Kept enabled while asking, so the keyboard does not lose its place. */}
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => !retrying && retry()}
+          aria-busy={retrying}
+        >
+          {retrying ? t.checking : t.checkAgain}
+        </button>
+      </div>
     </div>
   );
 }

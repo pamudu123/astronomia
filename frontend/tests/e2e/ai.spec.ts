@@ -31,7 +31,7 @@ const PRICE = { amount: 80_000, currency: "LKR" };
 /** What the backend says about the report (docs/18): paid reports switched off, as today. */
 const OPEN = {
   paid: false,
-  features: ["ai_reading", "ai_explain", "full_detail", "full_pdf"],
+  features: ["ai_reading", "ai_explain", "full_detail", "full_pdf", "wedding_dates", "personal_year"],
   paid_reports: false,
   account: null,
   price: PRICE,
@@ -147,9 +147,9 @@ test("with paid reports on, a free match invites to buy the report in place of t
   await expect(result).toContainText("This is in the full report");
   await expect(result).toContainText("the AI reading of this match");
   await expect(result.locator("[data-price]")).toContainText("LKR 800");
-  await expect(result.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(result.getByRole("button", { name: "Buy this report" })).toBeVisible();
   const reading = page.locator('[data-card="full-reading"]');
-  await expect(reading.getByRole("link", { name: "Buy this report" })).toBeVisible();
+  await expect(reading.getByRole("button", { name: "Buy this report" })).toBeVisible();
 
   const form = page.locator('[data-card="full-report"]');
   await expect(form.getByRole("heading", { name: "Get the full report" })).toBeVisible();
@@ -158,9 +158,10 @@ test("with paid reports on, a free match invites to buy the report in place of t
   await expect(form.getByRole("button", { name: /Google/ })).toHaveCount(0);
   expect(calls).toHaveLength(0);
 
-  await result.getByRole("link", { name: "Buy this report" }).click();
-  await expect(page).toHaveURL(/\/en\/buy$/); // nothing about the match in the address
-  await expect(page.locator("[data-buy-report]")).toContainText("Full porondam report");
+  await result.getByRole("button", { name: "Buy this report" }).click();
+  // Buying opens over the match: the page does not change.
+  await expect(page.locator("[data-buy-dialog] [data-buy-report]")).toContainText("Full porondam report");
+  await expect(page).toHaveURL(/\/en\/porondam/);
 });
 
 test("a match unlocked on the buying page opens its AI reading", async ({ page }) => {
@@ -198,12 +199,12 @@ test("a match unlocked on the buying page opens its AI reading", async ({ page }
   });
   await quickMatch(page);
 
-  await page.locator('[data-card="full-report"]').getByRole("link", { name: "Buy this report" }).click();
+  await page.locator('[data-card="full-report"]').getByRole("button", { name: "Buy this report" }).click();
   const order = page.locator("[data-buy-order]");
   await order.getByLabel("Coupon or discount code").fill("freecode");
   await order.getByRole("button", { name: "Apply" }).click();
   await order.getByRole("button", { name: "Unlock the report" }).click();
-  await page.getByRole("link", { name: "Open the report" }).click();
+  await page.locator("[data-buy-dialog]").getByRole("button", { name: "Read the full report" }).click();
 
   const form = page.locator('[data-card="full-report"]:visible');
   await expect(form.getByRole("heading", { name: "This is your full report" })).toBeVisible();
@@ -435,10 +436,12 @@ test("the free PDF asks the AI for nothing, even where this browser once held th
     route.fulfill({ contentType: "application/json", body: JSON.stringify(NOT_PAID) }),
   );
   await page.reload(); // the result is remembered in this tab
-  await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
+  // The free version: the PDF asks first, and the free one is downloaded.
+  await expect(page.getByRole("button", { name: "Download PDF (free version)" })).toBeVisible();
   const asked = calls.length;
   await expect(page.locator('[data-card="full-reading"] ol')).toHaveCount(0);
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: "Download PDF (free version)" }).click();
+  await page.locator("[data-pdf-choice]").getByRole("button", { name: "Download the free PDF" }).click();
   await expect.poll(() => made.length).toBe(2);
   expect(made[1].reading ?? []).toEqual([]);
   expect(calls.length).toBe(asked);
@@ -684,4 +687,78 @@ test("a chat left for 30 minutes is cleared, and not sent again", async ({ page 
   await ask(page, "And now?");
   await expect(panel.getByText("Answer 2.")).toBeVisible();
   expect(runs[1]).not.toContain("What does our match mean?");
+});
+
+test("the AI comparison of matches is asked for by its own button, after the consent, and a kept one is shown at once", async ({
+  page,
+}) => {
+  const paid = { ...OPEN, paid: true, paid_reports: true, account: "google" };
+  await mockAll(page, new Set(), paid);
+  await page.route("**/api/v1/places?*", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("places-kandy.json") }),
+  );
+  await page.route("**/api/v1/porondam", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("porondam-full-en.json") }),
+  );
+  await page.route("**/api/v1/reports/chapters", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify({ chapters: {}, keeps: false }) }),
+  );
+  await page.route("**/api/v1/compare/candidates", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("compare-candidates.json") }),
+  );
+  let kept: string | null = null;
+  await page.route("**/api/v1/compare", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ ...JSON.parse(fixture("compare-en.json")), reading: kept }),
+    }),
+  );
+  const written: Record<string, unknown>[] = [];
+  const text =
+    "Three matches for the bride.\n\n**🤝 What they have in common**\n\nBoth essential checks pass in each.\n\n" +
+    "**🧭 How to use this**\n\nThis is to get an idea, not to decide on.";
+  await page.route("**/api/compare", (route) => {
+    written.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ contentType: "text/plain; charset=utf-8", body: text });
+  });
+
+  await page.goto("/en/porondam");
+  for (const role of ["Bride", "Groom"]) {
+    const person = page.getByRole("group", { name: role });
+    await person.getByLabel("Date of birth").fill(role === "Bride" ? "1995-04-19" : "1992-08-03");
+    await person.getByLabel("Time of birth").fill("10:00");
+    await person.getByRole("combobox").fill("kandy");
+    await person.getByRole("option").first().click();
+  }
+  await page.locator("#match-consent").check();
+  await page.getByRole("button", { name: "Match the charts" }).click();
+  const card = page.locator('[data-card="compare"]');
+  const compare = async () => {
+    await card.locator("[data-compare-consent]").check();
+    await card.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect(card.locator("[data-compare-result]")).toBeVisible();
+  };
+
+  await compare();
+  const ai = card.locator("[data-compare-ai]");
+  await expect(ai).toContainText("it never ranks them or chooses");
+  // The facts come first: nothing goes to the AI until its button is pressed.
+  expect(written).toHaveLength(0);
+  await ai.getByRole("button", { name: "Compare with AI" }).click();
+  await expect(ai).toHaveAttribute("data-status", "done");
+  await expect(ai).toContainText("AI reading, for guidance only");
+  await expect(ai).toContainText("What they have in common");
+  await expect(ai).toContainText("This is to get an idea, not to decide on.");
+  expect(written).toHaveLength(1);
+  // Only what names the comparison is sent: the facts are worked out on the server.
+  expect(Object.keys(written[0]).sort()).toEqual(["consent", "language", "others", "report", "role"]);
+  expect(written[0]).toMatchObject({ role: "bride", consent: true, language: "en" });
+
+  // Opened again once it is kept: it is there with the table, and the AI is not asked.
+  kept = text;
+  await card.locator("[data-compare-change]").click();
+  await compare();
+  await expect(ai).toHaveAttribute("data-status", "done");
+  await expect(ai).toContainText("What they have in common");
+  expect(written).toHaveLength(1);
 });

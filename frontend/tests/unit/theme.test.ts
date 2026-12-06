@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { THEME_KEY, THEME_SCRIPT, applyTheme, followSavedTheme, parseTheme, readTheme } from "@/lib/theme";
+import { THEME_KEY, THEME_SCRIPT, applyTheme, followSavedTheme, parseTheme, readTheme, restoreTheme } from "@/lib/theme";
 
 /** A stand-in for <html> and localStorage, enough for the theme code. */
 function fakePage(saved: string | null = null) {
@@ -87,6 +87,22 @@ describe("applyTheme", () => {
     page.attributes.set("data-theme", "dark");
     applyTheme("system", page.root as unknown as HTMLElement);
     expect(page.store.has(THEME_KEY)).toBe(false);
+    expect(page.attributes.has("data-theme")).toBe(false);
+  });
+});
+
+describe("restoreTheme", () => {
+  it("puts the saved choice back on a new <html> (a language switch)", () => {
+    const page = fakePage("light");
+    vi.stubGlobal("window", { localStorage: page.localStorage, dispatchEvent: () => true });
+    restoreTheme(page.root as unknown as HTMLElement);
+    expect(page.attributes.get("data-theme")).toBe("light");
+  });
+
+  it("leaves the page to the device setting when nothing is saved", () => {
+    const page = fakePage();
+    vi.stubGlobal("window", { localStorage: page.localStorage, dispatchEvent: () => true });
+    restoreTheme(page.root as unknown as HTMLElement);
     expect(page.attributes.has("data-theme")).toBe(false);
   });
 });

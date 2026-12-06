@@ -16,6 +16,7 @@ import {
   ringSegments,
   saveMatchDraft,
   spanPercent,
+  stateOf,
   yearTicks,
 } from "@/lib/porondam";
 
@@ -28,6 +29,22 @@ const factor = (id: string, passed: boolean): Factor => ({
   reason: "",
   softened_by: [],
   softened_text: [],
+  medium: false,
+});
+
+describe("stateOf", () => {
+  it("tells full, medium, not agreeing and not checked apart", () => {
+    expect(stateOf(factor("gana", true))).toBe("pass");
+    expect(stateOf({ ...factor("gana", true), medium: true })).toBe("medium");
+    expect(stateOf(factor("gana", false))).toBe("fail");
+    expect(stateOf({ ...factor("weekday", false), checked: false })).toBe("off");
+  });
+
+  it("shows a result from before medium existed as agreeing in full", () => {
+    const old: Partial<Factor> = factor("gana", true);
+    delete old.medium;
+    expect(stateOf(old as Factor)).toBe("pass");
+  });
 });
 
 describe("filterFactors", () => {
@@ -81,8 +98,8 @@ describe("groupFactors", () => {
     expect(groups.map((g) => [g.id, g.factors.map((f) => f.id), g.agree, g.counted])).toEqual([
       ["health", ["dina", "nadi"], 1, 2],
       ["bond", ["gana", "yoni"], 1, 2],
-      // Dina needs the birth dates: shown, but not counted.
-      ["planets", ["weekday"], 0, 0],
+      // The weekday factor needs the birth dates: not checked, so it counts as not agreeing.
+      ["planets", ["weekday"], 0, 1],
     ]);
   });
 
@@ -95,7 +112,7 @@ describe("groupFactors", () => {
   it("keeps every factor in one group when the labels have no themes", () => {
     const groups = groupFactors(all, undefined);
     expect(groups).toHaveLength(1);
-    expect(groups[0]).toMatchObject({ name: "", agree: 2, counted: 4 });
+    expect(groups[0]).toMatchObject({ name: "", agree: 2, counted: 5 });
   });
 });
 
