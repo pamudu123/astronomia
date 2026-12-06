@@ -656,17 +656,36 @@
   margin: 4px 0 18px;
 }
 
-/*
- * In a topic or explain panel, a chapter is one column, centred when the box is wider than it.
- * Its width is set on the chapter itself, at the text's own size, so the heading, the text and
- * the buttons under it all share the same edges. Last in the file, so it wins over margins above.
- */
-.panel .chapter {
-  width: 100%;
-  max-width: 68ch;
-  margin-inline: auto;
+/* A chapter's parts, one under another. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.panel .label {
-  text-align: center;
+/*
+ * In a topic or explain panel, a chapter fills the box: the answer card and the diagram run its
+ * full width, and on a wide box the parts sit in two columns, so lines stay short and no side is
+ * left blank. A last part on its own spans both columns. Last in the file, so it wins over the
+ * reading widths above.
+ */
+.panel .chapter {
+  container: chapter / inline-size;
+}
+
+.panel .text,
+.panel .after {
+  max-width: none;
+}
+
+@container chapter (min-width: 760px) {
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 36px;
+  }
+
+  .parts > .part:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
