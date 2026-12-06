@@ -506,7 +506,7 @@ function PorondamResultPage({
                   <div className={styles.cardHead}>
                     <span className={styles.factorName}>{nameOf(who, fallback)}</span>
                     <span className={kuja.present ? styles.pillFail : styles.pillPass}>
-                      {kuja.present ? t.present : t.absent}
+                      {!kuja.present ? t.absent : kuja.reduced ? t.reduced : t.present}
                     </span>
                   </div>
                   {showKuja && (

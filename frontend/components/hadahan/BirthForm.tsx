@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
-import { ArrowRight, Lock } from "@/components/Icons";
+import { ArrowRight } from "@/components/Icons";
 import {
   type BirthRequest,
   EMPTY_FORM,
@@ -19,6 +18,7 @@ import type { Locale } from "@/lib/i18n";
 import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BirthForm.module.css";
+import { BirthMoon } from "./BirthMoon";
 import { ChartPreview } from "./ChartPreview";
 import { PlaceSearch, placeLabel } from "./PlaceSearch";
 
@@ -50,8 +50,6 @@ type Props = {
   ) => void;
   /** Shown inside another page: no page wrapper or side panel, and its own heading. */
   embedded?: { title: string; lead: string; submit: string; working: string };
-  /** Text for the link to the old horoscope search, shown in the side panel. */
-  kendara?: Dictionary["kendara"];
   /** A line above the fields, such as where the values came from. */
   notice?: string;
   /** Called as the values change, so a page can keep a draft. */
@@ -153,7 +151,6 @@ export function BirthForm({
   onRetry,
   onSubmit,
   embedded,
-  kendara,
   notice,
   onChange,
   askName = true,
@@ -248,18 +245,8 @@ export function BirthForm({
   }
 
   const Heading = embedded ? "h2" : "h1";
-  const form = (
-    <form className={`rise ${styles.card}`} onSubmit={submit} noValidate>
-      <fieldset className="form-lock" disabled={!hydrated}>
-        <div className={styles.head}>
-          {!embedded && (
-            <span className={`sinhala ${styles.eyebrow}`}>{f.eyebrow}</span>
-          )}
-          <Heading className={`display ${styles.title}`}>
-            {embedded?.title ?? f.title}
-          </Heading>
-          <p className="soft">{embedded?.lead ?? f.lead}</p>
-        </div>
+  const fields = (
+    <>
         {notice && (
           <p className={styles.note} data-notice>
             {notice}
@@ -319,7 +306,7 @@ export function BirthForm({
           </div>
         </div>
 
-        <label className={styles.check}>
+        <label className={embedded ? styles.check : `${styles.check} ${styles.checkQuiet}`}>
           <input
             type="checkbox"
             checked={unknownTime}
@@ -420,10 +407,10 @@ export function BirthForm({
           </button>
         </div>
 
-        {preview && lookUpTime && !unknownTime && (
-          <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
-        )}
-
+    </>
+  );
+  const messages = (
+    <>
         {(missing.length > 0 || error) && (
           <p className={styles.error} role="alert">
             {missing.length > 0 ? fill(t.errors.missing, { fields: missing.map((field) => f[field]).join(", ") }) : error}
@@ -439,75 +426,88 @@ export function BirthForm({
           </p>
         )}
 
-        <button
-          type="submit"
-          className={`btn btn-primary lift ${styles.submit}`}
-          disabled={busy || unknownTime}
-        >
-          {busy
-            ? (embedded?.working ?? f.working)
-            : (embedded?.submit ?? f.submit)}
-          {!busy && <ArrowRight />}
-        </button>
-      </fieldset>
-    </form>
+    </>
+  );
+  const submitButton = (
+    <button
+      type="submit"
+      className={`btn btn-primary lift ${styles.submit} ${embedded ? "" : styles.submitWide}`}
+      disabled={busy || unknownTime}
+    >
+      {busy ? (embedded?.working ?? f.working) : (embedded?.submit ?? f.submit)}
+      {!busy && <ArrowRight />}
+    </button>
   );
 
-  if (embedded) return form;
-
-  return (
-    <main id="main" className={`container ${styles.page}`}>
-      {form}
-
-      <aside
-        className={`rise ${styles.aside}`}
-        style={{ animationDelay: ".15s" }}
-      >
-        <div className={styles.moonWrap}>
-          <svg aria-hidden="true" viewBox="0 0 320 320" className={styles.halo}>
-            <circle
-              cx="160"
-              cy="160"
-              r="150"
-              fill="none"
-              stroke="var(--gold)"
-              strokeOpacity=".5"
-              strokeWidth="1.4"
-              strokeDasharray="2 12"
-            />
-            <circle
-              cx="160"
-              cy="160"
-              r="118"
-              fill="none"
-              stroke="var(--line)"
-            />
-          </svg>
-          <Image
-            src="/images/moon.png"
-            alt={f.moonAlt}
-            width={322}
-            height={323}
-            className={styles.moon}
-            priority
-          />
-        </div>
-        <ul className={styles.tips}>
-          <li>
-            <strong>{f.tipTimeTitle}</strong> {f.tipTime}
-          </li>
-          <li>
-            <Lock size={16} /> <strong>{f.tipPrivacyTitle}</strong>{" "}
-            {f.tipPrivacy}
-          </li>
-          {kendara && (
-            <li>
-              <strong>{kendara.link}</strong>{" "}
-              <Link href={`/${lang}/kendara`}>{kendara.linkAction}</Link>
-            </li>
+  if (embedded) {
+    return (
+      <form className={`rise ${styles.card}`} onSubmit={submit} noValidate>
+        <fieldset className="form-lock" disabled={!hydrated}>
+          <div className={styles.head}>
+            <Heading className={`display ${styles.title}`}>{embedded.title}</Heading>
+            <p className="soft">{embedded.lead}</p>
+          </div>
+          {fields}
+          {preview && lookUpTime && !unknownTime && (
+            <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
           )}
-        </ul>
-      </aside>
+          {messages}
+          {submitButton}
+        </fieldset>
+      </form>
+    );
+  }
+
+  // The page of its own: the heading, the details with the moon beside them, and the button under
+  // the details. Once the details are in, the moon moves up beside the heading, with the stars
+  // under it, and the two charts take its place (the same layout as the match form).
+  const showCheck = preview && lookUpTime && !unknownTime;
+  const moonUp = Boolean(showCheck && request);
+  return (
+    <main id="main" className={`container ${styles.standalone}`}>
+      <div className={`rise ${styles.hero}`}>
+        <div className={styles.head}>
+          <span className={`sinhala ${styles.eyebrow}`}>{f.eyebrow}</span>
+          <Heading className={`display ${styles.heroTitle}`}>{f.title}</Heading>
+          <p className="soft">{f.lead}</p>
+        </div>
+        {moonUp && (
+          <div className={styles.moonArrive}>
+            <BirthMoon lang={lang} date={values.date} t={f} stars />
+          </div>
+        )}
+      </div>
+
+      <form className={styles.form} onSubmit={submit} noValidate>
+        <fieldset className={`form-lock ${styles.formFields}`} disabled={!hydrated}>
+          <div className={styles.columns}>
+            <div className={styles.detailsColumn}>
+              <div className={`rise ${styles.detailsCard}`} style={{ animationDelay: ".1s" }}>
+                <p className={styles.cardLabel}>{f.detailsTitle}</p>
+                {fields}
+              </div>
+              {messages}
+              {submitButton}
+            </div>
+            {moonUp && preview && request ? (
+              <section className={`rise ${styles.checkCard}`} style={{ animationDelay: ".15s" }}>
+                <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
+              </section>
+            ) : (
+              <div className={`rise ${styles.moonSide}`} style={{ animationDelay: ".15s" }}>
+                <BirthMoon lang={lang} date={values.date} t={f} />
+              </div>
+            )}
+          </div>
+        </fieldset>
+      </form>
+
+      <nav className={styles.moreLinks} aria-label={f.detailsTitle}>
+        <Link href={`/${lang}/porondam`} className={styles.moreLink}>
+          {f.matchLink}
+          <ArrowRight size={16} />
+        </Link>
+      </nav>
     </main>
   );
 }

@@ -41,6 +41,37 @@ async function fillForm(page: Page) {
   await page.getByRole("option").first().click();
 }
 
+test("the moon waits beside the form, then moves up with the stars once the details are in", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.route("**/api/v1/charts", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("hadahan-en.json") }),
+  );
+  await page.goto("/en/hadahan");
+  const moon = page.locator("[data-birth-moon]");
+  const stars = page.locator("[data-birth-star]");
+  await expect(moon).toHaveAttribute("data-birth-moon", "none");
+  await expect(page.locator("[data-chart-check]")).toHaveCount(0);
+  await expect(stars).toHaveCount(0);
+
+  // A date alone gives that night's phase, beside the form; the stars wait for all three.
+  await page.getByLabel("Date of birth").fill("1995-03-15");
+  await expect(moon).toHaveAttribute("data-birth-moon", "full");
+  await expect(moon.getByRole("img")).toHaveAttribute("alt", "The moon on 1995-03-15: full moon");
+  await expect(stars).toHaveCount(0);
+  const beside = await moon.boundingBox();
+
+  // Once the details are in, the one moon moves above the form with the stars, and the charts
+  // take its place.
+  await fillForm(page);
+  await expect(page.locator("[data-chart-check]")).toHaveAttribute("data-chart-check", "ok");
+  await expect(moon).toHaveCount(1);
+  await expect(stars).toHaveAttribute("data-birth-star", /^[a-z_]+$/);
+  const above = await moon.boundingBox();
+  const details = await page.getByLabel(/Name/).boundingBox();
+  expect(above!.y).toBeLessThan(details!.y);
+  expect(above!.y).toBeLessThan(beside!.y);
+});
+
 test("a birth gives the full hadahan", async ({ page }) => {
   const requests = await mockBackend(page, "en");
   await page.goto("/en/hadahan");
@@ -427,7 +458,9 @@ test("the result leads with the birth details and three plain answers", async ({
   await expect(details).toContainText("Kandy");
   await expect(details).toContainText("UTC+05:30 on that date");
   await expect(details.getByRole("button", { name: "Edit details" })).toBeVisible();
-  await expect(details.getByRole("button", { name: "Check another chart" })).toBeVisible();
+  // Starting again is one of the buttons under the details, not part of them.
+  await expect(details.getByRole("button", { name: "Check another chart" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check another chart" }).first()).toBeVisible();
 
   // Plain titles first, the traditional term beside them.
   await expect(page.getByRole("heading", { name: "Your chart at a glance" })).toBeVisible();

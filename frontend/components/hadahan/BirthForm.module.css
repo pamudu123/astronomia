@@ -251,67 +251,156 @@
   cursor: default;
 }
 
-.aside {
-  flex: 1 1 320px;
+/* The birth form as a page of its own: heading and moon, the details beside their chart, the button. */
+.standalone {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-block: 24px 96px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 32px;
+}
+
+.hero .head {
+  flex: 1 1 420px;
+  max-width: 640px;
+}
+
+/* The moon moving up beside the heading once the details are in. */
+.moonArrive {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moonArrive {
+    animation: moonArrive 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes moonArrive {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.8);
+  }
+}
+
+.heroTitle {
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.15;
+}
+
+.form {
+  display: contents;
+}
+
+.formFields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.detailsColumn {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 32px;
-  padding-top: 24px;
+  gap: 24px;
 }
 
-.moonWrap {
-  position: relative;
-  width: 100%;
-  max-width: 340px;
-  aspect-ratio: 1 / 1;
-  animation: drift 7s ease-in-out infinite;
+/* The moon beside the empty form, before the charts take its place. */
+.moonSide {
+  align-self: center;
+  display: flex;
+  justify-content: center;
 }
 
-.halo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.halo circle:first-child {
-  transform-origin: 160px 160px;
-  animation: spin 80s linear infinite;
-}
-
-.moon {
-  position: absolute;
-  left: 26%;
-  top: 26%;
-  width: 48%;
-  height: 48%;
-}
-
-.tips {
-  padding: 0;
-  list-style: none;
+.detailsCard,
+.checkCard {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  max-width: 360px;
-  color: var(--ink-soft);
+  gap: 20px;
+  padding: 28px 32px 32px;
+  border-radius: var(--radius-card);
+  background: var(--panel);
 }
 
-.tips strong {
-  color: var(--ink);
+.detailsCard {
+  border: 1.5px solid var(--gold);
+}
+
+.checkCard {
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .detailsCard,
+  .checkCard {
+    padding: 22px 20px 24px;
+  }
+}
+
+.cardLabel {
+  color: var(--gold);
+  font-size: 14px;
   font-weight: 600;
 }
 
-@keyframes drift {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
+/* The unknown-time box on the page of its own: there, but quiet, as most people know the time. */
+.checkQuiet {
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.checkQuiet input {
+  width: 18px;
+  height: 18px;
+}
+
+/* As wide as the details box above it. */
+.submitWide {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Other ways in, under the form. */
+.moreLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--night-raised);
+}
+
+.moreLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.moreLink:hover {
+  color: var(--gold-hover);
 }
 
 /* A problem with one field, shown under it (QA report AST-06). */

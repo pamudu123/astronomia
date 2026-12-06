@@ -190,11 +190,16 @@
   color: var(--gold);
 }
 
+/* The same columns as the two people, so the button is as wide as the first box. auto-fill keeps
+   the empty second column, where auto-fit would stretch the button across both. */
 .submitRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 24px;
 }
 
 .submit {
+  width: 100%;
   min-height: 56px;
   border: 0;
   font-size: 17px;

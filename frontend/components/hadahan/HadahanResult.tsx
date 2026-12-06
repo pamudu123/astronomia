@@ -209,13 +209,6 @@ function HadahanResultPage({
     : undefined;
 
   // The jump bar: only the parts this page shows. A shared chart has no birth to ask with.
-  const sections: [string, string][] = [
-    ["chart", t.sectionChart],
-    ...(result.dasha || request ? [["periods", t.periodsTitle] as [string, string]] : []),
-    ...(request ? [["coming", t.comingTitle] as [string, string]] : []),
-    ["kuja", t.kuja],
-  ];
-
   const kujaStatus =!kuja.present ? t.kujaAbsent : kuja.reduced ? t.kujaReduced : t.kujaPresent;
   const title = name ? fill(t.titleNamed, { name }) : (anonTitle ?? t.title);
 
@@ -238,7 +231,66 @@ function HadahanResultPage({
           </span>
           <h1 className={`display ${styles.title}`}>{title}</h1>
         </div>
-        {request && (
+      </section>
+
+      {/* What the chart was worked out from, first, so a wrong time or place is caught early.
+          A shared page whose sender hid the birth details has none to show. */}
+      {date && (
+      <section className={`rise ${styles.details}`} aria-label={t.detailsUsed} data-card="details">
+        {/* Each detail with its own label and picture, so a wrong date, time or place stands out. */}
+        <dl className={styles.detailsList}>
+          <div className={styles.detailsItem}>
+            <span aria-hidden="true" className={styles.detailsIcon}>
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+            </span>
+            <div className={styles.detailsText}>
+              <dt>{t.detailsDate}</dt>
+              <dd>{formatDate(`${date}T00:00:00Z`, lang)}</dd>
+            </div>
+          </div>
+          <div className={styles.detailsItem}>
+            <span aria-hidden="true" className={styles.detailsIcon}>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+            </span>
+            <div className={styles.detailsText}>
+              <dt>{t.detailsTimeLabel}</dt>
+              <dd>
+                {time}
+                {offset && <span className={styles.detailsSoft}>{fill(t.detailsOffset, { offset })}</span>}
+              </dd>
+            </div>
+          </div>
+          {placeText && (
+            <div className={styles.detailsItem}>
+              <span aria-hidden="true" className={styles.detailsIcon}>
+                <svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
+              </span>
+              <div className={styles.detailsText}>
+                <dt>{t.detailsPlace}</dt>
+                <dd>{placeText}</dd>
+              </div>
+            </div>
+          )}
+        </dl>
+        {onEdit && (
+          <div className={styles.detailsFoot}>
+            <p className={styles.detailsWarn}>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>
+              {t.detailsHint}
+            </p>
+            <button type="button" className={styles.editButton} onClick={onEdit}>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg>
+              {t.edit}
+            </button>
+          </div>
+        )}
+      </section>
+      )}
+
+      {/* What can be done with the chart, under the details it came from. Above the sections after
+          it, so the PDF choice opens over them. */}
+      {request && (
+        <div className={`rise ${styles.actionsRow}`}>
           <div className={styles.actions}>
             <GetFullReport lang={lang} />
             <ReportButton
@@ -288,68 +340,11 @@ function HadahanResultPage({
               </button>
             )}
           </div>
-        )}
-        {request && (
           <div className={styles.freeNote}>
             <FreeNote />
           </div>
-        )}
-      </section>
-
-      {/* What the chart was worked out from, first, so a wrong time or place is caught early.
-          A shared page whose sender hid the birth details has none to show. */}
-      {date && (
-      <section className={`rise ${styles.details}`} aria-label={t.detailsUsed} data-card="details">
-        <div className={styles.detailsHead}>
-          <span className={styles.detailsLabel}>{t.detailsUsed}</span>
-          {(onEdit || onAgain) && (
-            <div className={styles.detailsActions}>
-              {onEdit && (
-                <button type="button" className={styles.editButton} onClick={onEdit}>
-                  {t.edit}
-                </button>
-              )}
-              {/* Also at the end of the page: nobody should have to scroll there to start again. */}
-              {onAgain && (
-                <button type="button" className={styles.editButton} onClick={onAgain}>
-                  {t.again}
-                </button>
-              )}
-            </div>
-          )}
         </div>
-        {/* Each detail with its own label, so a wrong date, time or place stands out. */}
-        <dl className={styles.detailsList}>
-          <div className={styles.detailsItem}>
-            <dt>{t.detailsDate}</dt>
-            <dd>{formatDate(`${date}T00:00:00Z`, lang)}</dd>
-          </div>
-          <div className={styles.detailsItem}>
-            <dt>{t.detailsTimeLabel}</dt>
-            <dd>
-              {time}
-              {offset && <span className={styles.detailsSoft}>{fill(t.detailsOffset, { offset })}</span>}
-            </dd>
-          </div>
-          {placeText && (
-            <div className={styles.detailsItem}>
-              <dt>{t.detailsPlace}</dt>
-              <dd>{placeText}</dd>
-            </div>
-          )}
-        </dl>
-        {onEdit && <p className={styles.small}>{t.detailsHint}</p>}
-      </section>
       )}
-
-      {/* A short bar to jump between the parts of a long page. */}
-      <nav className={styles.sections} aria-label={t.sections}>
-        {sections.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className={styles.sectionLink}>
-            {label}
-          </a>
-        ))}
-      </nav>
 
       <div id="chart" className={styles.group}>
         <SummaryCards

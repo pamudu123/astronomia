@@ -6,14 +6,22 @@
 }
 
 .top {
-  /* Above the sections after it, so the PDF choice opens over them. */
-  position: relative;
-  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
+}
+
+/* The buttons under the birth details. Above the sections after them, so the PDF choice opens
+   over them. */
+.actionsRow {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -16px;
 }
 
 .topText {
@@ -27,10 +35,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-}
-
-.freeNote {
-  flex-basis: 100%;
 }
 
 .freeNote:empty {
@@ -48,19 +52,77 @@
   letter-spacing: 0.02em;
 }
 
-/* The birth details the chart was worked out from, with the way to correct them. */
+/* The birth details the chart was worked out from: three tiles, each with its own picture, and
+   the way to correct them under them. */
 .details {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 24px 20px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--gold);
-  border-radius: var(--radius-field);
-  background: var(--night-raised);
 }
 
-.detailsHead {
+.detailsList {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 16px;
+}
+
+.detailsItem {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.detailsIcon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 14%, var(--night));
+}
+
+.detailsIcon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detailsText {
+  min-width: 0;
+}
+
+.detailsText dt {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.detailsText dd {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.detailsSoft {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.detailsFoot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -68,102 +130,62 @@
   gap: 12px;
 }
 
-.detailsActions {
+.detailsWarn {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  color: var(--ink-soft);
+  font-size: 14px;
 }
 
-.detailsLabel {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.detailsWarn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .editButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--gold);
   border-radius: 999px;
   background: none;
-  color: var(--ink);
+  color: var(--gold);
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .editButton:hover {
-  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
 }
 
-/* Date, time and place side by side; on phones, one per line with the label beside it. */
-.detailsList {
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: 12px 40px;
+.editButton svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.detailsItem {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.detailsItem dt {
-  color: var(--ink-soft);
-  font-size: 13px;
-}
-
-.detailsItem dd {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.detailsSoft {
-  color: var(--ink-soft);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-@media (max-width: 640px) {
-  .details {
-    padding: 16px 18px;
-  }
-
+@media (max-width: 860px) {
   .detailsList {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    gap: 10px;
   }
 
   .detailsItem {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 12px;
-    padding-block: 10px;
-    border-top: 1px solid var(--line-soft);
-  }
-
-  .detailsItem:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-
-  .detailsItem dt {
-    padding-top: 3px;
-  }
-
-  .detailsItem dd {
-    font-size: 16px;
+    padding: 12px 14px;
   }
 }
 
@@ -215,42 +237,6 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
-}
-
-/* The jump bar: stays at the top while the page scrolls under it. */
-.sections {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  gap: 8px;
-  margin-block: -16px;
-  padding: 10px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  background: color-mix(in srgb, var(--night) 88%, transparent);
-  backdrop-filter: blur(8px);
-}
-
-.sectionLink {
-  flex: none;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.sectionLink:hover,
-.sectionLink:focus-visible {
-  border-color: var(--gold);
-  color: var(--gold);
 }
 
 /* A part of the page: a heading and its cards, with no box of its own around them. */
