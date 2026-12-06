@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { HeartsIcon, StarIcon } from "@/components/Icons";
 import { FULL_REPORT } from "@/components/paid/FullReport";
 import {
   type Keep,
@@ -109,9 +110,11 @@ export function MyReportsApp({ lang, dict }: Props) {
           )}
           <div className={styles.links}>
             <Link href={`/${lang}/hadahan`} className="btn btn-primary lift">
+              <StarIcon />
               {t.makeHadahan}
             </Link>
             <Link href={`/${lang}/porondam`} className="btn btn-outline lift">
+              <HeartsIcon />
               {t.makePorondam}
             </Link>
           </div>

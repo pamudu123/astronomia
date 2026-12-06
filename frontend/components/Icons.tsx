@@ -18,6 +18,87 @@ export function ArrowRight({ size = 18 }: { size?: number }) {
   );
 }
 
+/** A five-point star with a small spark: the birth chart. */
+export function StarIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M8 3.5l1.55 3.9 4.2.25-3.25 2.65 1.1 4.05L8 12.05l-3.6 2.3 1.1-4.05-3.25-2.65 4.2-.25z" />
+      <path d="M15 1.5v3M13.5 3h3" />
+    </svg>
+  );
+}
+
+/** Two hearts, one tucked behind the other: marriage matching. */
+export function HeartsIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M6.5 16C2.8 13.3 1.5 11.4 1.5 9.4 1.5 7.8 2.7 6.6 4.2 6.6c1 0 1.8.5 2.3 1.4.5-.9 1.3-1.4 2.3-1.4 1.5 0 2.7 1.2 2.7 2.8 0 2-1.3 3.9-5 6.6z" />
+      <path d="M11.6 5.1c.4-1 1.2-1.6 2.2-1.6 1.4 0 2.7 1.1 2.7 2.6 0 1.7-1.1 3.3-3.6 5.3" />
+    </svg>
+  );
+}
+
+/** A pencil: change what was entered. */
+export function PencilIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M11.8 3.2l3 3L6.5 14.5 2.8 15.2l.7-3.7z" />
+      <path d="M10 5l3 3" />
+    </svg>
+  );
+}
+
+/** A person with a plus: start a chart for someone else. */
+export function PersonPlusIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="7" cy="5.8" r="2.8" />
+      <path d="M1.8 15.5c.5-2.9 2.6-4.6 5.2-4.6s4.7 1.7 5.2 4.6" />
+      <path d="M14.5 6.5v5M12 9h5" />
+    </svg>
+  );
+}
+
 export function Download({ size = 18 }: { size?: number }) {
   return (
     <svg

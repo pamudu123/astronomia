@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ArrowRight, Eye, Globe, Lock } from "@/components/Icons";
+import { ArrowRight, Eye, Globe, HeartsIcon, Lock, StarIcon } from "@/components/Icons";
 import { Starfield } from "@/components/Starfield";
 import { ZodiacWheel } from "@/components/ZodiacWheel";
 import { MoreTools } from "@/components/home/MoreTools";
@@ -57,10 +57,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </p>
             <div className={`rise ${styles.actions}`} style={{ animationDelay: ".3s" }}>
               <Link href={`/${lang}/hadahan`} className="btn btn-primary lift">
+                <StarIcon />
                 {dict.hero.ctaHadahan}
                 <ArrowRight />
               </Link>
               <Link href={`/${lang}/porondam`} className="btn btn-outline lift">
+                <HeartsIcon />
                 {dict.hero.ctaPorondam}
               </Link>
             </div>
@@ -100,6 +102,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 ))}
               </ul>
               <span className={styles.toolCta}>
+                {tool.href.endsWith("/porondam") ? <HeartsIcon /> : <StarIcon />}
                 {tool.cta}
                 <ArrowRight />
               </span>

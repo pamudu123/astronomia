@@ -24,8 +24,8 @@
     "tagline": { "sky": "The sky", "calculated": "calculated" },
     "title": "Your birth chart, read with clarity.",
     "lead": "Your hadahan and porondam, worked out precisely and explained in plain Sinhala or English.",
-    "ctaHadahan": "Create my hadahan",
-    "ctaPorondam": "Match two charts",
+    "ctaHadahan": "Birth chart",
+    "ctaPorondam": "Marriage matching",
     "wheelLabel": "A slowly turning zodiac wheel with the twelve rashi named in Sinhala and planets in orbit"
   },
   "tools": {
@@ -38,7 +38,7 @@
         "The nine planets and your kendara",
         "Your life periods (dasha)"
       ],
-      "cta": "Create my hadahan"
+      "cta": "Birth chart"
     },
     "porondam": {
       "label": "පොරොන්දම්",
@@ -48,7 +48,7 @@
         "Rajju and Vedha shown on their own",
         "Kuja dosha for both people"
       ],
-      "cta": "Match two charts"
+      "cta": "Marriage matching"
     }
   },
   "more": {
@@ -89,8 +89,8 @@
     "eyebrow": "Why Sidera",
     "title": "We calculate the sky. AI helps you understand it.",
     "lead": "Behind every reading is careful groundwork: the exact sky, the rules of Sinhala astrology, and an AI engine built to work with both.",
-    "ctaHadahan": "Create my hadahan",
-    "ctaPorondam": "Match two charts",
+    "ctaHadahan": "Birth chart",
+    "ctaPorondam": "Marriage matching",
     "badges": ["Maths first", "Tuned AI", "Traditional rules"],
     "calc": {
       "title": "Try the maths",
@@ -203,7 +203,7 @@
     "toolsTitle": "Try it now",
     "tools": [
       { "title": "Hadahan", "text": "Your full birth chart with a reading beside every point.", "href": "hadahan" },
-      { "title": "Porondam", "text": "Match two charts and see which points agree, and why.", "href": "porondam" },
+      { "title": "Porondam", "text": "Match two people for marriage and see which points agree, and why.", "href": "porondam" },
       { "title": "Nakath and more", "text": "Auspicious times, avurudu, baby names and other tools.", "href": "tools" }
     ],
     "articlesTitle": "Read and learn",
@@ -313,8 +313,8 @@
       "sample": "Your hadahan",
       "titleNamed": "{name}'s birth chart",
       "title": "Your birth chart",
-      "edit": "Edit details",
-      "again": "Check another chart",
+      "edit": "Change birth details",
+      "again": "Someone else's chart",
       "lagna": "Lagna (ascendant)",
       "lagnaText": "The sign rising in the east when you were born. It is house 1 of your chart.",
       "rashi": "Rashi (Moon sign)",
@@ -481,7 +481,7 @@
     "metaDescription": "Match two people's porondam from their birth details or birth stars. See each factor with its reason, with Rajju, Vedha and Kuja dosha shown on their own.",
     "form": {
       "eyebrow": "පොරොන්දම්",
-      "title": "Match two charts",
+      "title": "Marriage matching",
       "lead": "Enter both people's birth details.",
       "mode": "How to match",
       "full": "Full birth details",
@@ -750,8 +750,8 @@
     "failed": "The link could not be made. Please try again.",
     "deleteFailed": "The link could not be deleted. Please try again.",
     "banner": "Shared result",
-    "makeOwnHadahan": "Make your own hadahan",
-    "makeOwnPorondam": "Make your own match",
+    "makeOwnHadahan": "Your own birth chart",
+    "makeOwnPorondam": "Your own marriage matching",
     "goneTitle": "This link has expired or was deleted",
     "goneText": "Shared results stay open for 30 days, and the person who shared one can delete it sooner.",
     "loading": "Opening the shared result…",
@@ -762,8 +762,8 @@
     "whatsappText": "{title} on Sidera:",
     "metaHadahan": "Lagna {lagna} · Rashi {rashi}",
     "deletedTitle": "The link is deleted",
-    "homeHadahan": "Make a hadahan",
-    "homePorondam": "Match two charts",
+    "homeHadahan": "Birth chart",
+    "homePorondam": "Marriage matching",
     "deletedText": "Nobody can open it now. Nothing from it is kept."
   },
   "saved": {
@@ -782,8 +782,8 @@
     "retry": "Try again",
     "emptyTitle": "Nothing saved yet",
     "emptyText": "Press Save on a hadahan or a porondam match and it will wait for you here.",
-    "makeHadahan": "Make a hadahan",
-    "makePorondam": "Match two charts",
+    "makeHadahan": "Birth chart",
+    "makePorondam": "Marriage matching",
     "groupPorondam": "Porondam matches",
     "groupHadahan": "Hadahan charts",
     "savedOn": "Saved {date}",
@@ -864,8 +864,8 @@
     "inviteHadahan": "Buy it to read the AI reading of this chart chapter by chapter, open every Explain button, and get the full PDF.",
     "invitePorondam": "Buy it to read the AI reading of this match chapter by chapter, open every Explain button, and get the full PDF.",
     "inviteShared": "This is a shared result, so its full report cannot be bought here. Make your own to get its full report.",
-    "makeHadahan": "Make a hadahan",
-    "makePorondam": "Match two charts",
+    "makeHadahan": "Birth chart",
+    "makePorondam": "Marriage matching",
     "checkFailed": "We could not check whether this is a full report, so the free version is shown.",
     "checkAgain": "Check again",
     "freeBadge": "Free version",
@@ -953,8 +953,8 @@
     "checkFailed": "The price could not be checked just now. Nothing was charged.",
     "noneTitle": "Choose a report first",
     "noneText": "Make a hadahan or a porondam match, or open one from My reports, then press Buy this report on it.",
-    "makeHadahan": "Make a hadahan",
-    "makePorondam": "Match two charts",
+    "makeHadahan": "Birth chart",
+    "makePorondam": "Marriage matching",
     "allOpen": "Every report is open for free right now. There is nothing to pay.",
     "reportLabel": "Your report",
     "hadahan": "Full hadahan report",

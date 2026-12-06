@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
-import { Lock } from "@/components/Icons";
+import { HeartsIcon, Lock, StarIcon } from "@/components/Icons";
 import { type Basket, type Payment, backOf, keepBasket, loadBasket, startPayment, testPaymentPath } from "@/lib/buy";
 import type { Access } from "@/lib/entitlements";
 import { fill, formatDate } from "@/lib/hadahan";
@@ -67,9 +67,11 @@ export function NoReport({ lang, t }: { lang: Locale; t: BuyText }) {
         <p className="soft">{t.noneText}</p>
         <div className={styles.links}>
           <Link href={`/${lang}/hadahan`} className="btn btn-primary lift">
+            <StarIcon />
             {t.makeHadahan}
           </Link>
           <Link href={`/${lang}/porondam`} className="btn btn-outline lift">
+            <HeartsIcon />
             {t.makePorondam}
           </Link>
         </div>

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { KujaDials } from "@/components/KujaDials";
 import { NextSteps } from "@/components/NextSteps";
-import { ArrowRight } from "@/components/Icons";
+import { ArrowRight, PencilIcon, PersonPlusIcon } from "@/components/Icons";
 import { ReportButton } from "@/components/ReportButton";
 import { SaveButton } from "@/components/account/SaveButton";
 import { DetailLocked, FullReport } from "@/components/paid/FullReport";
@@ -306,12 +306,14 @@ function HadahanResultPage({
             <div className={styles.detailsActions}>
               {onEdit && (
                 <button type="button" className={styles.editButton} onClick={onEdit}>
+                  <PencilIcon />
                   {t.edit}
                 </button>
               )}
               {/* Also at the end of the page: nobody should have to scroll there to start again. */}
               {onAgain && (
                 <button type="button" className={styles.editButton} onClick={onAgain}>
+                  <PersonPlusIcon />
                   {t.again}
                 </button>
               )}

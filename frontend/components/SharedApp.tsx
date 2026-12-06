@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { HadahanResult } from "@/components/hadahan/HadahanResult";
-import { ShareIcon } from "@/components/Icons";
+import { HeartsIcon, ShareIcon, StarIcon } from "@/components/Icons";
 import { PorondamResult } from "@/components/porondam/PorondamResult";
 import { type Labels, fetchLabels, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -75,9 +75,11 @@ export function SharedApp({ lang, code, dict }: Props) {
           <p className="soft">{view.deleted ? t.deletedText : t.goneText}</p>
           <div className={styles.links}>
             <Link href={`/${lang}/hadahan`} className="btn btn-primary lift">
+              <StarIcon />
               {t.homeHadahan}
             </Link>
             <Link href={`/${lang}/porondam`} className="btn btn-outline lift">
+              <HeartsIcon />
               {t.homePorondam}
             </Link>
           </div>
@@ -138,6 +140,7 @@ export function SharedApp({ lang, code, dict }: Props) {
           result={shared.porondam}
           readOnlyAction={
             <Link href={makeOwn} className="btn btn-outline lift">
+              <HeartsIcon />
               {t.makeOwnPorondam}
             </Link>
           }

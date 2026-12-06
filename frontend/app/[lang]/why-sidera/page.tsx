@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ArrowRight } from "@/components/Icons";
+import { ArrowRight, HeartsIcon, StarIcon } from "@/components/Icons";
 import { Starfield } from "@/components/Starfield";
 import { CalcCard } from "@/components/why/CalcCard";
 import { PillarArt } from "@/components/why/PillarArt";
@@ -36,10 +36,12 @@ export default async function WhySideraPage({ params }: PageProps<"/[lang]/why-s
   const actions = (
     <>
       <Link href={`/${lang}/hadahan`} className="btn btn-primary lift">
+        <StarIcon />
         {page.ctaHadahan}
         <ArrowRight />
       </Link>
       <Link href={`/${lang}/porondam`} className="btn btn-outline lift">
+        <HeartsIcon />
         {page.ctaPorondam}
       </Link>
     </>
