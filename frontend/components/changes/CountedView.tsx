@@ -43,6 +43,7 @@ export function CountedView({ t, change, counted, id, heading }: Props) {
               mode="rashi"
               title={t[when]}
               subtitle={counted.sign_name}
+              lagna={counted.sign}
               ariaLabel={`${t[when]}. ${t.skyLabel}`}
               lagnaMark={t.lagnaMark}
               highlight={when === "after" ? moving : undefined}
