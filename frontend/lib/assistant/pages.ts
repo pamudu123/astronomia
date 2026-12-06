@@ -333,10 +333,6 @@ export function matchReadingContext(
         ...(g.factors.some((f) => stateOf(f) === "medium") && {
           medium: g.factors.filter((f) => stateOf(f) === "medium").length,
         }),
-        // How many of those that do not agree are softened, shown as "medium (softened)".
-        ...(g.factors.some((f) => stateOf(f) === "softened") && {
-          softened: g.factors.filter((f) => stateOf(f) === "softened").length,
-        }),
         factors: g.factors.map((f) => labels.porondam_factor[f.id]?.name ?? f.id),
       }))
     : [];

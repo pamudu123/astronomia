@@ -273,8 +273,7 @@ def periods_bar(birth: dt.date, spans: Sequence[Span], today: dt.date, now_label
 
 
 def factor_ring(results: Sequence[str]) -> Markup:
-    """One segment per factor around a ring: "pass", "softened" (does not agree, but tradition
-    softens it), "fail" or "unchecked", in the page's order."""
+    """One segment per factor around a ring: "pass", "fail" or "unchecked", in the page's order."""
     count = len(results)
     if not count:
         return Markup("")
@@ -291,7 +290,6 @@ def factor_ring(results: Sequence[str]) -> Markup:
         (x3, y3), (x4, y4) = _point(a1, inner), _point(a0, inner)
         fill, stroke = {
             "pass": (GOLD, GOLD),
-            "softened": ("#f3dfae", GOLD),
             "fail": ("#f6e3da", CORAL),
             "unchecked": ("#f1eee6", RULE),
         }[result]

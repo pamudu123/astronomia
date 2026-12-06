@@ -4932,7 +4932,6 @@
             "enum": [
               "agree",
               "medium",
-              "softened",
               "not",
               "unchecked"
             ],

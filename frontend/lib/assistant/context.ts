@@ -1,6 +1,6 @@
 import type { Labels } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { type Factor, type Person, type Porondam, isCounted, stateOf } from "@/lib/porondam";
+import { type Factor, type Person, type Porondam, isCounted } from "@/lib/porondam";
 
 /**
  * What the assistant sees: the page the person has open and a short summary of what is on
@@ -103,9 +103,9 @@ function factorSummary(factor: Factor, labels: Labels) {
 }
 
 /**
- * The traditional exceptions that soften a factor that does not agree (dosha bhanga), in the
- * page's language. The factor still counts as not agreeing. A result saved before the field
- * existed has none.
+ * The traditional exceptions that soften a factor that does not agree by its own rule (dosha
+ * bhanga), in the page's language. Such a factor is medium and counts as agreeing, an
+ * essential check (Rajju) too. A result saved before the field existed has none.
  */
 function softening(factor: Factor): { softened_by?: string[] } {
   const text = factor.softened_text ?? [];
@@ -156,25 +156,26 @@ export function matchContext(
       essential_checks: match.hard_checks.map((f) => ({
         ...factorSummary(f, labels),
         passes: f.passed,
+        // A softened Rajju passes as medium.
+        ...(f.passed && f.medium && { medium: true }),
         reason: f.reason,
         ...softening(f),
       })),
-      // A softened factor does not agree, but a traditional exception softens it. The page shows
-      // it as "medium (softened)"; it still counts as not agreeing.
       factors_not_agreeing: counted
         .filter((f) => !f.passed)
+        .map((f) => ({ ...factorSummary(f, labels), reason: f.reason, ...softening(f) })),
+      // With the reason too, so the assistant can say why a factor agrees ("both stars are
+      // in the same temperament group"), not only that it does.
+      // A medium factor agrees only partly (madhyama), or does not agree by its own rule (its
+      // reason) but a tradition softens it (softened_by). It counts in full as agreeing.
+      factors_agreeing: counted
+        .filter((f) => f.passed)
         .map((f) => ({
           ...factorSummary(f, labels),
           reason: f.reason,
+          ...(f.medium && { medium: true }),
           ...softening(f),
-          ...(stateOf(f) === "softened" && { shown_as: "medium (softened)" }),
         })),
-      // With the reason too, so the assistant can say why a factor agrees ("both stars are
-      // in the same temperament group"), not only that it does.
-      // A medium factor agrees only partly (madhyama). It counts in full as agreeing.
-      factors_agreeing: counted
-        .filter((f) => f.passed)
-        .map((f) => ({ ...factorSummary(f, labels), reason: f.reason, ...(f.medium && { medium: true }) })),
       factors_not_checked: match.factors
         .filter((f) => !isCounted(f))
         .map((f) => factorSummary(f, labels).name),

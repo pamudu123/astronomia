@@ -110,7 +110,7 @@
 {%- endmacro %}
 
 {# The match: one segment per factor round the score, with the legend beside it. #}
-{% macro ring(svg, passed, total, r, score, softened=false) -%}
+{% macro ring(svg, passed, total, r, score) -%}
 <table class="ring-row">
   <tbody>
     <tr>
@@ -124,11 +124,9 @@
       <td>
         <p class="score">{{ score }}</p>
         <p class="legend"><span class="key key-pass"></span>{{ r.pass }}</p>
-        {% if softened %}<p class="legend"><span class="key key-soft"></span>{{ r.softened }}</p>{% endif %}
         <p class="legend"><span class="key key-fail"></span>{{ r.fail }}</p>
         <p class="legend"><span class="key key-off"></span>{{ r.not_counted }}</p>
         <p class="small soft" style="margin-top: 2mm">{{ r.ring_note }}</p>
-        {% if softened %}<p class="small soft">{{ r.softened_note }}</p>{% endif %}
       </td>
     </tr>
   </tbody>

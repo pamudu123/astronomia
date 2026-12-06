@@ -60,7 +60,20 @@ function Slots({ names, bride, groom }: { names: Record<string, string>; bride: 
 }
 
 /** The bride's and the groom's side by side, joined by a tick or a cross. */
-function Pair({ bride, groom, ok, images }: { bride: string; groom: string; ok: boolean; images?: [string, string] }) {
+/** Two chips joined by a tick (yellow when the factor is medium, agreeing partly) or a cross. */
+function Pair({
+  bride,
+  groom,
+  ok,
+  medium,
+  images,
+}: {
+  bride: string;
+  groom: string;
+  ok: boolean;
+  medium?: boolean;
+  images?: [string, string];
+}) {
   const chip = (text: string, tone: string, image?: string) => (
     <span className={`${styles.chip} ${tone}`}>
       {image && <Image src={image} alt="" width={36} height={36} className={styles.chipImage} />}
@@ -70,7 +83,7 @@ function Pair({ bride, groom, ok, images }: { bride: string; groom: string; ok: 
   return (
     <div className={styles.pair}>
       {chip(bride, styles.chipBride, images?.[0])}
-      <span className={ok ? styles.joinOk : styles.joinNo}>
+      <span className={!ok ? styles.joinNo : medium ? styles.joinMedium : styles.joinOk}>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
           {ok ? <path d="M3 8.500l3 3 7-7.500" /> : <path d="M4 4l8 8M12 4l-8 8" />}
         </svg>
@@ -107,14 +120,14 @@ export function FactorVisual({ factor, labels }: { factor: Factor; labels: Label
       picture = <Slots names={labels.rajju} bride={text("bride_rajju")} groom={text("groom_rajju")} />;
       break;
     case "yoni":
-      picture = <Pair bride={labels.yoni[text("bride_yoni")]} groom={labels.yoni[text("groom_yoni")]} ok={factor.passed} />;
+      picture = <Pair bride={labels.yoni[text("bride_yoni")]} groom={labels.yoni[text("groom_yoni")]} ok={factor.passed} medium={factor.medium} />;
       break;
     case "rashyadhipathi":
       picture = (
         <Pair
           bride={labels.planet[text("bride_lord")].name}
           groom={labels.planet[text("groom_lord")].name}
-          ok={factor.passed}
+          ok={factor.passed} medium={factor.medium}
         />
       );
       break;
@@ -125,7 +138,7 @@ export function FactorVisual({ factor, labels }: { factor: Factor; labels: Label
         <Pair
           bride={labels.rashi[b].name}
           groom={labels.rashi[g].name}
-          ok={factor.passed}
+          ok={factor.passed} medium={factor.medium}
           images={images[0] && images[1] ? [images[0], images[1]] : undefined}
         />
       );
@@ -139,12 +152,12 @@ export function FactorVisual({ factor, labels }: { factor: Factor; labels: Label
       break;
     case "pakshi":
       picture = (
-        <Pair bride={labels.pakshi[text("bride_pakshi")]} groom={labels.pakshi[text("groom_pakshi")]} ok={factor.passed} />
+        <Pair bride={labels.pakshi[text("bride_pakshi")]} groom={labels.pakshi[text("groom_pakshi")]} ok={factor.passed} medium={factor.medium} />
       );
       break;
     case "weekday":
       picture = (
-        <Pair bride={labels.weekday[text("bride_weekday")]} groom={labels.weekday[text("groom_weekday")]} ok={factor.passed} />
+        <Pair bride={labels.weekday[text("bride_weekday")]} groom={labels.weekday[text("groom_weekday")]} ok={factor.passed} medium={factor.medium} />
       );
       break;
     case "varna":
@@ -155,7 +168,7 @@ export function FactorVisual({ factor, labels }: { factor: Factor; labels: Label
       break;
     case "vruksha":
       picture = (
-        <Pair bride={labels.vruksha[text("bride_vruksha")]} groom={labels.vruksha[text("groom_vruksha")]} ok={factor.passed} />
+        <Pair bride={labels.vruksha[text("bride_vruksha")]} groom={labels.vruksha[text("groom_vruksha")]} ok={factor.passed} medium={factor.medium} />
       );
       break;
     case "vedha":
@@ -163,7 +176,7 @@ export function FactorVisual({ factor, labels }: { factor: Factor; labels: Label
         <Pair
           bride={labels.nakshatra[text("bride_star")]}
           groom={labels.nakshatra[text("groom_star")]}
-          ok={factor.passed}
+          ok={factor.passed} medium={factor.medium}
         />
       );
       break;

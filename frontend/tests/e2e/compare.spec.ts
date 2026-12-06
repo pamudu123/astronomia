@@ -85,9 +85,9 @@ test("a full report with the same bride as others offers to compare them", async
     /^BSahanOpen full report$/,
     /^CRuwanOpen full report$/,
   ]);
-  await expect(result.locator("[data-compare-score]")).toHaveText(["11 of 20", "10 of 20", "12 of 20"]);
+  await expect(result.locator("[data-compare-score]")).toHaveText(["14 of 20", "11 of 20", "18 of 20"]);
   await expect(result.getByRole("link", { name: "Open full report" }).first()).toHaveAttribute("href", `/en/my/${SAHAN}`);
-  await expect(result.locator("[data-compare-differs]")).toHaveCount(6);
+  await expect(result.locator("[data-compare-differs]")).toHaveCount(10);
   await expect(result.locator('[data-compare-differs="rashi"] [data-state]')).toHaveCount(3);
   await expect(result).toContainText("Every other factor comes out the same in each match.");
   await expect(card.locator("[data-compare-idea]")).toContainText("A decision belongs to the couple");

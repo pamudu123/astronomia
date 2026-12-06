@@ -192,6 +192,7 @@ porondam_reason:
   nadi_fail: "Both are {bride_nadi} nadi. The same nadi is not favourable."
   rajju_pass: "The bride's star is in the {bride_rajju} rajju and the groom's in the {groom_rajju} rajju. Different rajju is essential."
   rajju_fail: "Both stars are in the {bride_rajju} rajju. This essential check does not pass."
+  rajju_softened: "Both stars are in the {bride_rajju} rajju, which on its own would not pass this essential check."
   vedha_pass: "{bride_star} and {groom_star} are not an afflicting pair."
   vedha_fail: "{bride_star} and {groom_star} are an afflicting pair. This essential check does not pass."
   summary_majority_pass: "More than half of the factors agree, and both essential checks pass."
@@ -278,8 +279,6 @@ report:
   pass: Pass
   fail: Does not pass
   medium: Medium
-  softened: Medium (softened)
-  softened_note: "Medium (softened) does not agree, but a traditional exception softens it. It counts as not agreeing."
   not_counted: Not checked
   factors: Factor by factor
   factor: Factor

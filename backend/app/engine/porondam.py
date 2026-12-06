@@ -27,25 +27,26 @@ class FactorResult:
     # False when the factor needs something this match does not have, such as the birth
     # weekdays in a birth star only match. It still counts, as not agreeing (passed is False).
     checked: bool = True
-    # Traditional exceptions that soften a factor that does not agree (dosha bhanga), by id.
-    # Information only: they never change `passed` or the count.
+    # Traditional exceptions that soften a factor that does not agree by its own rule (dosha
+    # bhanga), by id. Such a factor is medium and counts as agreeing (see `_soften`), an
+    # essential check (Rajju) too.
     softened_by: tuple[str, ...] = ()
-    # A factor that agrees, but only partly (madhyama), as Sri Lankan porondam sites show it.
-    # It still counts in full as agreeing.
+    # A factor that agrees, but only partly (madhyama), as Sri Lankan porondam sites show it,
+    # or one that a traditional exception softens. It still counts in full as agreeing.
     medium: bool = False
 
     @property
-    def grade(self) -> str:
-        """good, medium, softened or bad, or unchecked when the match lacks what the factor needs.
+    def agrees_by_rule(self) -> bool:
+        """Whether the factor's own rule agrees, before any traditional exception softens it."""
+        return self.passed and not self.softened_by
 
-        softened is a factor that does not agree, but that a traditional exception softens. The
-        page shows it as "medium (softened)", as Sri Lankan porondam sites do. It still counts as
-        not agreeing (owner's decision, 2026-12-06).
-        """
+    @property
+    def grade(self) -> str:
+        """good, medium or bad, or unchecked when the match lacks what the factor needs."""
         if not self.checked:
             return "unchecked"
         if not self.passed:
-            return "softened" if self.softened_by else "bad"
+            return "bad"
         return "medium" if self.medium else "good"
 
 
@@ -273,7 +274,14 @@ def _softening(
 def _soften(
     factors: list[FactorResult], rules: dict[str, Any], bride: Point, groom: Point
 ) -> list[FactorResult]:
-    """Each checked factor that does not agree, with the exceptions that soften it."""
+    """Each checked factor that does not agree, with the exceptions that soften it.
+
+    A softened factor is medium (madhyama): it agrees partly and counts as agreeing, as Sri
+    Lankan porondam sites show it (owner's decision, 2026-12-06). That holds for an essential
+    check too: a softened Rajju passes as medium (owner's decision, the same day). Exceptions
+    are judged on the factors as their own rules left them, so one softened factor never
+    softens another.
+    """
     by_id = {f.id: f for f in factors}
     table = rules.get("softening", {})
     out = []
@@ -281,7 +289,7 @@ def _soften(
         if f.checked and not f.passed and f.id in table:
             ids = tuple(r["id"] for r in table[f.id] if _softening(r, rules, bride, groom, by_id))
             if ids:
-                f = replace(f, softened_by=ids)
+                f = replace(f, softened_by=ids, passed=True, medium=True)
         out.append(f)
     return out
 

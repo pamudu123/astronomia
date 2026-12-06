@@ -27,7 +27,6 @@ import type { Locale } from "@/lib/i18n";
 import {
   type Factor,
   type FactorFilter,
-  type FactorState,
   type Person,
   type PersonInput,
   type Porondam,
@@ -79,15 +78,6 @@ type Props = {
   onAgain?: () => void;
   /** Shown where the actions are when the result is read only. */
   readOnlyAction?: React.ReactNode;
-};
-
-/** Each factor's result pill. */
-const PILL: Record<FactorState, string> = {
-  pass: styles.pillPass,
-  medium: styles.pillMedium,
-  softened: styles.pillSoftened,
-  fail: styles.pillFail,
-  off: styles.pillOff,
 };
 
 /**
@@ -192,9 +182,7 @@ function PorondamResultPage({
   const nameOf = (person: Person, fallback: string) => person.name || fallback;
   const factorName = (factor: Factor) => labels.porondam_factor[factor.id];
   const uncounted = match.factors.filter((factor) => !isCounted(factor)).length;
-  const glance = [...match.factors, ...match.hard_checks];
-  const anyMedium = glance.some((factor) => stateOf(factor) === "medium");
-  const anySoftened = glance.some((factor) => stateOf(factor) === "softened");
+  const anyMedium = match.factors.some((factor) => stateOf(factor) === "medium");
 
   // Each person's card: who they are, when they were born (on their own match only: a shared
   // page has no birth details), and their birth star, Moon sign and lagna.
@@ -336,7 +324,7 @@ function PorondamResultPage({
               area, then every factor by name, each leading to its explanation further down.
             */}
             <MatchGlance
-              factors={glance}
+              factors={[...match.factors, ...match.hard_checks]}
               labels={labels}
               t={t}
               passed={match.score.passed}
@@ -356,19 +344,10 @@ function PorondamResultPage({
                     {t.medium}
                   </span>
                 )}
-                {anySoftened && (
-                  <span data-legend="softened">
-                    <span className={styles.legendSoftened}>
-                      <Check ok={false} />
-                    </span>{" "}
-                    {t.softened}
-                  </span>
-                )}
                 <span><Check ok={false} /> {t.notAgrees}</span>
                 {uncounted > 0 && <span>– {t.notCounted}</span>}
               </p>
               {anyMedium && <p className={styles.small}>{t.mediumNote}</p>}
-              {anySoftened && <p className={styles.small}>{t.softenedNote}</p>}
               {uncounted > 0 && <p className={styles.small}>{fill(t.notCountedCount, { count: uncounted })}</p>}
             </MatchGlance>
             <p className={styles.small}>{t.factorsNote}</p>
@@ -382,9 +361,10 @@ function PorondamResultPage({
                 <li key={check.id} className={check.passed ? styles.hardPass : styles.hardFail} data-check={check.id}>
                   <div className={styles.cardHead}>
                     <span className={styles.factorName}>{factorName(check).name}</span>
-                    <span className={check.passed ? styles.pillPass : styles.pillFail}>
+                    {/* A softened Rajju passes as medium: a yellow tick. */}
+                    <span className={check.passed ? (check.medium ? styles.pillMedium : styles.pillPass) : styles.pillFail}>
                       <Check ok={check.passed} />
-                      {check.passed ? t.pass : t.fail}
+                      {check.passed ? (check.medium ? t.medium : t.pass) : t.fail}
                     </span>
                   </div>
                   <span className={styles.small}>{factorName(check).meaning}</span>
@@ -471,12 +451,12 @@ function PorondamResultPage({
         <ul className={styles.factorGrid}>
           {filterFactors(match.factors, filter).map((factor, index) => {
             const counted = isCounted(factor);
-            const state = stateOf(factor);
+            const medium = stateOf(factor) === "medium";
             return (
             <li
               key={factor.id}
               className={`rise lift ${!counted ? styles.factorOff : factor.passed ? styles.factor : styles.factorFail}`}
-              data-grade={state}
+              data-grade={stateOf(factor)}
               style={{ animationDelay: `${0.04 * index}s` }}
               id={`factor-${factor.id}`}
               data-factor={factor.id}
@@ -485,9 +465,9 @@ function PorondamResultPage({
               <div className={styles.cardHead}>
                 <h3 className={styles.factorName}>{factorName(factor).name}</h3>
                 {counted ? (
-                  <span className={PILL[state]}>
+                  <span className={medium ? styles.pillMedium : factor.passed ? styles.pillPass : styles.pillFail}>
                     <Check ok={factor.passed} />
-                    {{ pass: t.agrees, medium: t.medium, softened: t.softened, fail: t.notAgrees, off: t.notCounted }[state]}
+                    {medium ? t.medium : factor.passed ? t.agrees : t.notAgrees}
                   </span>
                 ) : (
                   <span className={styles.pillOff}>{t.notCounted}</span>

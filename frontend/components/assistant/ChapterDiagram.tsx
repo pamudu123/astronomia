@@ -382,9 +382,6 @@ function drawMatch(t: Words, { visual, result, labels }: MatchParts & { visual: 
             {all.some((factor) => stateOf(factor) === "medium") && (
               <p className={styles.legend} data-state="medium">{t.medium}</p>
             )}
-            {all.some((factor) => stateOf(factor) === "softened") && (
-              <p className={styles.legend} data-state="softened">{t.softened}</p>
-            )}
             <p className={styles.legend} data-state="fail">{t.fail}</p>
             <p className={styles.legend} data-state="off">{t.notCounted}</p>
           </div>
@@ -397,13 +394,17 @@ function drawMatch(t: Words, { visual, result, labels }: MatchParts & { visual: 
       return (
         <div className={styles.checks}>
           {match.hard_checks.map((factor) => (
-            <div key={factor.id} className={styles.check} data-state={factor.passed ? "pass" : "fail"}>
+            <div
+              key={factor.id}
+              className={styles.check}
+              data-state={factor.passed ? (factor.medium ? "medium" : "pass") : "fail"}
+            >
               <span className={styles.checkMark} aria-hidden="true">
                 {factor.passed ? "✓" : "!"}
               </span>
               <p className={styles.value}>{labels.porondam_factor[factor.id]?.name ?? factor.id}</p>
               <p className={styles.soft}>{labels.porondam_factor[factor.id]?.meaning}</p>
-              <p className={styles.checkResult}>{factor.passed ? t.pass : t.fail}</p>
+              <p className={styles.checkResult}>{factor.passed ? (factor.medium ? t.medium : t.pass) : t.fail}</p>
             </div>
           ))}
           <div className={styles.check} data-state="mars">

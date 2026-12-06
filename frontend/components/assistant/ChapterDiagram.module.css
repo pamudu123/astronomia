@@ -449,12 +449,6 @@
   stroke: var(--gold);
 }
 
-/* Softened does not agree, but tradition softens it: between the two. */
-.factorSegment[data-state="softened"] {
-  fill: color-mix(in srgb, var(--coral) 40%, transparent);
-  stroke: var(--gold);
-}
-
 .factorSegment[data-state="fail"] {
   fill: color-mix(in srgb, var(--coral) 18%, transparent);
   stroke: var(--coral);
@@ -502,11 +496,6 @@
   background: color-mix(in srgb, var(--gold) 40%, transparent);
 }
 
-.legend[data-state="softened"]::before {
-  border: 1px solid var(--gold);
-  background: color-mix(in srgb, var(--coral) 40%, transparent);
-}
-
 .legend[data-state="fail"]::before {
   border: 1px solid var(--coral);
   background: color-mix(in srgb, var(--coral) 18%, transparent);
@@ -543,6 +532,11 @@
 
 .check[data-state="pass"] .checkMark {
   background: var(--teal);
+}
+
+/* A softened Rajju passes as medium: yellow. */
+.check[data-state="medium"] .checkMark {
+  background: var(--gold);
 }
 
 .check[data-state="fail"] .checkMark {
@@ -595,6 +589,10 @@
 
 .check[data-state="pass"] .checkResult {
   color: var(--teal);
+}
+
+.check[data-state="medium"] .checkResult {
+  color: var(--gold);
 }
 
 .check[data-state="fail"] .checkResult {

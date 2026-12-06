@@ -46,7 +46,7 @@ test("a quick match by birth stars", async ({ page }) => {
   await page.getByRole("button", { name: "Match the charts" }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nimali and Kasun");
-  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 20 agree");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("15 of 20 agree");
   await expect(page.locator('[data-check="rajju"]')).toContainText("Pass");
   await expect(page.locator('[data-check="vedha"]')).toContainText("Pass");
   // Out of 20 like a full match: the birth weekdays and Graha need the birth details, so they
@@ -58,7 +58,7 @@ test("a quick match by birth stars", async ({ page }) => {
   // Deva with Manushya agrees only partly: shown as medium, counted as agreeing.
   await expect(page.locator('[data-factor="gana"]')).toHaveAttribute("data-grade", "medium");
   await expect(page.locator('[data-factor="gana"]')).toContainText("Medium");
-  await expect(page.locator('[data-panel="factors"]')).toContainText("Medium agrees only partly, and counts as agreeing.");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("Medium agrees only partly, or a traditional exception softens it. It counts as agreeing.");
   await expect(page.getByText("Kuja dosha needs the full birth details of both people.")).toBeVisible();
   // With the AI off (no AGENT_URL), no AI reading or explain buttons (tests/e2e/ai.spec.ts has them on).
   await expect(page.locator('[data-card="full-reading"]')).toHaveCount(0);
@@ -106,31 +106,30 @@ test("the summary ring groups all 20 factors by life area, with the share that a
   await page.getByRole("button", { name: "Match the charts" }).click();
 
   const factors = page.locator('[data-panel="factors"]');
-  // One segment per factor, all 20: the weekday factor and Graha drawn as not checked, and Gana
-  // and Bhutha as medium.
+  // One segment per factor, all 20: the weekday factor and Graha drawn as not checked, Gana and
+  // Bhutha as medium, and Vashya and Pakshi too, which do not agree by their rules but which
+  // tradition softens.
   const ring = factors.locator("[data-ring]");
   await expect(ring).toHaveAttribute("aria-hidden", "true");
   await expect(ring.locator("[data-segment]")).toHaveCount(20);
   await expect(ring.locator('[data-segment="off"]')).toHaveCount(2);
   await expect(ring.locator('[data-segment="pass"]')).toHaveCount(11);
-  await expect(ring.locator('[data-segment="medium"]')).toHaveCount(2);
-  // Vashya and Pakshi do not agree, but tradition softens them: shown as medium (softened), and
-  // not counted. The other three that do not agree have no softening.
-  await expect(ring.locator('[data-segment="softened"]')).toHaveCount(2);
+  await expect(ring.locator('[data-segment="medium"]')).toHaveCount(4);
   await expect(ring.locator('[data-segment="fail"]')).toHaveCount(3);
-  await expect(factors.locator('[data-marker="softened"]')).toContainText(["Vashya", "Pakshi"]);
-  await expect(factors).toContainText("Medium (softened) does not agree");
-  // The middle shows the share that agree, medium included, 13 of 20; screen readers hear it
+  // Medium shows a tick, never a cross, and just the word "Medium".
+  await expect(factors.locator('[data-marker="medium"]')).toContainText(["Gana", "Vashya", "Pakshi", "Bhutha"]);
+  await expect(factors).not.toContainText("softened");
+  // The middle shows the share that agree, medium included, 15 of 20; screen readers hear it
   // with the count.
-  await expect(ring).toContainText("65%");
-  await expect(factors).toContainText("65% of the factors agree (13 of 20)");
+  await expect(ring).toContainText("75%");
+  await expect(factors).toContainText("75% of the factors agree (15 of 20)");
   await expect(factors.getByRole("link", { name: "Gana: Medium" })).toBeVisible();
 
   const themes = factors.locator("[data-theme]");
   await expect(themes).toHaveCount(5);
   await expect(themes.locator("h3")).toHaveText([
     "Long life and health4 of 4 agree",
-    "Bond and temperament5 of 8 agree",
+    "Bond and temperament7 of 8 agree",
     "Family and children1 of 3 agree",
     // The two factors not checked count in their group too, as not agreeing.
     "Planets and birth days1 of 3 agree",
@@ -204,9 +203,10 @@ test("the factor filter", async ({ page }) => {
   await expect(page.locator("[data-factor]").first()).toBeHidden();
   await openFactors(page);
   await page.getByRole("button", { name: "Do not agree" }).click();
-  await expect(page.locator("[data-factor]")).toHaveCount(5);
+  await expect(page.locator("[data-factor]")).toHaveCount(3);
   await page.getByRole("button", { name: "Agree", exact: true }).click();
-  await expect(page.locator("[data-factor]")).toHaveCount(11);
+  // Medium ones agree, the softened Vashya and Pakshi too.
+  await expect(page.locator("[data-factor]")).toHaveCount(13);
 });
 
 test("a full match shows Kuja dosha for both", async ({ page }) => {
@@ -581,7 +581,7 @@ test("the wedding finder asks for at least one ceremony, and survives a failure"
   await section.getByLabel("Poruwa ceremony").check();
   await section.getByRole("button", { name: "Find dates" }).click();
   await expect(section.getByRole("alert")).toHaveText("We could not search. Please try again.");
-  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 20 agree");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("15 of 20 agree");
 });
 
 test("each way of matching says what it compares, before anything is typed", async ({ page }) => {
@@ -605,7 +605,7 @@ test("the result shows the count and the separate checks side by side, with no v
   const factors = page.locator('[data-panel="factors"]');
   const checks = page.locator('[data-panel="checks"]');
   await expect(factors).toContainText("Traditional factors");
-  await expect(factors).toContainText("13 of 20 agree");
+  await expect(factors).toContainText("15 of 20 agree");
   await expect(factors).toContainText("2 could not be checked");
   await expect(factors).toContainText("a guide, not a forecast");
   await expect(checks).toContainText("Separate traditional checks");
@@ -812,7 +812,7 @@ test("a finished match stays when the backend does not answer after a reload", a
   await expect(page.locator('[data-panel="factors"]')).toBeVisible();
   await page.route("**/api/v1/porondam", (route) => route.fulfill({ status: 503, body: "" }));
   await page.reload();
-  await expect(page.locator('[data-panel="factors"]')).toContainText("13 of 20 agree");
+  await expect(page.locator('[data-panel="factors"]')).toContainText("15 of 20 agree");
 });
 
 test("the match form recovers when its names cannot be loaded, keeping what was typed", async ({ page }) => {

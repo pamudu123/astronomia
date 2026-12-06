@@ -103,7 +103,7 @@ def test_save_a_match(me: TestClient) -> None:
     assert created["porondam"] == {
         "bride": "Nimali",
         "groom": "Kasun",
-        "passed": 11,
+        "passed": 14,
         "total": 20,
         "mode": "full",
     }

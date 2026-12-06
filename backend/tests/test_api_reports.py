@@ -161,7 +161,7 @@ def test_full_porondam_report(client: TestClient) -> None:
     content = flat(reader)
     for expected in (
         "Nimali and Kasun",
-        "11 of 20 factors agree",
+        "14 of 20 factors agree",
         "The factors at a glance",
         "The serious checks",
         "Rajju",
@@ -310,9 +310,9 @@ def test_reading_size_is_limited(client: TestClient) -> None:
     )
 
 
-def test_a_softened_factor_prints_as_medium_softened_with_its_reason(client: TestClient) -> None:
+def test_a_softened_factor_prints_as_medium_with_its_reason(client: TestClient) -> None:
     # Ashwini and Ashlesha share the feet rajju, one ascending and one descending: the Rajju
-    # check is softened, and so are some of the other factors that do not agree.
+    # check is softened, and so are some of the other factors that do not agree by their rules.
     reader = post(
         client,
         porondam(
@@ -321,8 +321,9 @@ def test_a_softened_factor_prints_as_medium_softened_with_its_reason(client: Tes
         ),
     )
     content = flat(reader)
-    assert "Medium (softened)" in content
-    assert "Medium (softened) does not agree, but a traditional exception softens it." in content
-    # The essential check itself still does not pass: only the sentence under it softens it.
-    assert "Rajju Does not pass" in content
-    assert "Rajju Medium (softened)" not in content
+    assert "(softened)" not in content
+    assert "Medium" in content
+    # The softened Rajju passes as medium, with its sentence under the reason.
+    assert "Rajju Does not pass" not in content
+    assert "Rajju Medium" in content
+    assert "ascending" in content
