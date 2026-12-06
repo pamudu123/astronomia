@@ -81,6 +81,33 @@ async function quickMatch(page: Page) {
   await page.getByRole("button", { name: "Match the charts" }).click();
 }
 
+test("the match topic chips open one part of life together at a time", async ({ page }) => {
+  const calls = await mockAll(page);
+  await quickMatch(page);
+
+  const topics = page.locator('[data-card="topics"]');
+  await expect(topics.getByRole("heading", { name: "What the match says about…" })).toBeVisible();
+  // The years ahead joins once the couple's timeline has loaded.
+  await expect(topics.locator("[data-topic]")).toHaveText([
+    "The two of you",
+    "Love and understanding",
+    "Family and children",
+    "Money and home",
+    "Wellbeing together",
+    "Your years ahead",
+  ]);
+  expect(calls).toEqual([]);
+
+  const family = topics.getByRole("button", { name: "Family and children" });
+  await family.click();
+  await expect(family).toHaveAttribute("aria-pressed", "true");
+  await expect(topics.locator('[data-chapter="match.family"]')).toContainText("Text of match.family.");
+  expect(calls).toEqual(["match.family"]);
+
+  await family.click();
+  await expect(topics.locator('[data-chapter="match.family"]')).toHaveCount(0);
+});
+
 test("the full match reading writes its first chapters and opens the rest one by one", async ({ page }) => {
   const calls = await mockAll(page);
   await quickMatch(page);

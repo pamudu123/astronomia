@@ -1917,7 +1917,9 @@
       },
       "topics": {
         "title": "What the chart says about…",
-        "lead": "Pick a part of life for a short AI reading of it."
+        "lead": "Pick a part of life for a short AI reading of it.",
+        "matchTitle": "What the match says about…",
+        "matchLead": "Pick a part of your life together for a short AI reading of it."
       },
       "chapters": {
         "match.people": "The two of you",
@@ -1945,6 +1947,10 @@
         "chart.ahead": "The planet changes ahead",
         "match.years": "Your years ahead",
         "match.wedding": "Wedding dates",
+        "match.bond": "Love and understanding",
+        "match.family": "Family and children",
+        "match.home": "Money and home",
+        "match.wellbeing": "Wellbeing together",
         "nakath.day": "What kind of day it is",
         "avurudu.times": "The Avurudu timetable",
         "changes.mine": "What this change means for you",

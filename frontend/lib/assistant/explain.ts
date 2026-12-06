@@ -31,6 +31,10 @@ export type ChapterId =
   | "match.lords"
   | "match.years"
   | "match.wedding"
+  | "match.bond"
+  | "match.family"
+  | "match.home"
+  | "match.wellbeing"
   | "chart.summary"
   | "chart.combinations"
   | "chart.saturn"
@@ -64,6 +68,10 @@ export const CHAPTER_SPOT: Record<ChapterId, SpotName> = {
   "match.lords": "planets",
   "match.years": "periods",
   "match.wedding": "wedding",
+  "match.bond": "love",
+  "match.family": "family",
+  "match.home": "houses",
+  "match.wellbeing": "lotus",
   "chart.summary": "compass",
   "chart.combinations": "constellation",
   "chart.saturn": "saturn",
@@ -171,6 +179,19 @@ export const CHART_TOPICS: ChapterId[] = [
   "chart.family",
   "chart.studies",
   "chart.abroad",
+];
+
+/**
+ * The life topic chips under a match: one part of life together each. The years ahead joins
+ * them when the page has the couple's timeline (MATCH_EXTRA).
+ */
+export const MATCH_TOPICS: ChapterId[] = [
+  "match.people",
+  "match.bond",
+  "match.family",
+  "match.home",
+  "match.wellbeing",
+  "match.years",
 ];
 
 /** The first chapters a full reading opens by itself, so there is something to read at once. */

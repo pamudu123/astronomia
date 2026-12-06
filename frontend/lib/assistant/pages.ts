@@ -303,10 +303,25 @@ function marriageFacts(person: Person, labels: Labels): Json | null {
   };
 }
 
+/** The houses the match's life-area topics read, from each person's chart (docs/17, place 4). */
+const LIFE_HOUSES = [2, 4, 5, 11];
+
+/**
+ * One person's houses for the match topics: family money and savings (2nd), home (4th), children
+ * (5th) and income (11th), each with its sign, ruler and the planets in it.
+ */
+function lifeAreas(person: Person, labels: Labels): Json[] | null {
+  const placements = (person.placements ?? null) as Placement[] | null;
+  if (!placements || !person.lagna) return null;
+  return houseFacts({ lagna: { sign: person.lagna }, planets: placements }, labels).filter(
+    (h) => typeof h === "object" && h !== null && !Array.isArray(h) && LIFE_HOUSES.includes(h.house as number),
+  );
+}
+
 /**
  * What the written match reading gets: the chat's summary, and with full birth details each
- * chart's marriage facts and how the two 7th-house rulers regard each other (chapters
- * "Marriage combinations" and "Your two 7th-house rulers").
+ * chart's marriage facts, how the two 7th-house rulers regard each other (chapters "Marriage
+ * combinations" and "Your two 7th-house rulers"), and the houses the life-area topics read.
  */
 export function matchReadingContext(
   result: Porondam,
@@ -345,6 +360,8 @@ export function matchReadingContext(
   });
   const brideFacts = marriageFacts(bride, labels);
   const groomFacts = marriageFacts(groom, labels);
+  const brideAreas = lifeAreas(bride, labels);
+  const groomAreas = lifeAreas(groom, labels);
   const brideLord = bride.lagna ? seventhLord(bride.lagna) : null;
   const groomLord = groom.lagna ? seventhLord(groom.lagna) : null;
   return {
@@ -362,6 +379,10 @@ export function matchReadingContext(
       marriage_in_each_chart:
         brideFacts && groomFacts
           ? { bride: brideFacts, groom: groomFacts, provisional: true }
+          : "needs full birth details for both people",
+      life_areas_in_each_chart:
+        brideAreas && groomAreas
+          ? { bride: brideAreas, groom: groomAreas, provisional: true }
           : "needs full birth details for both people",
       seventh_lords:
         brideLord && groomLord

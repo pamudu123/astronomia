@@ -39,6 +39,46 @@ const PATHS: Partial<Record<ChapterId, ReactNode>> = {
   ),
   // Paper plane: travel and going abroad.
   "chart.abroad": <path d="M17 3 3 8.5l5 2 2 5L17 3ZM8 10.5 17 3" />,
+  // Two people side by side: the two of you.
+  "match.people": (
+    <>
+      <circle cx="7" cy="6.5" r="2.5" />
+      <circle cx="13.5" cy="7.5" r="2" />
+      <path d="M2.5 16.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6M11.6 12.1a4 4 0 0 1 1.9-.5c2.2 0 4 1.6 4 4.4" />
+    </>
+  ),
+  // Two rings linked: love and understanding.
+  "match.bond": (
+    <>
+      <circle cx="7.5" cy="11" r="4.5" />
+      <circle cx="12.5" cy="11" r="4.5" />
+      <path d="M8.5 3.5 10 5l1.5-1.5" />
+    </>
+  ),
+  // A grown-up and a child: family and children.
+  "match.family": (
+    <>
+      <circle cx="7" cy="5.5" r="2" />
+      <circle cx="13.5" cy="9" r="1.6" />
+      <path d="M3.5 16.5V13a3.5 3.5 0 0 1 7 0v3.5M11 16.5v-2a2.5 2.5 0 0 1 5 0v2" />
+    </>
+  ),
+  // A house with a coin inside: money and home.
+  "match.home": (
+    <>
+      <path d="M3 9.5 10 3.5l7 6M4.5 8.5v8h11v-8" />
+      <circle cx="10" cy="12.5" r="2" />
+    </>
+  ),
+  // A leaf: wellbeing together.
+  "match.wellbeing": (
+    <>
+      <path d="M4 16c0-7 5-11.5 12-12 0 7-4.5 12-12 12Z" />
+      <path d="M4 16l6.5-6.5" />
+    </>
+  ),
+  // An hourglass: the years ahead.
+  "match.years": <path d="M5.5 3h9M5.5 17h9M6.5 3c0 4 7 4 7 7s-7 3-7 7M13.5 3c0 4-7 4-7 7s7 3 7 7" />,
 };
 
 export function TopicIcon({ id, className }: { id: ChapterId; className?: string }) {
