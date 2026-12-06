@@ -99,6 +99,27 @@ export function PersonPlusIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+/** A phone with a star on its screen: kept on this device. */
+export function DeviceStarIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="4.5" y="1.5" width="9" height="15" rx="2" />
+      <path d="M9 5.6l.75 1.55 1.7.2-1.25 1.15.35 1.7L9 9.35l-1.55.85.35-1.7-1.25-1.15 1.7-.2z" />
+      <path d="M7.8 13.8h2.4" />
+    </svg>
+  );
+}
+
 export function Download({ size = 18 }: { size?: number }) {
   return (
     <svg

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ArrowRight } from "@/components/Icons";
+import { ArrowRight, DeviceStarIcon, Download, ShareIcon } from "@/components/Icons";
 import styles from "@/components/tools/Tools.module.css";
 import { fill } from "@/lib/hadahan";
 import { hasLocale } from "@/lib/i18n";
@@ -21,6 +21,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/tools">): 
     alternates: { canonical: `/${lang}/tools`, languages: { si: "/si/tools", en: "/en/tools" } },
   };
 }
+
+/** One icon per entry of allTools.hidden, in the same order: PDF, share link, this device. */
+const HIDDEN_ICONS = [<Download key="pdf" size={20} />, <ShareIcon key="share" size={20} />, <DeviceStarIcon key="device" size={20} />];
 
 type Need = "nothing" | "birth" | "two" | "stars" | "paper";
 type Item = "hadahan" | "forecast" | "changes" | "porondam" | "stars" | "kuja" | "wedding" | "babyNames" | "firstLetters" | "nakath" | "litha" | "avurudu" | "kendara";
@@ -141,9 +144,10 @@ export default async function ToolsPage({ params }: PageProps<"/[lang]/tools">) 
           {t.hiddenTitle}
         </h2>
         <ul className={styles.hiddenList}>
-          {t.hidden.map((entry) => (
+          {t.hidden.map((entry, index) => (
             <li key={entry.title}>
-              <strong>{entry.title}</strong>
+              <span className={styles.hiddenIcon}>{HIDDEN_ICONS[index]}</span>
+              <strong className={styles.hiddenName}>{entry.title}</strong>
               <span className="soft">{entry.text}</span>
             </li>
           ))}

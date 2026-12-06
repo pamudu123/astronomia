@@ -111,25 +111,68 @@
   font-weight: 500;
 }
 
+/* A soft gold-lit panel, so these read as part of every result rather than an afterthought. */
 .hidden {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 28px;
-  border: 1px dashed var(--line);
-  border-radius: 20px;
+  gap: 24px;
+  padding: 32px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(var(--glow) / 9%), transparent 60%),
+    var(--panel);
 }
 
 .hiddenList {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
   padding: 0;
   list-style: none;
 }
 
+/* Icon on the left, name and line beside it. */
 .hiddenList li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: start;
+  gap: 4px 14px;
+  padding: 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--night-raised);
+}
+
+.hiddenList li > span:last-child {
+  grid-column: 2;
+  line-height: 1.55;
+}
+
+.hiddenIcon {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(var(--glow) / 28%);
+  border-radius: 50%;
+  background: rgb(var(--glow) / 12%);
+  color: var(--gold);
+}
+
+.hiddenName {
+  padding-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .hidden {
+    gap: 18px;
+    padding: 22px 16px;
+  }
+  .hiddenList li {
+    padding: 16px 14px;
+  }
 }
