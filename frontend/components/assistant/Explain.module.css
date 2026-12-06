@@ -655,3 +655,18 @@
 .diagram {
   margin: 4px 0 18px;
 }
+
+/*
+ * In a topic or explain panel, a chapter is one column, centred when the box is wider than it.
+ * Its width is set on the chapter itself, at the text's own size, so the heading, the text and
+ * the buttons under it all share the same edges. Last in the file, so it wins over margins above.
+ */
+.panel .chapter {
+  width: 100%;
+  max-width: 68ch;
+  margin-inline: auto;
+}
+
+.panel .label {
+  text-align: center;
+}
