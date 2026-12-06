@@ -43,6 +43,9 @@ async function fillForm(page: Page) {
 
 test("the moon waits beside the form, then moves up with the stars once the details are in", async ({ page }) => {
   await mockBackend(page, "en");
+  await page.route("**/api/v1/charts", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("hadahan-en.json") }),
+  );
   await page.goto("/en/hadahan");
   const moon = page.locator("[data-birth-moon]");
   const stars = page.locator("[data-birth-star]");
