@@ -45,8 +45,10 @@ export function ChartPair({ planets, labels, t, lagna, navamshaLagna }: Props) {
     return key && name ? withSign(template, "sign", key, name) : null;
   };
   const charts = [
-    { mode: "rashi" as const, title: t.rashi, line: line(t.lagna, lagna) },
-    ...(navamsha ? [{ mode: "navamsha" as const, title: t.navamsha, line: line(t.navamshaLagna, navamshaLagna) }] : []),
+    { mode: "rashi" as const, title: t.rashi, sign: lagna, line: line(t.lagna, lagna) },
+    ...(navamsha
+      ? [{ mode: "navamsha" as const, title: t.navamsha, sign: navamshaLagna, line: line(t.navamshaLagna, navamshaLagna) }]
+      : []),
   ];
   return (
     <div className={styles.pair} data-chart-pair>
@@ -57,6 +59,7 @@ export function ChartPair({ planets, labels, t, lagna, navamshaLagna }: Props) {
             labels={labels}
             mode={chart.mode}
             title={chart.title}
+            lagna={chart.sign ?? undefined}
             ariaLabel={fill(t.chartLabel, { chart: chart.title })}
             lagnaMark={t.lagnaMark}
             drawIn={false}

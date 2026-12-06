@@ -9,6 +9,7 @@ import {
   fill,
 } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { lagnaFrom } from "@/lib/rashi";
 
 import { PlanetIcon } from "@/components/PlanetIcon";
 import { SectionState } from "@/components/SectionState";
@@ -86,7 +87,7 @@ export function Forecast({ lang, t, labels, request }: Props) {
             labels={labels}
             mode="rashi"
             title={t.forecastSky}
-            subtitle={forecast.month.title}
+            lagna={forecast.planets[0] && lagnaFrom(forecast.planets[0].sign, forecast.planets[0].house)}
             ariaLabel={t.forecastSkyLabel}
             lagnaMark={t.lagnaMark}
             highlight={movers}

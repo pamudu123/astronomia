@@ -1,4 +1,5 @@
 import type { Labels, Planet } from "@/lib/hadahan";
+import { rashiGlyph } from "@/lib/rashi";
 
 import styles from "./Kendara.module.css";
 
@@ -73,8 +74,10 @@ type Props = {
   houses?: number[];
   /** Write each house number in its box, for the reading guide. */
   numbered?: boolean;
-  /** The birth date under the title. Left out when a shared chart hides it. */
+  /** A short line under the title. */
   subtitle?: string;
+  /** The lagna sign's key ("simha"), drawn as its glyph in the middle. */
+  lagna?: string;
   /** False draws the lines at once, without drawing them in (small charts for checking). */
   drawIn?: boolean;
 };
@@ -90,8 +93,12 @@ export function Kendara({
   houses = [],
   numbered = false,
   subtitle,
+  lagna,
   drawIn = true,
 }: Props) {
+  const glyph = lagna ? rashiGlyph(lagna) : undefined;
+  // The middle box runs from 100 to 200. With a glyph, it sits above the title.
+  const titleY = glyph ? (subtitle ? 170 : 180) : 146;
   const marked = highlight === undefined ? [] : [highlight].flat();
   const byHouse = new Map<number, Placed[]>();
   for (const planet of planets) {
@@ -147,11 +154,23 @@ export function Kendara({
           );
         });
       })}
-      <text x="150" y="146" className={styles.centreTitle}>
+      {glyph && (
+        <image
+          href={glyph}
+          x="127"
+          y={subtitle ? 106 : 112}
+          width="46"
+          height="46"
+          className={styles.lagnaGlyph}
+          data-lagna={lagna}
+          aria-hidden="true"
+        />
+      )}
+      <text x="150" y={titleY} className={styles.centreTitle}>
         {title}
       </text>
       {subtitle && (
-        <text x="150" y="166" className={styles.centreSub}>
+        <text x="150" y={titleY + 18} className={styles.centreSub}>
           {subtitle}
         </text>
       )}
