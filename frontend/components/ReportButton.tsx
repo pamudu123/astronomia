@@ -60,7 +60,7 @@ export function ReportButton({ request, reading, aiNotice = false, t, className 
         : [];
       setWriting(null);
       const body = chapters.length ? { ...request, reading: chapters } : request;
-      saveFile(await fetchReport(body), reportFileName(request));
+      saveFile(await fetchReport(body), reportFileName(request, free ? "free" : "pro"));
     } catch {
       setFailed(true);
     } finally {

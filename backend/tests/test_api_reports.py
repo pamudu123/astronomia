@@ -291,6 +291,15 @@ def test_an_unknown_chapter_id_prints_with_a_general_picture(client: TestClient)
     assert "Later" in flat(post(client, body))
 
 
+def test_the_all_the_factors_chapter_prints_a_table_of_them(client: TestClient) -> None:
+    """Every factor, its result and why, Rajju and Vedha too; the ring stays with the summing up."""
+    base = flat(post(client, porondam(NIMALI, KASUN)))
+    factors = [{"id": "match.factors", "title": "All the factors", "text": "Most agree."}]
+    printed = flat(post(client, {**porondam(NIMALI, KASUN), "reading": factors}))
+    for name in ("Dina", "Mahendra", "Rajju", "Vedha"):
+        assert printed.count(name) > base.count(name), name
+
+
 def test_the_match_report_takes_a_reading_too(client: TestClient) -> None:
     body = {**porondam(NIMALI, KASUN, lang="si"), "reading": READING[:1]}
     printed = text(post(client, body))

@@ -41,6 +41,21 @@ export function saveFile(file: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function reportFileName(body: ReportRequest): string {
-  return `sidera-${body.kind}.pdf`;
+/** A name as a piece of a file name: its words joined by "-", nothing a file system refuses. */
+function namePart(name: string | undefined): string {
+  return (name ?? "")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .join("-");
+}
+
+/**
+ * The PDF's file name: sidera_{free|pro}_{hadahan|porondam}, then the name on a hadahan or the
+ * bride's and groom's on a match. A name left blank is left out.
+ */
+export function reportFileName(body: ReportRequest, version: "free" | "pro"): string {
+  const names = body.kind === "hadahan" ? [body.name] : [body.match.bride.name, body.match.groom.name];
+  return [`sidera_${version}_${body.kind}`, ...names.map(namePart).filter(Boolean)].join("_") + ".pdf";
 }

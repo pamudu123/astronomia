@@ -284,10 +284,12 @@ test("a match downloads as a PDF report", async ({ page }) => {
   await page.goto("/en/porondam");
   await quickForm(page);
   await page.getByRole("button", { name: "Match the charts" }).click();
+  // At the end of the reading too: the PDF, then another match.
+  await expect(page.locator('[data-card="end-actions"]').getByRole("button")).toHaveText([/Download PDF/, /Try another match/]);
 
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download PDF" }).click();
-  expect((await download).suggestedFilename()).toBe("sidera-porondam.pdf");
+  await page.getByRole("button", { name: "Download PDF" }).first().click();
+  expect((await download).suggestedFilename()).toBe("sidera_pro_porondam_Nimali_Kasun.pdf");
   expect(JSON.parse(reports[0])).toMatchObject({
     kind: "porondam",
     match: {
@@ -901,7 +903,7 @@ test("the free version says so at the top, and offers the full report there", as
   await expect(choice).toContainText("Which PDF would you like?");
   const download = page.waitForEvent("download");
   await choice.getByRole("button", { name: "Download the free PDF" }).click();
-  expect((await download).suggestedFilename()).toBe("sidera-porondam.pdf");
+  expect((await download).suggestedFilename()).toBe("sidera_free_porondam_Nimali_Kasun.pdf");
   expect(JSON.parse(reports[0]).reading).toBeUndefined();
   await pdf.click();
   await expect(choice.getByRole("button", { name: "Get the full version" })).toBeVisible();
