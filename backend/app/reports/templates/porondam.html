@@ -23,6 +23,7 @@
     <a class="toc" href="#glance">{{ r.people_title }}</a>
     <a class="toc" href="#checks">{{ r.checks_title }}</a>
     <a class="toc" href="#factors">{{ r.factors }}</a>
+    {% if deeper %}<a class="toc" href="#deeper">{{ deeper.title }}</a>{% endif %}
     {% if chapters %}
     <a class="toc" href="#reading">{{ r.reading_title }}</a>
     {% for chapter in chapters %}<a class="toc toc-sub" href="#{{ chapter.anchor }}">{{ chapter.number }}. {{ chapter.title }}</a>{% endfor %}
@@ -98,6 +99,49 @@
     </tbody>
   </table>
   <p class="small soft" style="margin-top: 2mm">{{ r.kendara_note }}</p>
+</section>
+{% endif %}
+
+{% if deeper %}
+<section id="deeper" class="page-break">
+  <h2 class="section-title">{{ deeper.title }}</h2>
+  <p class="lead">{{ deeper.lead }}</p>
+  <p class="note">{{ deeper.reference_only }}</p>
+  {% if deeper.provisional %}<p class="small soft">{{ deeper.provisional }}</p>{% endif %}
+  <h3>{{ deeper.glance_title }}</h3>
+  <table class="table">
+    <tbody>
+      {% for row in deeper.glance %}
+      <tr>
+        <td class="row-name" style="width: 60%">{{ row.name }}</td>
+        <td class="nowrap"><span class="pill {{ row.pill }}">{{ row.grade }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if deeper.needs_full %}<p class="small soft">{{ deeper.needs_full }}</p>{% endif %}
+  {% for block in deeper.blocks %}
+  <div class="deeper-block" id="deeper-{{ block.id }}">
+    <h3>{{ block.title }}{% if block.grade %} <span class="pill {{ block.pill }}">{{ block.grade }}</span>{% endif %}</h3>
+    <p class="small soft">{{ block.lead }}</p>
+    {% if block.headline %}<p class="deeper-headline">{{ block.headline }}</p>{% endif %}
+    {% if block.rows %}
+    <table class="table">
+      <tbody>
+        {% for name, value in block.rows %}
+        <tr><td class="row-name" style="width: {{ block.name_width }}">{{ name }}</td><td>{{ value }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% for line in block.lines %}<p>{{ line }}</p>{% endfor %}
+    <p class="small soft reference">{{ deeper.reference_only }}</p>
+  </div>
+  {% endfor %}
+  <div class="box box-quiet">
+    <p class="row-name">{{ deeper.observances.title }}</p>
+    <p class="small soft">{{ deeper.observances.text }}</p>
+  </div>
 </section>
 {% endif %}
 

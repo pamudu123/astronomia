@@ -7,6 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
+from tests.test_api_paid import paid_reports
+
 KANDY = 1241622
 AS_OF = "2026-11-12T00:00:00Z"
 NIMALI = {"date": "1995-04-19", "time": "14:35", "place_id": KANDY}
@@ -173,8 +175,30 @@ def test_full_porondam_report(client: TestClient) -> None:
         "Rashi charts",
         "porondam_si_v3, kuja_v2",
         "not a decision",
+        # The deeper checks (docs/25), each for reference only, and the customs note.
+        "Deeper checks",
+        "Ashtakoota (36 points)",
+        "Papa samya",
+        "Naga (Rahu",
+        "Navamsha (D9)",
+        "Children (D7)",
+        "Career and moving abroad",
+        "Dasha sandhi",
+        "Good years to marry",
+        "For your reference only",
+        "Customs many families follow",
+        "marriage_v1",
     ):
         assert expected in content, expected
+    assert content.count("For your reference only") >= 10
+
+
+def test_the_free_porondam_report_has_no_deeper_checks(client: TestClient) -> None:
+    paid_reports(client)
+    content = flat(post(client, porondam({**NIMALI, "name": "Nimali"}, {**KASUN, "name": "Kasun"})))
+    assert "Factor by factor" in content
+    assert "Deeper checks" not in content
+    assert "Ashtakoota" not in content
 
 
 def test_quick_porondam_report(client: TestClient) -> None:
@@ -304,7 +328,7 @@ def test_reading_size_is_limited(client: TestClient) -> None:
     assert (
         client.post("/v1/reports/pdf", json={**hadahan(), "reading": too_long}).status_code == 422
     )
-    too_many = [{"title": "A", "text": "x"}] * 17
+    too_many = [{"title": "A", "text": "x"}] * 25
     assert (
         client.post("/v1/reports/pdf", json={**hadahan(), "reading": too_many}).status_code == 422
     )

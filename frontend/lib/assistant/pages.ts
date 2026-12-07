@@ -5,6 +5,7 @@ import type { KendaraResult } from "@/lib/kendara";
 import { type Avurudu, type MonthPanchanga, type Panchanga, SRI_LANKA } from "@/lib/nakath";
 import type { Journey } from "@/lib/journey";
 import { type Person, type Porondam, type Timeline, groupFactors, stateOf } from "@/lib/porondam";
+import type { Deeper, HouseRow } from "@/lib/deeper";
 import type { Ceremony, Wedding, WeddingChoice } from "@/lib/wedding";
 import type { PersonalYear } from "@/lib/yearly";
 
@@ -258,6 +259,143 @@ export function coupleYearsContext(base: PageContext, timeline: Timeline, labels
       },
     },
   };
+}
+
+/**
+ * The deeper checks of a paid report (docs/25), for their chapters: names in place of keys, dates
+ * as days. Grades stay as the backend gives them; the skill reads them.
+ */
+export function deeperContext(base: PageContext, deeper: Deeper, labels: Labels): PageContext {
+  if (!base.result || typeof base.result !== "object" || Array.isArray(base.result)) return base;
+  const p = (key: string) => planet(labels, key);
+  const s = (key: string) => sign(labels, key);
+  const house = (h: HouseRow) => ({
+    house: h.house,
+    sign: s(h.sign),
+    ruler: p(h.lord),
+    ruler_in_house: h.lord_house,
+    planets: h.planets.map(p),
+  });
+  const pair = <T,>(both: { bride: T; groom: T }, read: (one: T) => Json) => ({
+    bride: read(both.bride),
+    groom: read(both.groom),
+  });
+  const span = (w: { start: string; end: string }) => ({ from: day(w.start), until: day(w.end) });
+  const sandhi = (list: NonNullable<Deeper["sandhi"]>) =>
+    list.map((x) => ({
+      bride: { change: day(x.bride_change), from: p(x.bride_from), to: p(x.bride_to) },
+      groom: { change: day(x.groom_change), from: p(x.groom_from), to: p(x.groom_to) },
+      days_apart: x.gap_days,
+      tier: x.strong ? "within six months" : "within a year (milder)",
+    }));
+  const facts: Json = {
+    provisional: deeper.provisional,
+    at_a_glance: deeper.glance.map((row) => ({ check: row.id, grade: row.checked ? row.grade : "needs full birth details" })),
+    ashtakoota: {
+      total: deeper.ashtakoota.total,
+      out_of: deeper.ashtakoota.out_of,
+      grade: deeper.ashtakoota.grade,
+      kootas: deeper.ashtakoota.kootas.map((k) => ({ koota: k.id, points: k.points, out_of: k.out_of })),
+    },
+    ...(deeper.papa_samya && {
+      papa_samya: {
+        ...pair(deeper.papa_samya, (one) => ({
+          total: one.total,
+          points: one.points.map((x) => ({ planet: p(x.planet), from: x.point, house: x.house, weight: x.weight })),
+        })),
+        grade: deeper.papa_samya.grade,
+      },
+    }),
+    ...(deeper.naga && {
+      naga: {
+        ...pair(deeper.naga, (one) => ({
+          present: one.present,
+          reduced: one.reduced,
+          points: one.points.map((x) => ({ node: p(x.node), from: x.point, house: x.house })),
+          cancellations: one.cancellations.map((c) => ({ id: c.id, applies: c.applies })),
+        })),
+        comparison: deeper.naga.comparison,
+        grade: deeper.naga.grade,
+      },
+    }),
+    ...(deeper.lagna && {
+      lagna: {
+        bride: s(deeper.lagna.bride),
+        groom: s(deeper.lagna.groom),
+        count: deeper.lagna.count,
+        back: deeper.lagna.back,
+        lords: deeper.lagna.lords,
+        softened: deeper.lagna.softened,
+        grade: deeper.lagna.grade,
+      },
+    }),
+    ...(deeper.navamsha && {
+      navamsha: {
+        ...pair(deeper.navamsha, (one) => ({
+          lagna: s(one.lagna),
+          seventh: s(one.seventh),
+          seventh_ruler: p(one.seventh_lord),
+          seventh_ruler_in_house: one.seventh_lord_house,
+          venus: { sign: s(one.venus), house: one.venus_house },
+          jupiter: { sign: s(one.jupiter), house: one.jupiter_house },
+          moon: { sign: s(one.moon), ruler: p(one.moon_lord) },
+        })),
+        pair: {
+          count: deeper.navamsha.pair.count,
+          back: deeper.navamsha.pair.back,
+          lords: deeper.navamsha.pair.lords,
+          softener: deeper.navamsha.pair.softener ?? null,
+          softened: deeper.navamsha.pair.softened,
+          grade: deeper.navamsha.pair.grade,
+        },
+      },
+    }),
+    ...(deeper.talking && {
+      talking: pair(deeper.talking, (one) => ({
+        mercury: { sign: s(one.mercury_sign), house: one.mercury_house },
+        third: house(one.third),
+      })),
+    }),
+    ...(deeper.children && {
+      children: pair(deeper.children, (one) => ({
+        fifth: house(one.fifth),
+        jupiter: { sign: s(one.jupiter_sign), house: one.jupiter_house },
+        saptamsha: {
+          lagna: s(one.d7_lagna),
+          lagna_ruler: p(one.d7_lagna_lord),
+          fifth: s(one.d7_fifth),
+          fifth_ruler: p(one.d7_fifth_lord),
+          jupiter: { sign: s(one.d7_jupiter), house: one.d7_jupiter_house },
+        },
+      })),
+    }),
+    ...(deeper.career && { career: pair(deeper.career, (rows) => rows.map(house)) }),
+    ...(deeper.sandhi && { sandhi: sandhi(deeper.sandhi) }),
+    ...(deeper.good_years && {
+      good_years: {
+        window: span(deeper.good_years),
+        marriage_planets: { bride: deeper.good_years.bride_lords.map(p), groom: deeper.good_years.groom_lords.map(p) },
+        jupiter_houses: deeper.good_years.jupiter_houses,
+        jupiter_for: deeper.good_years.jupiter_for,
+        both: deeper.good_years.both.map(span),
+        bride: deeper.good_years.bride.map(span),
+        groom: deeper.good_years.groom.map(span),
+      },
+    }),
+    ...(deeper.first_years && {
+      first_years: {
+        wedding_date: day(deeper.first_years.wedding_date),
+        window: span(deeper.first_years),
+        ...pair(deeper.first_years, (one) => ({
+          periods: one.periods.map((x) => ({ main: p(x.main), sub: p(x.sub), ...span(x) })),
+          saturn: one.saturn.map((x) => ({ kind: x.kind, ...span(x) })),
+        })),
+        saturn_for_both: deeper.first_years.saturn_for_both.map(span),
+        sandhi: sandhi(deeper.first_years.sandhi),
+      },
+    }),
+  };
+  return { ...base, result: { ...base.result, deeper_checks: facts } };
 }
 
 /** How many dates per ceremony, and reasons per date, the chapter "Wedding dates" gets. */

@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.charts import build_hadahan
 from app.api.deps import Chapters, Orders, PlacesDb
+from app.api.marriage import DeeperRequest, build_deeper
 from app.api.porondam import build_porondam
 from app.api.report_requests import (
     NEEDS_CHOICE,
@@ -110,5 +111,7 @@ def report_pdf(
     match = build_porondam(body.match, db)
     if match.response.status != "ok":
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, NEEDS_CHOICE)
-    pdf = render_porondam(match, body.match.lang, today, chapters, full=full)
+    # The deeper checks print in the paid PDF only, worked out here as the page does.
+    deeper = build_deeper(DeeperRequest(**body.match.model_dump()), db).deeper if full else None
+    pdf = render_porondam(match, body.match.lang, today, chapters, full=full, deeper=deeper)
     return _pdf(pdf, "porondam")

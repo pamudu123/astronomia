@@ -94,7 +94,17 @@ export function unlockReport(report: ReportRequest, code: string): Promise<Unloc
   });
 }
 
-export type Include = "reading" | "readingStars" | "explain" | "kuja" | "pdf" | "year" | "wedding" | "kept";
+export type Include =
+  | "reading"
+  | "readingStars"
+  | "explain"
+  | "kuja"
+  | "deeper"
+  | "deeperStars"
+  | "pdf"
+  | "year"
+  | "wedding"
+  | "kept";
 
 /**
  * What the full report adds to this one (docs/18, section 6; docs/20, gap 3). Only a chart with
@@ -106,9 +116,25 @@ export function fullReportIncludes(report: ReportRequest, kujaPresent = false): 
   if (report.kind === "hadahan") {
     return ["reading", "explain", ...(kujaPresent ? (["kuja"] as const) : []), "pdf", "year", "kept"];
   }
+  const stars = starMatch(report);
+  return [stars ? "readingStars" : "reading", "explain", stars ? "deeperStars" : "deeper", "pdf", "wedding", "kept"];
+}
+
+/** A match where at least one side is a birth star only: it has no charts to read. */
+function starMatch(report: ReportRequest): boolean {
+  if (report.kind !== "porondam") return false;
   const { bride, groom } = report.match;
-  const stars = "nakshatra" in bride || "nakshatra" in groom;
-  return [stars ? "readingStars" : "reading", "explain", "pdf", "wedding", "kept"];
+  return "nakshatra" in bride || "nakshatra" in groom;
+}
+
+/**
+ * About how many pages the full PDF has, for the buying dialog: measured with every chapter of
+ * the reading at a usual length (300 words) and rounded down, so the PDF is never shorter than
+ * promised by much. A match with full details: 32; by birth stars: 20; a birth chart: 26.
+ */
+export function pdfPages(report: ReportRequest): number {
+  if (report.kind === "hadahan") return 25;
+  return starMatch(report) ? 20 : 30;
 }
 
 /** "LKR 800" or "USD 2.50": whole rupees, dollars with their cents. */

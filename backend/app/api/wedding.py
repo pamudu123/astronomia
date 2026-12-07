@@ -20,7 +20,15 @@ from app.api.report_requests import PorondamReport
 from app.api.saved import Current, SettingsDep, input_hash
 from app.api.timeresolve import TimeResolveResponse
 from app.engine.panchanga import Place
-from app.engine.wedding import CEREMONIES, TARA_NAMES, Person, Suggestion, find_dates, load_rules
+from app.engine.wedding import (
+    CEREMONIES,
+    TARA_NAMES,
+    Person,
+    Suggestion,
+    day_plan,
+    find_dates,
+    load_rules,
+)
 from app.engine.zodiac import RASHI
 from app.explain.labels import Lang, labels
 from app.geo.search import get_place
@@ -270,3 +278,92 @@ def _add_months(day: dt.date, months: int) -> dt.date:
         except ValueError:
             continue
     raise ValueError("bad date")
+
+
+# ---------- the other times of the poruwa day (docs/25) ----------
+
+DayEvent = Literal["dressing", "leaving_home", "poruwa_down", "departure", "arrival"]
+
+
+class DayPlanRequest(WeddingRequest):
+    # The poruwa window the couple picked from the finder, as it gave it.
+    poruwa_start: dt.datetime
+    poruwa_end: dt.datetime
+
+    @model_validator(mode="after")
+    def poruwa_order(self) -> Self:
+        if self.poruwa_start.tzinfo is None or self.poruwa_end.tzinfo is None:
+            raise ValueError("poruwa times need a time zone")
+        if not self.poruwa_start < self.poruwa_end <= self.poruwa_start + dt.timedelta(hours=12):
+            raise ValueError("the poruwa window must end after it starts, within 12 hours")
+        return self
+
+
+class DayTimeOut(BaseModel):
+    key: DayEvent
+    name: str
+    start: LocalTimeOut
+    end: LocalTimeOut
+    lagna: str
+    bride_house: int  # the rising sign counted from the bride's Moon sign
+    groom_house: int
+
+
+class DayPlanResponse(BaseModel):
+    status: str
+    waiting_for: str | None = None
+    time: TimeResolveResponse | None = None
+    provisional: bool | None = None
+    poruwa_start: LocalTimeOut | None = None
+    poruwa_end: LocalTimeOut | None = None
+    times: list[DayTimeOut] = []
+    # Events with no good window in their range.
+    missing: list[str] = []
+    ring_text: str | None = None
+    note: str | None = None
+
+
+@router.post("/v1/wedding-nakath/day", response_model=DayPlanResponse)
+def wedding_day_plan(
+    body: DayPlanRequest, db: PlacesDb, session: Current, orders: Orders, settings: SettingsDep
+) -> DayPlanResponse:
+    """The other timed parts of the wedding day around a chosen poruwa window."""
+    wedding_access(body, session, orders, settings)
+    people: dict[str, Person] = {}
+    for role in ("bride", "groom"):
+        found = _person(getattr(body, role), db, role)
+        if isinstance(found, PorondamResponse):
+            return DayPlanResponse(status=found.status, waiting_for=role, time=found.time)
+        moon = found[0]
+        people[role] = Person(star=moon.nakshatra, moon_sign=moon.sign)
+    place, _, _ = resolve_place(
+        body.place_id, body.latitude, body.longitude, body.timezone, db, body.lang
+    )
+    zone = zoneinfo.ZoneInfo(place.timezone)
+    start, end = body.poruwa_start.astimezone(dt.UTC), body.poruwa_end.astimezone(dt.UTC)
+    times = day_plan(EPHEMERIS, place, start, end, people["bride"], people["groom"])
+    table = labels(body.lang)
+    text = table["wedding"]["day"]
+    events = list(load_rules()["day_plan"]["events"])
+    got = {t.event for t in times}
+    return DayPlanResponse(
+        status="ok",
+        provisional=bool(load_rules()["day_plan"]["provisional"]),
+        poruwa_start=time_out(start, zone),
+        poruwa_end=time_out(end, zone),
+        times=[
+            DayTimeOut(
+                key=t.event,
+                name=text["event"][t.event],
+                start=time_out(t.start, zone),
+                end=time_out(t.end, zone),
+                lagna=table["rashi"][RASHI[t.lagna]]["name"],
+                bride_house=t.lagna_houses[0],
+                groom_house=t.lagna_houses[1],
+            )
+            for t in times
+        ],
+        missing=[text["event"][e] for e in events if e not in got],
+        ring_text=text["ring"],
+        note=text["note"],
+    )

@@ -28,7 +28,8 @@ class ReadingChapter(BaseModel):
 
 
 # A full chart reading is 12 chapters, plus the 3 topic-only ones.
-Reading = Annotated[list[ReadingChapter], Field(default_factory=list, max_length=16)]
+# A match reading has up to 21 chapters with the deeper checks and the topics (docs/25).
+Reading = Annotated[list[ReadingChapter], Field(default_factory=list, max_length=24)]
 
 
 class HadahanReport(BaseModel):

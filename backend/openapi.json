@@ -447,6 +447,48 @@
         }
       }
     },
+    "/v1/porondam/deeper": {
+      "post": {
+        "tags": [
+          "porondam"
+        ],
+        "summary": "Porondam Deeper",
+        "description": "The deeper marriage checks of the full report. Facts and grades; dates are UTC.",
+        "operationId": "porondam_deeper_v1_porondam_deeper_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeeperRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeeperResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/forecast": {
       "post": {
         "tags": [
@@ -1308,6 +1350,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WeddingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wedding-nakath/day": {
+      "post": {
+        "tags": [
+          "wedding"
+        ],
+        "summary": "Wedding Day Plan",
+        "description": "The other timed parts of the wedding day around a chosen poruwa window.",
+        "operationId": "wedding_day_plan_v1_wedding_nakath_day_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayPlanResponse"
                 }
               }
             }
@@ -3204,6 +3288,47 @@
         ],
         "title": "ApplyCoupon"
       },
+      "AshtakootaOut": {
+        "properties": {
+          "kootas": {
+            "items": {
+              "$ref": "#/components/schemas/KootaOut"
+            },
+            "type": "array",
+            "title": "Kootas"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "out_of": {
+            "type": "integer",
+            "title": "Out Of",
+            "default": 36
+          },
+          "enough": {
+            "type": "integer",
+            "title": "Enough"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "good",
+              "medium",
+              "attention"
+            ],
+            "title": "Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kootas",
+          "total",
+          "enough",
+          "grade"
+        ],
+        "title": "AshtakootaOut"
+      },
       "Ask": {
         "properties": {
           "browser": {
@@ -3883,6 +4008,24 @@
         ],
         "title": "CalculatedOut"
       },
+      "CancelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "applies": {
+            "type": "boolean",
+            "title": "Applies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "applies"
+        ],
+        "title": "CancelOut"
+      },
       "CancellationOut": {
         "properties": {
           "id": {
@@ -3983,6 +4126,30 @@
         ],
         "title": "CandidatesOut",
         "description": "Empty when there is nothing to compare: the page then shows no compare card."
+      },
+      "CareerOut": {
+        "properties": {
+          "bride": {
+            "items": {
+              "$ref": "#/components/schemas/HouseOut"
+            },
+            "type": "array",
+            "title": "Bride"
+          },
+          "groom": {
+            "items": {
+              "$ref": "#/components/schemas/HouseOut"
+            },
+            "type": "array",
+            "title": "Groom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom"
+        ],
+        "title": "CareerOut"
       },
       "CeremonyOut": {
         "properties": {
@@ -4474,6 +4641,72 @@
         ],
         "title": "ChildOut"
       },
+      "ChildrenOut": {
+        "properties": {
+          "bride": {
+            "$ref": "#/components/schemas/ChildrenPersonOut"
+          },
+          "groom": {
+            "$ref": "#/components/schemas/ChildrenPersonOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom"
+        ],
+        "title": "ChildrenOut"
+      },
+      "ChildrenPersonOut": {
+        "properties": {
+          "d7_lagna": {
+            "type": "string",
+            "title": "D7 Lagna"
+          },
+          "d7_lagna_lord": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "d7_jupiter": {
+            "type": "string",
+            "title": "D7 Jupiter"
+          },
+          "d7_jupiter_house": {
+            "type": "integer",
+            "title": "D7 Jupiter House"
+          },
+          "d7_fifth": {
+            "type": "string",
+            "title": "D7 Fifth"
+          },
+          "d7_fifth_lord": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "fifth": {
+            "$ref": "#/components/schemas/HouseOut"
+          },
+          "jupiter_sign": {
+            "type": "string",
+            "title": "Jupiter Sign"
+          },
+          "jupiter_house": {
+            "type": "integer",
+            "title": "Jupiter House"
+          }
+        },
+        "type": "object",
+        "required": [
+          "d7_lagna",
+          "d7_lagna_lord",
+          "d7_jupiter",
+          "d7_jupiter_house",
+          "d7_fifth",
+          "d7_fifth_lord",
+          "fifth",
+          "jupiter_sign",
+          "jupiter_house"
+        ],
+        "title": "ChildrenPersonOut"
+      },
       "CompareIn": {
         "properties": {
           "report": {
@@ -4843,14 +5076,14 @@
           },
           "periods": {
             "items": {
-              "$ref": "#/components/schemas/PeriodOut"
+              "$ref": "#/components/schemas/app__api__charts__PeriodOut"
             },
             "type": "array",
             "title": "Periods"
           },
           "current": {
             "items": {
-              "$ref": "#/components/schemas/PeriodOut"
+              "$ref": "#/components/schemas/app__api__charts__PeriodOut"
             },
             "type": "array",
             "title": "Current"
@@ -4887,6 +5120,546 @@
           "end"
         ],
         "title": "DashaSubOut"
+      },
+      "DayPlanRequest": {
+        "properties": {
+          "bride": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FullPerson"
+              },
+              {
+                "$ref": "#/components/schemas/QuickPerson"
+              }
+            ],
+            "title": "Bride"
+          },
+          "groom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FullPerson"
+              },
+              {
+                "$ref": "#/components/schemas/QuickPerson"
+              }
+            ],
+            "title": "Groom"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Id"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 90.0,
+                "exclusiveMinimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "months": {
+            "type": "integer",
+            "enum": [
+              3,
+              6,
+              12,
+              24
+            ],
+            "title": "Months",
+            "default": 6
+          },
+          "ceremonies": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "engagement",
+                "poruwa",
+                "homecoming"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Ceremonies"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "si",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "en"
+          },
+          "poruwa_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Poruwa Start"
+          },
+          "poruwa_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Poruwa End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom",
+          "poruwa_start",
+          "poruwa_end"
+        ],
+        "title": "DayPlanRequest"
+      },
+      "DayPlanResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting For"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeResolveResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provisional": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provisional"
+          },
+          "poruwa_start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalTimeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poruwa_end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalTimeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "times": {
+            "items": {
+              "$ref": "#/components/schemas/DayTimeOut"
+            },
+            "type": "array",
+            "title": "Times",
+            "default": []
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "default": []
+          },
+          "ring_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ring Text"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "DayPlanResponse"
+      },
+      "DayTimeOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "dressing",
+              "leaving_home",
+              "poruwa_down",
+              "departure",
+              "arrival"
+            ],
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start": {
+            "$ref": "#/components/schemas/LocalTimeOut"
+          },
+          "end": {
+            "$ref": "#/components/schemas/LocalTimeOut"
+          },
+          "lagna": {
+            "type": "string",
+            "title": "Lagna"
+          },
+          "bride_house": {
+            "type": "integer",
+            "title": "Bride House"
+          },
+          "groom_house": {
+            "type": "integer",
+            "title": "Groom House"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "start",
+          "end",
+          "lagna",
+          "bride_house",
+          "groom_house"
+        ],
+        "title": "DayTimeOut"
+      },
+      "DeeperOut": {
+        "properties": {
+          "rule_set": {
+            "type": "string",
+            "title": "Rule Set"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional"
+          },
+          "full": {
+            "type": "boolean",
+            "title": "Full"
+          },
+          "glance": {
+            "items": {
+              "$ref": "#/components/schemas/GlanceRow"
+            },
+            "type": "array",
+            "title": "Glance"
+          },
+          "ashtakoota": {
+            "$ref": "#/components/schemas/AshtakootaOut"
+          },
+          "papa_samya": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PapaSamyaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "naga": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NagaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lagna": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignPairOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "navamsha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NavamshaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "children": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChildrenOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "talking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TalkingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "career": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CareerOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sandhi": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SandhiOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sandhi"
+          },
+          "good_years": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoodYearsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_years": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirstYearsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_set",
+          "provisional",
+          "full",
+          "glance",
+          "ashtakoota"
+        ],
+        "title": "DeeperOut"
+      },
+      "DeeperRequest": {
+        "properties": {
+          "bride": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FullPerson"
+              },
+              {
+                "$ref": "#/components/schemas/QuickPerson"
+              }
+            ],
+            "title": "Bride"
+          },
+          "groom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FullPerson"
+              },
+              {
+                "$ref": "#/components/schemas/QuickPerson"
+              }
+            ],
+            "title": "Groom"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "si",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "en"
+          },
+          "wedding_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wedding Date"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom"
+        ],
+        "title": "DeeperRequest"
+      },
+      "DeeperResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bride",
+                  "groom"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting For"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeResolveResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deeper": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeeperOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "DeeperResponse"
       },
       "DrawingIn": {
         "properties": {
@@ -5366,6 +6139,80 @@
         ],
         "title": "FirstLettersSuggestionOut"
       },
+      "FirstYearsOut": {
+        "properties": {
+          "wedding_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Wedding Date"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "bride": {
+            "$ref": "#/components/schemas/FirstYearsPersonOut"
+          },
+          "groom": {
+            "$ref": "#/components/schemas/FirstYearsPersonOut"
+          },
+          "saturn_for_both": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Saturn For Both"
+          },
+          "sandhi": {
+            "items": {
+              "$ref": "#/components/schemas/SandhiOut"
+            },
+            "type": "array",
+            "title": "Sandhi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wedding_date",
+          "start",
+          "end",
+          "bride",
+          "groom",
+          "saturn_for_both",
+          "sandhi"
+        ],
+        "title": "FirstYearsOut"
+      },
+      "FirstYearsPersonOut": {
+        "properties": {
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__marriage__PeriodOut"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "saturn": {
+            "items": {
+              "$ref": "#/components/schemas/SaturnSpanOut"
+            },
+            "type": "array",
+            "title": "Saturn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "periods",
+          "saturn"
+        ],
+        "title": "FirstYearsPersonOut"
+      },
       "ForecastOut": {
         "properties": {
           "rule_set": {
@@ -5547,6 +6394,122 @@
           "time"
         ],
         "title": "FullPerson"
+      },
+      "GlanceRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "medium",
+                  "attention"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "grade",
+          "checked"
+        ],
+        "title": "GlanceRow",
+        "description": "One row of the at-a-glance panel. `grade` is None for a part read without a grade\n(children, talking, work and travel) or that needs full birth details it does not have."
+      },
+      "GoodYearsOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "bride_lords": {
+            "items": {
+              "$ref": "#/components/schemas/Body"
+            },
+            "type": "array",
+            "title": "Bride Lords"
+          },
+          "groom_lords": {
+            "items": {
+              "$ref": "#/components/schemas/Body"
+            },
+            "type": "array",
+            "title": "Groom Lords"
+          },
+          "jupiter_houses": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Jupiter Houses"
+          },
+          "jupiter_for": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "bride",
+                "groom"
+              ]
+            },
+            "type": "array",
+            "title": "Jupiter For"
+          },
+          "both": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Both"
+          },
+          "bride": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Bride"
+          },
+          "groom": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Groom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "bride_lords",
+          "groom_lords",
+          "jupiter_houses",
+          "jupiter_for",
+          "both",
+          "bride",
+          "groom"
+        ],
+        "title": "GoodYearsOut"
       },
       "GuestMerge": {
         "properties": {
@@ -5896,6 +6859,41 @@
           "to_theme"
         ],
         "title": "HouseMoveOut"
+      },
+      "HouseOut": {
+        "properties": {
+          "house": {
+            "type": "integer",
+            "title": "House"
+          },
+          "sign": {
+            "type": "string",
+            "title": "Sign"
+          },
+          "lord": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "lord_house": {
+            "type": "integer",
+            "title": "Lord House"
+          },
+          "planets": {
+            "items": {
+              "$ref": "#/components/schemas/Body"
+            },
+            "type": "array",
+            "title": "Planets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "house",
+          "sign",
+          "lord",
+          "lord_house",
+          "planets"
+        ],
+        "title": "HouseOut"
       },
       "JourneyOut": {
         "properties": {
@@ -6353,6 +7351,47 @@
           "counted"
         ],
         "title": "KeyDateOut"
+      },
+      "KootaOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "out_of": {
+            "type": "integer",
+            "title": "Out Of"
+          },
+          "facts": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "points",
+          "out_of",
+          "facts"
+        ],
+        "title": "KootaOut"
       },
       "KujaOut": {
         "properties": {
@@ -7130,6 +8169,77 @@
         ],
         "title": "MoveOut"
       },
+      "NagaOut": {
+        "properties": {
+          "bride": {
+            "$ref": "#/components/schemas/NagaPersonOut"
+          },
+          "groom": {
+            "$ref": "#/components/schemas/NagaPersonOut"
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "both",
+              "neither",
+              "bride_only",
+              "groom_only"
+            ],
+            "title": "Comparison"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "good",
+              "medium",
+              "attention"
+            ],
+            "title": "Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom",
+          "comparison",
+          "grade"
+        ],
+        "title": "NagaOut"
+      },
+      "NagaPersonOut": {
+        "properties": {
+          "present": {
+            "type": "boolean",
+            "title": "Present"
+          },
+          "reduced": {
+            "type": "boolean",
+            "title": "Reduced"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/NodePointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "cancellations": {
+            "items": {
+              "$ref": "#/components/schemas/CancelOut"
+            },
+            "type": "array",
+            "title": "Cancellations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "present",
+          "reduced",
+          "points",
+          "cancellations"
+        ],
+        "title": "NagaPersonOut"
+      },
       "NameCheckOut": {
         "properties": {
           "si": {
@@ -7338,6 +8448,82 @@
         ],
         "title": "NamesResponse"
       },
+      "NavamshaOut": {
+        "properties": {
+          "bride": {
+            "$ref": "#/components/schemas/NavamshaPersonOut"
+          },
+          "groom": {
+            "$ref": "#/components/schemas/NavamshaPersonOut"
+          },
+          "pair": {
+            "$ref": "#/components/schemas/SignPairOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom",
+          "pair"
+        ],
+        "title": "NavamshaOut"
+      },
+      "NavamshaPersonOut": {
+        "properties": {
+          "lagna": {
+            "type": "string",
+            "title": "Lagna"
+          },
+          "seventh": {
+            "type": "string",
+            "title": "Seventh"
+          },
+          "seventh_lord": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "seventh_lord_house": {
+            "type": "integer",
+            "title": "Seventh Lord House"
+          },
+          "venus": {
+            "type": "string",
+            "title": "Venus"
+          },
+          "venus_house": {
+            "type": "integer",
+            "title": "Venus House"
+          },
+          "jupiter": {
+            "type": "string",
+            "title": "Jupiter"
+          },
+          "jupiter_house": {
+            "type": "integer",
+            "title": "Jupiter House"
+          },
+          "moon": {
+            "type": "string",
+            "title": "Moon"
+          },
+          "moon_lord": {
+            "$ref": "#/components/schemas/Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lagna",
+          "seventh",
+          "seventh_lord",
+          "seventh_lord_house",
+          "venus",
+          "venus_house",
+          "jupiter",
+          "jupiter_house",
+          "moon",
+          "moon_lord"
+        ],
+        "title": "NavamshaPersonOut"
+      },
       "NearbyLetterOut": {
         "properties": {
           "minutes": {
@@ -7385,6 +8571,28 @@
           "text"
         ],
         "title": "NearbyLetterOut"
+      },
+      "NodePointOut": {
+        "properties": {
+          "node": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "point": {
+            "type": "string",
+            "title": "Point"
+          },
+          "house": {
+            "type": "integer",
+            "title": "House"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "point",
+          "house"
+        ],
+        "title": "NodePointOut"
       },
       "OffsetOption": {
         "properties": {
@@ -7790,6 +8998,80 @@
         ],
         "title": "PanchangaResponse"
       },
+      "PapaPersonOut": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PapaPointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "points"
+        ],
+        "title": "PapaPersonOut"
+      },
+      "PapaPointOut": {
+        "properties": {
+          "planet": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "point": {
+            "type": "string",
+            "title": "Point"
+          },
+          "house": {
+            "type": "integer",
+            "title": "House"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planet",
+          "point",
+          "house",
+          "weight"
+        ],
+        "title": "PapaPointOut"
+      },
+      "PapaSamyaOut": {
+        "properties": {
+          "bride": {
+            "$ref": "#/components/schemas/PapaPersonOut"
+          },
+          "groom": {
+            "$ref": "#/components/schemas/PapaPersonOut"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "good",
+              "medium",
+              "attention"
+            ],
+            "title": "Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom",
+          "grade"
+        ],
+        "title": "PapaSamyaOut"
+      },
       "PaymentOut": {
         "properties": {
           "id": {
@@ -7842,38 +9124,6 @@
           "provider"
         ],
         "title": "PaymentOut"
-      },
-      "PeriodOut": {
-        "properties": {
-          "lord": {
-            "$ref": "#/components/schemas/Body"
-          },
-          "start": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "format": "date-time",
-            "title": "End"
-          },
-          "sub": {
-            "items": {
-              "$ref": "#/components/schemas/PeriodOut"
-            },
-            "type": "array",
-            "title": "Sub",
-            "default": []
-          }
-        },
-        "type": "object",
-        "required": [
-          "lord",
-          "start",
-          "end"
-        ],
-        "title": "PeriodOut"
       },
       "PersonOut": {
         "properties": {
@@ -8980,6 +10230,52 @@
         ],
         "title": "ReportPrice"
       },
+      "SandhiOut": {
+        "properties": {
+          "bride_change": {
+            "type": "string",
+            "format": "date",
+            "title": "Bride Change"
+          },
+          "groom_change": {
+            "type": "string",
+            "format": "date",
+            "title": "Groom Change"
+          },
+          "bride_from": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "bride_to": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "groom_from": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "groom_to": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "gap_days": {
+            "type": "integer",
+            "title": "Gap Days"
+          },
+          "strong": {
+            "type": "boolean",
+            "title": "Strong"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride_change",
+          "groom_change",
+          "bride_from",
+          "bride_to",
+          "groom_from",
+          "groom_to",
+          "gap_days",
+          "strong"
+        ],
+        "title": "SandhiOut"
+      },
       "SaturnOut": {
         "properties": {
           "start": {
@@ -9023,6 +10319,45 @@
           "kind"
         ],
         "title": "SaturnOut"
+      },
+      "SaturnSpanOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "from_before": {
+            "type": "boolean",
+            "title": "From Before"
+          },
+          "continues": {
+            "type": "boolean",
+            "title": "Continues"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "erashtaka",
+              "ashtama"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "from_before",
+          "continues",
+          "kind"
+        ],
+        "title": "SaturnSpanOut"
       },
       "SavedCreated": {
         "properties": {
@@ -9561,14 +10896,14 @@
           },
           "periods": {
             "items": {
-              "$ref": "#/components/schemas/PeriodOut"
+              "$ref": "#/components/schemas/app__api__charts__PeriodOut"
             },
             "type": "array",
             "title": "Periods"
           },
           "current": {
             "items": {
-              "$ref": "#/components/schemas/PeriodOut"
+              "$ref": "#/components/schemas/app__api__charts__PeriodOut"
             },
             "type": "array",
             "title": "Current"
@@ -9761,6 +11096,79 @@
           "letters"
         ],
         "title": "SignLettersOut"
+      },
+      "SignPairOut": {
+        "properties": {
+          "bride": {
+            "type": "string",
+            "title": "Bride"
+          },
+          "groom": {
+            "type": "string",
+            "title": "Groom"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "back": {
+            "type": "integer",
+            "title": "Back"
+          },
+          "lords": {
+            "type": "string",
+            "enum": [
+              "same",
+              "friends",
+              "neutral",
+              "enemies",
+              "mixed"
+            ],
+            "title": "Lords"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "good",
+              "medium",
+              "attention"
+            ],
+            "title": "Grade"
+          },
+          "softener": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "same",
+                  "friends",
+                  "neutral",
+                  "enemies",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Softener"
+          },
+          "softened": {
+            "type": "boolean",
+            "title": "Softened",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom",
+          "count",
+          "back",
+          "lords",
+          "grade"
+        ],
+        "title": "SignPairOut"
       },
       "SnapshotHadahan": {
         "properties": {
@@ -10330,6 +11738,44 @@
         ],
         "title": "SunStayOut",
         "description": "One month of the Sun: its sign, when it enters and leaves, and the house it lights."
+      },
+      "TalkingOut": {
+        "properties": {
+          "bride": {
+            "$ref": "#/components/schemas/TalkingPersonOut"
+          },
+          "groom": {
+            "$ref": "#/components/schemas/TalkingPersonOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bride",
+          "groom"
+        ],
+        "title": "TalkingOut"
+      },
+      "TalkingPersonOut": {
+        "properties": {
+          "mercury_sign": {
+            "type": "string",
+            "title": "Mercury Sign"
+          },
+          "mercury_house": {
+            "type": "integer",
+            "title": "Mercury House"
+          },
+          "third": {
+            "$ref": "#/components/schemas/HouseOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mercury_sign",
+          "mercury_house",
+          "third"
+        ],
+        "title": "TalkingPersonOut"
       },
       "ThemeLine": {
         "properties": {
@@ -11255,6 +12701,36 @@
         ],
         "title": "WeddingResponse"
       },
+      "WindowOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "from_before": {
+            "type": "boolean",
+            "title": "From Before"
+          },
+          "continues": {
+            "type": "boolean",
+            "title": "Continues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "from_before",
+          "continues"
+        ],
+        "title": "WindowOut"
+      },
       "YearMonthOut": {
         "properties": {
           "month": {
@@ -11428,6 +12904,38 @@
         ],
         "title": "KeepIn"
       },
+      "app__api__charts__PeriodOut": {
+        "properties": {
+          "lord": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "sub": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__charts__PeriodOut"
+            },
+            "type": "array",
+            "title": "Sub",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "lord",
+          "start",
+          "end"
+        ],
+        "title": "PeriodOut"
+      },
       "app__api__compare__KeepIn": {
         "properties": {
           "report": {
@@ -11501,6 +13009,34 @@
           "end"
         ],
         "title": "SpanOut"
+      },
+      "app__api__marriage__PeriodOut": {
+        "properties": {
+          "main": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "sub": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "main",
+          "sub",
+          "start",
+          "end"
+        ],
+        "title": "PeriodOut"
       },
       "app__api__porondam__SpanOut": {
         "properties": {

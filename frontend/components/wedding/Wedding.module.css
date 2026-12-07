@@ -172,3 +172,62 @@
   color: var(--ink);
   font-size: 15px;
 }
+
+/* The rest of the wedding day, under a poruwa time. */
+.dayPlan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.dayButton {
+  align-self: flex-start;
+  padding: 6px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dayButton:hover {
+  background: color-mix(in srgb, var(--gold-fill) 12%, transparent);
+}
+
+.dayBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dayTitle {
+  font-weight: 600;
+}
+
+.dayList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dayList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto;
+  gap: 2px 12px;
+}
+
+.dayList li .small {
+  grid-column: 1 / -1;
+}
+
+.dayEvent {
+  font-weight: 600;
+}

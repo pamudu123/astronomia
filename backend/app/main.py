@@ -16,6 +16,7 @@ from app.api import (
     forecast,
     journey,
     kendara,
+    marriage,
     meta,
     paid,
     panchanga,
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(timeresolve.router)
     app.include_router(charts.router)
     app.include_router(porondam.router)
+    app.include_router(marriage.router)
     app.include_router(forecast.router)
     app.include_router(journey.router)
     app.include_router(changes.router)

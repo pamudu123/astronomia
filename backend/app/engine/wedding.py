@@ -34,6 +34,7 @@ from app.engine.panchanga import (
     yoga_index,
 )
 from app.engine.zodiac import DEGREES_PER_PADA, NAKSHATRA, Body, sign_index, whole_sign_house
+from app.engine.zodiac import RASHI as RASHI_NAMES
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
 DEFAULT_RULES = "wedding_si_v1"
@@ -371,3 +372,95 @@ def _spread(candidates: list[Suggestion]) -> list[Suggestion]:
 
 def to_utc(day: date, zone: str) -> datetime:
     return datetime.combine(day, time(0, 0), tzinfo=zoneinfo.ZoneInfo(zone)).astimezone(UTC)
+
+
+# ---------- the other times of the poruwa day (docs/25) ----------
+
+
+@dataclass(frozen=True)
+class DayTime:
+    """One timed event of the wedding day: its window and the rising sign through it."""
+
+    event: str
+    start: datetime
+    end: datetime
+    lagna: int
+    lagna_houses: tuple[int, int]  # the rising sign counted from each person's Moon sign
+
+
+def _day_time_ok(
+    rules: dict[str, Any],
+    when: datetime,
+    lagna: int,
+    day: _Day,
+    bride: Person,
+    groom: Person,
+) -> bool:
+    if rules["avoid_rahu_kalaya"] and day.rahu[0] <= when < day.rahu[1]:
+        return False
+    for person in (bride, groom):
+        if whole_sign_house(lagna, person.moon_sign) in rules["avoid_lagna_house"]:
+            return False
+    return not any((lagna + h - 1) % 12 in day.malefic_signs for h in rules["malefic_free_houses"])
+
+
+def _lagna_at(ephemeris: Ephemeris, when: datetime, place: Place) -> int:
+    return sign_index(ephemeris.ascendant(julian_day(when), place.latitude, place.longitude))
+
+
+def day_plan(
+    ephemeris: Ephemeris,
+    place: Place,
+    poruwa_start: datetime,
+    poruwa_end: datetime,
+    bride: Person,
+    groom: Person,
+) -> list[DayTime]:
+    """The dressing, leaving home, stepping down, departure and arrival times around the
+    poruwa window. The ring exchange is in the poruwa window itself. An event with no good
+    window in its range is left out, and the page says so."""
+    rules = load_rules()["day_plan"]
+    local_day = poruwa_start.astimezone(zoneinfo.ZoneInfo(place.timezone)).date()
+    day = _day(ephemeris, local_day, place)
+    if day is None:
+        return []
+    step = timedelta(minutes=int(rules["step_minutes"]))
+    shortest = timedelta(minutes=int(rules["min_minutes"]))
+    found: dict[str, DayTime] = {}
+    for event, spec in rules["events"].items():
+        anchor = poruwa_start if spec["anchor"] == "start" else poruwa_end
+        first = anchor + timedelta(minutes=int(spec["from"]))
+        last = anchor + timedelta(minutes=int(spec["to"]))
+        if "after_event" in spec and spec["after_event"] in found:
+            first = max(
+                first, found[spec["after_event"]].start + timedelta(minutes=int(spec["gap"]))
+            )
+        windows: list[tuple[datetime, datetime, int]] = []
+        run: tuple[datetime, int] | None = None
+        when = first
+        while when <= last:
+            lagna = _lagna_at(ephemeris, when, place)
+            good = _day_time_ok(rules, when, lagna, day, bride, groom)
+            if run and (not good or lagna != run[1]):
+                windows.append((run[0], when, run[1]))
+                run = None
+            if good and run is None:
+                run = (when, lagna)
+            when += step
+        if run:
+            windows.append((run[0], min(when, last), run[1]))
+        least = timedelta(minutes=int(spec["min_minutes"])) if "min_minutes" in spec else shortest
+        windows = [w for w in windows if w[1] - w[0] >= least]
+        if not windows:
+            continue
+        preferred = [w for w in windows if RASHI_NAMES[w[2]] in spec.get("prefer_signs", [])]
+        windows = preferred or windows
+        start, end, lagna = windows[-1] if spec["prefer"] == "latest" else windows[0]
+        found[event] = DayTime(
+            event,
+            start.replace(second=0, microsecond=0),
+            end.replace(second=0, microsecond=0),
+            lagna,
+            (whole_sign_house(lagna, bride.moon_sign), whole_sign_house(lagna, groom.moon_sign)),
+        )
+    return list(found.values())

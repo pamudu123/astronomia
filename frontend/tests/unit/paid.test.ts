@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { type Access, canUse, isReportChapter } from "@/lib/entitlements";
-import { cleanCode, formatPrice, fullReportIncludes } from "@/lib/paid";
+import { cleanCode, formatPrice, fullReportIncludes, pdfPages } from "@/lib/paid";
 import type { ReportRequest } from "@/lib/report";
 import { paidCheck } from "@/lib/paidCheck";
 import en from "@/messages/en.json";
@@ -78,9 +78,15 @@ describe("what the full report includes", () => {
   });
 
   it("promises the wedding dates on a match, and says what a star match is read from", () => {
-    expect(fullReportIncludes(match(full, full))).toEqual(["reading", "explain", "pdf", "wedding", "kept"]);
-    expect(fullReportIncludes(match(star, star))).toEqual(["readingStars", "explain", "pdf", "wedding", "kept"]);
+    expect(fullReportIncludes(match(full, full))).toEqual(["reading", "explain", "deeper", "pdf", "wedding", "kept"]);
+    expect(fullReportIncludes(match(star, star))).toEqual(["readingStars", "explain", "deeperStars", "pdf", "wedding", "kept"]);
     expect(fullReportIncludes(match(full, star))).toContain("readingStars");
+  });
+
+  it("says about how many pages the full PDF has", () => {
+    expect(pdfPages(chart)).toBe(25);
+    expect(pdfPages(match(full, full))).toBe(30);
+    expect(pdfPages(match(star, star))).toBe(20);
   });
 });
 

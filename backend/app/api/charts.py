@@ -353,5 +353,6 @@ def get_labels(lang: Annotated[Lang, Path()]) -> dict[str, Any]:
         "vruksha",
         "porondam_factor",
         "porondam_theme",
+        "marriage",  # the deeper checks of the full porondam report (docs/25)
     )
     return {key: table[key] for key in keys}

@@ -70,6 +70,14 @@ CHAPTERS: dict[str, Chapter] = {
     "match.family": Chapter("explain-match", "Family and children"),
     "match.home": Chapter("explain-match", "Money and home"),
     "match.wellbeing": Chapter("explain-match", "Wellbeing together"),
+    # The deeper checks of the full report (docs/25).
+    "match.ashtakoota": Chapter("explain-match", "The 36-point count (Ashtakoota)"),
+    "match.doshas": Chapter("explain-match", "Papa samya and Naga dosha"),
+    "match.navamsha": Chapter("explain-match", "Your lagnas and navamsha charts"),
+    "match.talking": Chapter("explain-match", "Talking things through"),
+    "match.children": Chapter("explain-match", "Children (D7)"),
+    "match.career": Chapter("explain-match", "Career and moving abroad"),
+    "match.timing": Chapter("explain-match", "Timing: dasha changes and good years"),
     # Several matches that share one person, side by side (backend/app/api/compare.py). Its
     # facts come from the website's server, never from the browser (frontend/app/api/compare).
     "compare.matches": Chapter(
