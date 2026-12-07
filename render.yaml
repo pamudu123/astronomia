@@ -37,6 +37,15 @@ services:
       # money (docs/23). The backend refuses to start with it when the environment is production.
       - key: ASTRONOMIA_PAYMENT_PROVIDER
         value: mock
+      # The key the mock provider signs its notices with, the same in every backend process.
+      - key: ASTRONOMIA_MOCK_SECRET
+        generateValue: true
+      # Where the mock provider sends its notices, as a real provider calls its webhook: the
+      # staging site's https://<site>/api/v1/payments/mock/notify, so they go through the site
+      # and past its staging password as a real one's would. Set in the dashboard. Empty: the
+      # backend takes its own notices without a network call.
+      - key: ASTRONOMIA_MOCK_NOTIFY_URL
+        sync: false
       # Astro chat limits (docs/21): shared with the assistant (copied below) and Vercel's
       # CHAT_KEY. Secret: set in the dashboard, never here. Empty: no chat limits.
       - key: ASTRONOMIA_CHAT_KEY

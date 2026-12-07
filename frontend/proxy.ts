@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { forwardedHeaders } from "@/lib/forward";
 import { LANGUAGE_COOKIE, hasLocale, preferredLocale } from "@/lib/i18n";
-import { stagingAllowed } from "@/lib/staging";
+import { isProviderWebhook, stagingAllowed } from "@/lib/staging";
 
 const NOINDEX = "noindex, nofollow";
 
@@ -20,7 +20,8 @@ const SHARE_HEADERS: Record<string, string> = {
 };
 
 /**
- * 1. On a private staging site, ask for the staging password first.
+ * 1. On a private staging site, ask for the staging password first, except on a payment
+ *    provider's webhook (isProviderWebhook).
  * 2. Calls to /api go on to the backend, with the visitor's sign in and the backend's access key.
  * 3. Every page lives under /si or /en. Anything else is sent to the visitor's language
  *    (the one last chosen, else the browser's).
@@ -28,7 +29,12 @@ const SHARE_HEADERS: Record<string, string> = {
  */
 export function proxy(request: NextRequest) {
   const password = process.env.STAGING_PASSWORD;
-  if (password && !stagingAllowed(request.headers.get("authorization"), password)) {
+  const { pathname } = request.nextUrl;
+  if (
+    password &&
+    !isProviderWebhook(request.method, pathname) &&
+    !stagingAllowed(request.headers.get("authorization"), password)
+  ) {
     return new NextResponse("This is a private staging site.", {
       status: 401,
       headers: {
@@ -38,7 +44,6 @@ export function proxy(request: NextRequest) {
     });
   }
 
-  const { pathname } = request.nextUrl;
   if (pathname.startsWith("/api/")) {
     return NextResponse.next({ request: { headers: forwardedHeaders(request.headers) } });
   }

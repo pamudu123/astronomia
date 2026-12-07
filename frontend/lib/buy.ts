@@ -17,6 +17,9 @@ import { safeNext } from "./supabase";
 
 export type Payment = components["schemas"]["PaymentOut"];
 export type Outcome = components["schemas"]["MockResult"]["outcome"];
+/** How the stand-in provider's notice reaches the server (backend/app/payments/mock.py). */
+export type Delivery = NonNullable<components["schemas"]["MockResult"]["delivery"]>;
+export const DELIVERIES: readonly Delivery[] = ["now", "late", "twice", "wrong_amount"];
 
 /** The report on its way to being bought. */
 export type Basket = {
@@ -76,10 +79,13 @@ export async function getPayment(id: string): Promise<Payment> {
   return (await response.json()) as Payment;
 }
 
-/** Ends a test payment, on the stand-in provider's page. No money is taken. */
-export async function finishTestPayment(id: string, outcome: Outcome): Promise<Payment> {
+/**
+ * Ends a test payment, on the stand-in provider's page. No money is taken. The answer is still
+ * pending: the provider tells the server apart, as a real one calls its webhook.
+ */
+export async function finishTestPayment(id: string, outcome: Outcome, delivery: Delivery = "now"): Promise<Payment> {
   const response = await ensureOk(
-    await accountCall(`/payments/${encodeURIComponent(id)}/mock`, { method: "POST", body: { outcome } }),
+    await accountCall(`/payments/${encodeURIComponent(id)}/mock`, { method: "POST", body: { outcome, delivery } }),
   );
   return (await response.json()) as Payment;
 }

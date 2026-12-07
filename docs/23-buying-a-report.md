@@ -89,8 +89,34 @@ chapters all look at the order, through `report_access()`.
 
 ### The mock provider
 
-It takes no money. The buyer picks how the payment ends, and the mock signs a notice with a key only the
-server process has, which goes through the same check as a real one.
+It takes no money. Since 2026-12-07 it behaves like a hosted payment page and its webhook, so the whole
+path a real provider will use is exercised now:
+
+1. The buyer picks how the payment ends (approve, decline, cancel) and **how the provider tells the
+   server**: at once, late (`ASTRONOMIA_MOCK_LATE_SECONDS`, 10 by default), twice, or for the wrong
+   amount. `POST /v1/payments/{id}/mock` takes the choice and changes nothing: it answers 202 with the
+   payment still pending.
+2. The provider signs a notice with `ASTRONOMIA_MOCK_SECRET` and sends it on its own thread, apart from
+   the buyer's request, to its webhook `POST /v1/payments/mock/notify`. The webhook needs no account and
+   no same site check, only the `X-Mock-Signature` header. It answers 400 to anything not signed, or not
+   for the payment's amount and currency, and the same notice twice makes one order.
+3. The page, in the dialog or on `/{lang}/buy/done`, asks the server until the notice has arrived
+   (`waitForPayment`, up to a minute). A notice for the wrong amount never counts: after a minute the page
+   says it is still waiting.
+
+In the dialog, "Open the test payment as its own page" closes the dialog and goes to
+`/{lang}/buy/test-payment`, as a real provider's page does; the buyer comes back through `/{lang}/buy/done`.
+
+| Setting | Meaning |
+|---|---|
+| `ASTRONOMIA_MOCK_SECRET` | The signing key, shared by every backend process. Empty: a new one each start, enough for one process |
+| `ASTRONOMIA_MOCK_NOTIFY_URL` | Where the notices are sent: the **site's** address, `https://<site>/api/v1/payments/mock/notify`, so they go through the site's forward and past its staging password as a real provider's would. Empty: the backend takes its own notices without a network call |
+| `ASTRONOMIA_MOCK_LATE_SECONDS` | How late a "late" notice comes |
+
+Locally, `ASTRONOMIA_MOCK_NOTIFY_URL=http://localhost:3000/api/v1/payments/mock/notify` sends the notices
+through the Next.js site as on staging. The site lets only `POST` to that one path past the staging
+password (`isProviderWebhook` in `frontend/lib/staging.ts`); the backend's signature check is what
+guards it.
 
 `ASTRONOMIA_PAYMENT_PROVIDER`: `auto` (the default: mock on a developer's computer, off everywhere else),
 `off`, or `mock`. Production refuses to start with `mock`. **With mock on, anyone who can open the site
@@ -105,9 +131,10 @@ update sidera.orders set status = 'void' where provider = 'mock';
 
 1. Choose one that accepts astrology in writing (docs/15; none has yet).
 2. Add its module beside `mock.py` with a `verify` that turns its signed call into a `Notice`.
-3. Add its webhook in `checkout.py`, calling `_take`. It must skip the staging password (docs/15, 7.2).
+3. Add its webhook in `checkout.py`, calling `_take`, as `mock_notify` does. Add its path to
+   `PROVIDER_WEBHOOKS` in `frontend/lib/staging.ts`, so it skips the staging password (docs/15, 7.2).
 4. Add its name to `Settings.payment_provider` and `checkout`, and send the buyer to its page instead of the
-   test page (`BuyApp.tsx`).
+   test page (`BuyApp.tsx`, `BuyDialog.tsx`), with `/{lang}/buy/done` as the page it comes back to.
 5. Then the rest of docs/15, "Before charging anything": receipts, refunds, the immediate delivery
    consent, tax and the terms.
 
@@ -120,6 +147,8 @@ update sidera.orders set status = 'void' where provider = 'mock';
 2. Supabase needs anonymous sign ins and manual linking on (docs/19 says staging has both).
 3. `ASTRONOMIA_PAYMENT_PROVIDER=mock` is set for staging in `render.yaml` (decided 2026-11-24). Leave it
    out of production: there, without it, only free codes unlock.
+4. On staging, set `ASTRONOMIA_MOCK_NOTIFY_URL` to the staging site's webhook address in Render's
+   dashboard. `ASTRONOMIA_MOCK_SECRET` is made by Render (`generateValue`).
 
 ## Known gaps
 
