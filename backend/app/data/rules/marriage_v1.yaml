@@ -106,7 +106,8 @@ ashtakoota:
 # at one point each (Ketu not counted), from the lagna in full, the Moon at a half and Venus at
 # a quarter. Prokerala's sample couple gives 3.75 and 6 (tests/test_marriage.py).
 # Some astrologers also want the groom's total no more than twice the bride's (Yenbeeyes,
-# "Dosha Samyam"): shown as partly balanced.
+# "Dosha Samyam", in a differently weighted system): shown as partly balanced. A bride's total
+# of 0 is balanced whatever the groom's, as the twice rule needs a total to double.
 papa_samya:
   planets: {mars: 1, saturn: 1, sun: 1, rahu: 1}
   houses: [1, 2, 4, 7, 8, 12]
@@ -116,9 +117,12 @@ papa_samya:
 # Naga (sarpa) dosha: Rahu or Ketu in these houses, counted from each point. The houses and
 # points are the usual Tamil definition (AstroVed: lagna, 2, 7, 8; the 1/7 and 2/8 axes from
 # the lagna or the Moon). Both or neither having it is balanced (dosha samyam). The reducing
-# conditions: Jupiter with or aspecting a node (Daily Mirror, "Conjugal blemishes"), and a node
-# in its strong signs, which sources name differently (Rahu exalted in Vrishabha or Mithuna,
-# moolatrikona Kanya, co-ruler of Kumbha; Ketu exalted in Vrischika or Dhanu).
+# conditions: Jupiter in a node's sign or with the node 5th, 7th or 9th from it (the Daily Mirror
+# series discusses Jupiter's protection under other named blemishes), and a node in its strong
+# signs, which sources name differently (Rahu exalted in Vrishabha or Mithuna, moolatrikona
+# Kanya, co-ruler of Kumbha; Ketu exalted in Vrischika or Dhanu). Neither reduction is confirmed
+# for this blemish (docs/26, Q8). As the nodes are opposite, Ketu in Vrischika or Dhanu is Rahu
+# in Vrishabha or Mithuna: one placement can show both reasons.
 naga:
   houses: [1, 2, 7, 8]
   points: [lagna, moon]
@@ -147,9 +151,10 @@ navamsha:
   medium: [[2, 12]]
   friendly_lords_soften: true
 
-# Dasha sandhi: both people's main dasha (mahadasha only) change close together. Under six
-# months is the Tamil Nadu rule most sources give; within a year is the older Kerala rule,
-# shown as the milder tier (sushmajee.com, parasakthifamily.org, brahmanasamskara blog).
+# Dasha sandhi: both people's main dasha (mahadasha only) change close together, in whole days
+# elapsed between the two changes. Prokerala's Kerala porutham report gives six months as the
+# least gap and a year as the ideal; within a year is shown as the milder tier (sushmajee.com,
+# parasakthifamily.org, Prokerala). No source ties either figure to a region or a severity.
 sandhi_days: 183
 sandhi_mild_days: 365
 

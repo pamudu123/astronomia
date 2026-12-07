@@ -11157,6 +11157,15 @@
             "type": "boolean",
             "title": "Softened",
             "default": false
+          },
+          "by_count": {
+            "type": "string",
+            "enum": [
+              "good",
+              "medium",
+              "attention"
+            ],
+            "title": "By Count"
           }
         },
         "type": "object",
@@ -11166,7 +11175,8 @@
           "count",
           "back",
           "lords",
-          "grade"
+          "grade",
+          "by_count"
         ],
         "title": "SignPairOut"
       },

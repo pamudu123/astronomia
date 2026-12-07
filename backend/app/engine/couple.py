@@ -174,7 +174,13 @@ class Sandhi:
 
     @property
     def gap_days(self) -> int:
-        return abs((self.bride_change - self.groom_change).days)
+        return _gap_days(self.bride_change, self.groom_change)
+
+
+def _gap_days(a: datetime, b: datetime) -> int:
+    """Whole days elapsed between two moments, the same whichever comes first. The absolute
+    difference is taken before the days, as `.days` floors a negative difference."""
+    return abs(a - b).days
 
 
 def _changes(
@@ -202,7 +208,7 @@ def sandhi(
     widest = max(days, mild_days or 0)
     for b_when, b_from, b_to in _changes(bride, start, end):
         for g_when, g_from, g_to in _changes(groom, start, end):
-            gap = abs((b_when - g_when).days)
+            gap = _gap_days(b_when, g_when)
             if gap <= widest:
                 found.append(Sandhi(b_when, g_when, b_from, b_to, g_from, g_to, strong=gap <= days))
     return sorted(found, key=lambda s: min(s.bride_change, s.groom_change))

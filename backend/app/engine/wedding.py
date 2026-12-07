@@ -418,11 +418,21 @@ def day_plan(
 ) -> list[DayTime]:
     """The dressing, leaving home, stepping down, departure and arrival times around the
     poruwa window. The ring exchange is in the poruwa window itself. An event with no good
-    window in its range is left out, and the page says so."""
+    window in its range is left out, and the page says so; so is an event that must follow
+    one that was left out (arrival without a departure)."""
     rules = load_rules()["day_plan"]
-    local_day = poruwa_start.astimezone(zoneinfo.ZoneInfo(place.timezone)).date()
-    day = _day(ephemeris, local_day, place)
-    if day is None:
+    zone = zoneinfo.ZoneInfo(place.timezone)
+    days: dict[date, _Day | None] = {}
+
+    def day_of(moment: datetime) -> _Day | None:
+        """Rahu kalaya and the malefics of the moment's own local date, as a search can run
+        past midnight."""
+        local = moment.astimezone(zone).date()
+        if local not in days:
+            days[local] = _day(ephemeris, local, place)
+        return days[local]
+
+    if day_of(poruwa_start) is None:
         return []
     step = timedelta(minutes=int(rules["step_minutes"]))
     shortest = timedelta(minutes=int(rules["min_minutes"]))
@@ -431,16 +441,19 @@ def day_plan(
         anchor = poruwa_start if spec["anchor"] == "start" else poruwa_end
         first = anchor + timedelta(minutes=int(spec["from"]))
         last = anchor + timedelta(minutes=int(spec["to"]))
-        if "after_event" in spec and spec["after_event"] in found:
-            first = max(
-                first, found[spec["after_event"]].start + timedelta(minutes=int(spec["gap"]))
-            )
+        if "after_event" in spec:
+            before = found.get(spec["after_event"])
+            if before is None:
+                continue
+            # From the end of the earlier window: a departure may be taken at any time in it.
+            first = max(first, before.end + timedelta(minutes=int(spec["gap"])))
         windows: list[tuple[datetime, datetime, int]] = []
         run: tuple[datetime, int] | None = None
         when = first
         while when <= last:
             lagna = _lagna_at(ephemeris, when, place)
-            good = _day_time_ok(rules, when, lagna, day, bride, groom)
+            day = day_of(when)
+            good = day is not None and _day_time_ok(rules, when, lagna, day, bride, groom)
             if run and (not good or lagna != run[1]):
                 windows.append((run[0], when, run[1]))
                 run = None

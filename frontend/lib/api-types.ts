@@ -3913,6 +3913,11 @@ export interface components {
              * @default false
              */
             softened: boolean;
+            /**
+             * By Count
+             * @enum {string}
+             */
+            by_count: "good" | "medium" | "attention";
         };
         /**
          * SnapshotHadahan

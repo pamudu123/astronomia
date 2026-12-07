@@ -349,7 +349,8 @@ def naga_pair(bride: Chart, groom: Chart, version: str = DEFAULT_RULES) -> NagaP
 class SignPair:
     """Two signs, the second counted from the first both ways, and how their lords get on.
 
-    `softened` when friendly lords (`softener`) raised the result one step."""
+    `softened` when friendly lords (`softener`) raised the result one step; `by_count` is the
+    grade from the two counts alone, before that, which the counts' sentence follows."""
 
     bride: str
     groom: str
@@ -359,6 +360,7 @@ class SignPair:
     grade: Grade
     softener: Relation | None = None
     softened: bool = False
+    by_count: Grade = "good"
 
 
 RAISE: dict[str, Grade] = {"attention": "medium", "medium": "good", "good": "good"}
@@ -394,6 +396,7 @@ def sign_pair(
         RAISE[grade] if softened else grade,
         softener,
         softened,
+        grade,
     )
 
 

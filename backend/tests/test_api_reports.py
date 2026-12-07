@@ -186,7 +186,7 @@ def test_full_porondam_report(client: TestClient) -> None:
         "Dasha sandhi",
         "Good years to marry",
         "For your reference only",
-        "Customs many families follow",
+        "Customs some families follow",
         "marriage_v1",
     ):
         assert expected in content, expected

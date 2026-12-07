@@ -137,7 +137,7 @@ def deeper_blocks(
             m["lagna"]["row"].format(
                 count=nth(lagna.count), back=nth(lagna.back), lords=m["relation"][lagna.lords]
             ),
-            m["lagna"][lagna.grade],
+            m["lagna"][lagna.by_count],
             *([m["lagna"]["softened"]] if lagna.softened else []),
         ]
         blocks.append(b)
@@ -169,7 +169,7 @@ def deeper_blocks(
                 count=nth(pair.count), back=nth(pair.back), lords=m["relation"][pair.lords]
             ),
             *([n["moons"].format(relation=m["relation"][pair.softener])] if pair.softener else []),
-            n[pair.grade],
+            n[pair.by_count],
             *([n["softened"]] if pair.softened else []),
         ]
         blocks.append(b)

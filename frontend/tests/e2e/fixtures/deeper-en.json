@@ -247,7 +247,8 @@
       "lords": "friends",
       "grade": "good",
       "softener": null,
-      "softened": true
+      "softened": true,
+      "by_count": "medium"
     },
     "navamsha": {
       "bride": {
@@ -282,7 +283,8 @@
         "lords": "mixed",
         "grade": "good",
         "softener": "mixed",
-        "softened": false
+        "softened": false,
+        "by_count": "good"
       }
     },
     "children": {

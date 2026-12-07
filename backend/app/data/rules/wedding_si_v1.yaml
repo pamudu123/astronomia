@@ -76,11 +76,13 @@ malefics: [sun, mars, saturn, rahu, ketu]
 # The other times of the poruwa day (docs/25), around the poruwa window the couple picked.
 # PROVISIONAL. Every source agrees the poruwa is the main nakath and that leaving home, the
 # poruwa, stepping down, the couple's departure and entering the home are timed, outside Rahu
-# kalaya (poruwa.lk, Lankadeepa 2018, Prabhashwara, porondama.com). The lagna rules come from
-# the Lankadeepa article (no malefic in the 6th or 8th from the lagna, the 7th free) and the
-# classical texts (the lagna not the 8th or 12th from either Moon sign); fixed signs are
-# preferred for entering a home (griha pravesha sources). Milk boiling is a New Year and
-# house warming custom, not a wedding one, so it is left out. Sources: docs/25, section 4.
+# kalaya (poruwa.lk, Lankadeepa 2018, Prabhashwara, porondama.com). For the wedding time the
+# Lankadeepa article keeps hard planets out of the 6th and 8th from the lagna and malefic
+# aspects off a strong 7th (an aspect, not an occupant); the poruwa search here checks only
+# that no malefic occupies the 7th (seventh_house_free). The lagna is not the 8th or 12th from
+# either Moon sign (classical texts); fixed signs are preferred for entering a home (griha
+# pravesha sources). Milk boiling is left out: no wedding source we checked includes it.
+# Sources and open questions: docs/25 and docs/26.
 # Each time is a window inside its range, in minutes from the poruwa start or end. The chosen
 # window is the one nearest the poruwa ("latest" before it, "earliest" after it).
 day_plan:
@@ -89,15 +91,15 @@ day_plan:
   min_minutes: 12
   avoid_lagna_house: [8, 12]
   # The 8th house from the lagna free of hard planets (ashtama shuddhi), the rule muhurta
-  # practice keeps for every time. Lankadeepa (2018) also keeps the 6th and 7th free, but for the
-  # poruwa itself; for these other times it would leave most days with one or two times
-  # (docs/25, section 4: for the astrologer).
+  # practice keeps for every time. Keeping the 6th, 7th and 8th all free for these times left
+  # 32 of 40 sample days with two or fewer of the five times (8th only: none). Which rule a
+  # practitioner uses for these times is open (docs/26, Q11).
   malefic_free_houses: [8]
   avoid_rahu_kalaya: true
   events:
     dressing: {anchor: start, from: -300, to: -90, prefer: latest}
     leaving_home: {anchor: start, from: -90, to: -15, prefer: latest}
-    # Lankadeepa: 30 to 45 minutes after going up.
+    # Lankadeepa: about 30 to 35 minutes after going up. Searched to 60 (docs/26, Q13).
     poruwa_down: {anchor: start, from: 30, to: 60, prefer: earliest, min_minutes: 4}
     departure: {anchor: end, from: 120, to: 600, prefer: earliest}
     arrival: {anchor: end, from: 180, to: 720, prefer: earliest, after_event: departure, gap: 30,

@@ -126,6 +126,9 @@ class SignPairOut(BaseModel):
     softener: marriage.Relation | None = None
     # Friendly lords raised the result one step.
     softened: bool = False
+    # The grade from the two counts alone, before softening: the sentence about the counts
+    # follows it, so a 6/8 pair raised to "medium" is never described as 2/12.
+    by_count: Grade
 
 
 class NavamshaPersonOut(BaseModel):
@@ -293,6 +296,7 @@ def _pair_out(pair: marriage.SignPair) -> SignPairOut:
         grade=pair.grade,
         softener=pair.softener,
         softened=pair.softened,
+        by_count=pair.by_count,
     )
 
 

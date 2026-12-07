@@ -1,12 +1,13 @@
 """The deeper marriage checks (docs/25): engine and endpoint."""
 
-from datetime import UTC, datetime
+import copy
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api.charts import EPHEMERIS
-from app.engine import couple, marriage
+from app.engine import couple, marriage, wedding
 from app.engine.chart import compute_chart
 from app.engine.dasha import Period
 from app.engine.panchanga import Place
@@ -182,6 +183,22 @@ def test_sandhi_finds_changes_close_together() -> None:
     assert couple.sandhi(bride, groom, start, end, 60) == []
 
 
+def test_sandhi_gap_is_the_same_whichever_partner_changes_first() -> None:
+    """Changes 183 days and 12 hours apart: 183 whole days, the strong tier, in either order."""
+    start, end = datetime(2027, 1, 1, tzinfo=UTC), datetime(2037, 1, 1, tzinfo=UTC)
+    early = [
+        _period(Body.VENUS, "2010-01-01T00:00:00+00:00", "2030-01-01T00:00:00+00:00"),
+        _period(Body.SUN, "2030-01-01T00:00:00+00:00", "2036-01-01T00:00:00+00:00"),
+    ]
+    late = [
+        _period(Body.MARS, "2023-01-01T00:00:00+00:00", "2030-07-03T12:00:00+00:00"),
+        _period(Body.RAHU, "2030-07-03T12:00:00+00:00", "2048-07-03T00:00:00+00:00"),
+    ]
+    for bride, groom in ((early, late), (late, early)):
+        (found,) = couple.sandhi(bride, groom, start, end, 183, 365)
+        assert (found.gap_days, found.strong) == (183, True)
+
+
 def test_good_windows_need_both() -> None:
     start, end = datetime(2027, 1, 1, tzinfo=UTC), datetime(2030, 1, 1, tzinfo=UTC)
     bride = [(datetime(2027, 1, 1, tzinfo=UTC), datetime(2028, 6, 1, tzinfo=UTC))]
@@ -218,10 +235,24 @@ def test_the_day_plan_keeps_its_order() -> None:
         assert times["dressing"].end <= start
     if "leaving_home" in times:
         assert times["leaving_home"].end <= start
-    if "departure" in times and "arrival" in times:
-        assert times["arrival"].start > times["departure"].start
+    if "arrival" in times:
+        # A departure may be taken at any time in its window: arrival is 30 minutes past its end.
+        assert times["arrival"].start >= times["departure"].end + timedelta(minutes=30)
     for found in times.values():
         assert all(h not in (8, 12) for h in found.lagna_houses)
+
+
+def test_no_arrival_is_offered_without_a_departure(monkeypatch: pytest.MonkeyPatch) -> None:
+    rules = copy.deepcopy(wedding.load_rules())
+    rules["day_plan"]["events"]["departure"].update({"from": 600, "to": 120})  # never searched
+    monkeypatch.setattr(wedding, "load_rules", lambda *_: rules)
+    colombo = Place(6.9271, 79.8612, "Asia/Colombo")
+    start = datetime(2027, 2, 18, 4, 0, tzinfo=UTC)
+    end = datetime(2027, 2, 18, 5, 30, tzinfo=UTC)
+    people = Person(star=3, moon_sign=1), Person(star=16, moon_sign=7)
+    events = {t.event for t in day_plan(EPHEMERIS, colombo, start, end, *people)}
+    assert "departure" not in events
+    assert "arrival" not in events
 
 
 # ---------- the endpoint ----------

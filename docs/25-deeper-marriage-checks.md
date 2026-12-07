@@ -4,7 +4,7 @@ Date: 2026-12-07. Adds checks beyond the 20 Sinhala porondam to the full (paid) 
 
 Every new section is **paid**, and every one says it is **for reference only**: no decision should rest on it. The only free addition is a short note on customs, written as personal belief (docs/18: the site never sells or recommends remedies).
 
-The rules are **provisional** (`marriage_v1`, `provisional: true`) until a practising astrologer confirms them. Section 4 lists what to ask.
+The rules are **provisional** (`marriage_v1`, `provisional: true`) until a practising astrologer confirms them. An independent review checked them against the sources and the code (`docs/26-deeper-checks-independent-verification.md`); the questions still open are in `docs/26-deeper-checks-review.md` (section 4 here summarises them).
 
 ## 1. What a full report now has
 
@@ -24,7 +24,7 @@ The rules are **provisional** (`marriage_v1`, `provisional: true`) until a pract
 | Your first three years | Pick a wedding date: periods, Saturn's stretches and any sandhi in the 3 years after | Yes |
 | The rest of the day | Under each poruwa time found: dressing, leaving home, stepping down, leaving for and entering the new home | (wedding finder) |
 | The full PDF | All of the above, then the AI reading; the buying dialog says about how many pages | |
-| Customs many families follow | Free. Bodhi puja, pirith, dana, lamps: described as personal belief, never sold | |
+| Customs some families follow | Free. Bodhi puja, pirith, dana: described as personal belief that varies by family, never sold | |
 
 Seven AI chapters read the deeper checks: `match.ashtakoota`, `match.doshas`, `match.navamsha`, `match.talking`, `match.children`, `match.career`, `match.timing`. Each opens from an Explain button in its section and prints in the PDF reading. The chapter rules are in `agent/skills/explain-match/SKILL.md`: possibilities only, no verdict, no remedy, no date for an event, and the reference-only sentence once.
 
@@ -49,12 +49,12 @@ The paid lock is on the server: the free `/v1/porondam` answer never carries the
 
 Checked table by table against published sources and the source code of two open astrology programs (Maitreya8, PyJHora).
 
-- **Varna, Graha maitri, Bhakoot, Nadi:** confirmed. onlinejyotish.com (each kootam page), drikpanchang.com (ashta-kuta tutorials), astrotalk.com/matchmaking, aaps.space.
+- **Varna, Graha maitri, Bhakoot, Nadi:** the conventions of this scoring system, as published by onlinejyotish.com (each kootam page), drikpanchang.com (ashta-kuta tutorials), astrotalk.com/matchmaking, aaps.space.
 - **Tara:** confirmed: remainders 3, 5 and 7 are bad, 1.5 points each way. Astrotalk also counts 1 as bad; most sources do not.
-- **Yoni:** the 27 animals are confirmed. The 14×14 table matches aaps.space in all 196 cells.
+- **Yoni:** the 27 animals are confirmed. The 14×14 table matches aaps.space in all 196 cells. Maitreya's published table differs in two cells (horse–deer by partner order, lion–buffalo), and PyJHora gives horse–deer 1.
 - **Gana:** fixed after checking. The groom's group first: Deva {6, 5, 1}, Manushya {6, 6, 0}, Rakshasa {0, 0, 6}. A Deva bride with a Rakshasa groom scores 0; a Rakshasa bride with a Deva groom 1 (onlinejyotish, Astroyogi, Maitreya8).
-- **Vashya:** the groups are confirmed. Sources publish **different matrices**. The site uses onlinejyotish's.
-- **Bands:** under 18 not recommended, 18 to 24 acceptable (shown as "Partly"), 25 or more good (AstroSage, Astrotalk, hindutone).
+- **Vashya:** the groups are confirmed. Sources publish **different matrices**. The site uses onlinejyotish's (all 25 cells match, groom rows); Maitreya's differs in 10 of 25 cells.
+- **Bands:** under 18 not recommended, 18 to under 25 acceptable (shown as "Partly"; 24.5 is Partly), 25 or more good (AstroSage, Astrotalk, hindutone). Drik Panchang reads the total with Bhakoot instead. No Bhakoot or Nadi exception is applied.
 
 ### Papa samya
 
@@ -62,33 +62,33 @@ Mars, Saturn, the Sun and Rahu, 1 point each, in the 1st, 2nd, 4th, 7th, 8th and
 
 - Sources: Prokerala's porutham report (sample: apiorigin.prokerala.com/reports/sample/porutham-tamil-en.pdf), roxyapi.com (porutham vs gun milan), blog.indianastrologysoftware.com/?p=221.
 - A test repeats Prokerala's sample couple exactly: 3.75 and 6.
-- "Partly" when the groom's total is more than twice the bride's (Yenbeeyes, "Dosha Samyam", saptarishisshop.com).
+- "Partly" when the groom's total is more than twice the bride's (Yenbeeyes, "Dosha Samyam", saptarishisshop.com, from a differently weighted system). A bride's total of 0 is Good whatever the groom's: there is nothing to double.
 
 ### Naga dosha
 
 Rahu or Ketu in the 1st, 2nd, 7th or 8th house from the lagna or the Moon (astroved.com, Rahu-Kethu dosham). Both people having it, or neither, is balanced.
 
-Reduced when:
-- Jupiter is with a node or aspects one (Daily Mirror, "Conjugal blemishes visible at a glance").
-- A node is in its strong signs: Rahu in Vrishabha, Mithuna, Kanya or Kumbha; Ketu in Vrischika or Dhanu.
+Reduced when (neither is confirmed for this blemish):
+- Rahu or Ketu is in Jupiter's sign, or 5th, 7th or 9th from Jupiter, counted inclusively from Jupiter. The Daily Mirror series ("Conjugal blemishes visible at a glance") discusses Jupiter's protection under other named blemishes.
+- A node is in its strong signs: Rahu in Vrishabha, Mithuna, Kanya or Kumbha; Ketu in Vrischika or Dhanu. As the nodes are opposite, Ketu in Vrischika or Dhanu is Rahu in Vrishabha or Mithuna, so one placement can give both reasons.
 
 ### Lagna compatibility
 
-Not one of the 20 porondam. The two lagnas are counted from each other: 6/8 needs attention, 2/12 is partly, the rest are good. Lords that are the same planet or friends raise the grade one step (thevedichoroscope.com, horoscope matching).
+Not one of the 20 porondam. The two lagnas are counted from each other: 6/8 needs attention, 2/12 is partly, the rest are good. Lords that are the same planet or friends raise the grade one step (thevedichoroscope.com, horoscope matching). The sentence about the counts always follows the counts (`by_count`), so a 6/8 pair raised to Partly is still described as 6/8.
 
 ### Navamsha
 
-The navamsha lagnas are counted the same way. When the lords of the two Moons' navamsha signs are the same planet or friends, the grade rises one step (a Bhakoot exception, astrosight.ai).
+The navamsha lagnas are counted the same way. When the lords of the two Moons' navamsha signs are the same planet or friends, the grade rises one step (a Bhakoot exception, astrosight.ai). No source gives a grade for comparing two navamsha charts: the page says the grade borrows the lagna rule.
 
 ### Children (D7)
 
-The saptamsha: each sign is cut into 7 parts of 4°17′. An odd sign counts from itself, an even sign from the 7th sign. This is the standard Parashara rule.
+The saptamsha: each sign is cut into 7 parts of exactly 30°/7 (about 4°17′09″). An odd sign counts from itself, an even sign from the 7th sign. This is the standard Parashara rule.
 
 ### Dasha sandhi
 
-Both people's main periods change within 183 days of each other. Within 365 days is shown as the milder tier, the older Kerala rule.
+Both people's main periods change within 183 whole days of each other (the absolute time between the two changes, the same whichever partner changes first). Within 365 days is shown as the milder tier. Prokerala's Kerala porutham report gives six months as the least gap and a year as the ideal; no source ties either figure to a region or a severity.
 
-- Sources: sushmajee.com (sandhi), parasakthifamily.org (dasa porutham), astrosight.ai (dasha sandhi in matching).
+- Sources: sushmajee.com (sandhi), parasakthifamily.org (dasa porutham), astrosight.ai (dasha sandhi in matching), client-api.prokerala.com/reports/sample/porutham-kerala-en.pdf.
 
 ### Good years to marry
 
@@ -97,11 +97,11 @@ A period (or sub-period) of Venus, the 7th house ruler or a planet in the 7th ho
 ### The rest of the wedding day
 
 Each time is a stretch where:
-- The rising sign at the venue is not the 8th or 12th from either Moon sign.
+- The rising sign at the venue is not the 8th or 12th from either person's Moon sign.
 - The 8th house from that lagna is free of hard planets.
-- It is outside Rahu kalaya.
+- It is outside Rahu kalaya. Rahu kalaya and the planets' signs are those of each moment's own date, as a search can run past midnight.
 
-Event windows: dressing 5 hours to 90 minutes before the poruwa; leaving home 90 to 15 minutes before; stepping down 30 to 60 minutes after going up (Lankadeepa, 2018); leaving for the new home 2 to 10 hours after; entering it 30 minutes or more after leaving, preferring fixed signs. Milk boiling is not shown: no wedding source supports it.
+Event windows: dressing 5 hours to 90 minutes before the poruwa; leaving home 90 to 15 minutes before; stepping down 30 to 60 minutes after going up (Lankadeepa says about 30 to 35); leaving for the new home 2 to 10 hours after; entering it at least 30 minutes after the departure window ends, preferring fixed signs. With no departure time, no arrival is offered. Every time is worked out for the venue. Milk boiling is not shown: no wedding source we checked includes it.
 
 Sources:
 - Lankadeepa (2018) wedding nakath article
@@ -112,17 +112,12 @@ Sources:
 
 ## 4. For the astrologer
 
-Every item here is something no source settles. All the rest of section 3 is confirmed by at least one published source. The site shows every rule as provisional until these are answered.
+The full question list, with what the site does now and a line for each answer, is `docs/26-deeper-checks-review.md` (Q1 to Q17). The independent review (`docs/26-deeper-checks-independent-verification.md`) settled the transcription of the Vashya, Yoni and Gana tables, Prokerala's worked Papa samya totals and the D7 division. A practitioner still has to decide:
 
-1. **Vashya matrix.** onlinejyotish, Astrotalk and Astroyogi publish different tables. Which does the astrologer use?
-2. **Yoni, horse with deer.** 3 points (aaps.space, used here) or 1 (PyJHora, nrihearts)?
-3. **Navamsha lagna comparison.** No source gives a table for counting the two navamsha lagnas. The site uses the lagna rule (6/8 attention, 2/12 partly) by analogy. Is that how it is read?
-4. **Lagna compatibility positions.** Sources disagree on which counts are hard. The site uses 6/8 attention and 2/12 partly.
-5. **Naga dosha, the nodes' strong signs.** Sources name Rahu's exaltation differently (Vrishabha or Mithuna). The site counts Vrishabha, Mithuna, Kanya and Kumbha for Rahu, and Vrischika and Dhanu for Ketu.
-6. **Wedding-day lagna rule.** Lankadeepa keeps the 6th, 7th and 8th free of hard planets for the poruwa itself. Applied to the other times of the day, that left most days with one or two of the five times (tested on 40 random days). So the site keeps only the 8th free for those times, the rule muhurta practice keeps for every time. Is that acceptable, or do the other times need the poruwa's rule?
-7. **Leaving for the new home at night.** The window runs up to 10 hours after the poruwa ends, so it can fall after dark. Do Sri Lankan astrologers allow a night departure?
-8. **Dressing time.** Sources disagree. The site uses 5 hours to 90 minutes before the poruwa.
-9. **Ashtakoota bands.** 18 to 24 is shown as "Partly". Drik Panchang makes the bands depend on Bhakoot instead. Is the simple banding acceptable for a Sri Lankan audience?
+- Which school to follow for the Bhakoot and Nadi exceptions and the Naga dosha reductions.
+- The lagna and navamsha couple grades (both are the site's own rule).
+- The wedding-day rules: the houses kept free for the times other than the poruwa, the event windows and how late the departure may be.
+- The timing rules: the sandhi gaps, the good-years filters and the Saturn stretches.
 
 ## 5. Still to do
 

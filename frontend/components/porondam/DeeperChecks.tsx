@@ -300,7 +300,7 @@ export function DeeperChecks({ lang, labels, request, brideName, groomName, fact
           <p>
             {fill(m.lagna.row, { count: nth(lagna.count), back: nth(lagna.back), lords: m.relation[lagna.lords] ?? lagna.lords })}
           </p>
-          <p>{m.lagna[lagna.grade]}</p>
+          <p>{m.lagna[lagna.by_count]}</p>
           {lagna.softened && <p className={styles.soft}>{m.lagna.softened}</p>}
           <Reference m={m} />
         </article>
@@ -342,7 +342,7 @@ export function DeeperChecks({ lang, labels, request, brideName, groomName, fact
           {navamsha.pair.softener && (
             <p>{fill(m.navamsha.moons, { relation: m.relation[navamsha.pair.softener] ?? navamsha.pair.softener })}</p>
           )}
-          <p>{m.navamsha[navamsha.pair.grade]}</p>
+          <p>{m.navamsha[navamsha.pair.by_count]}</p>
           {navamsha.pair.softened && <p className={styles.soft}>{m.navamsha.softened}</p>}
           {explain("match.navamsha")}
           <Reference m={m} />
