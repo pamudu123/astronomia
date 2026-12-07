@@ -1,5 +1,5 @@
 import type { Labels, Planet } from "@/lib/hadahan";
-import { rashiGlyph } from "@/lib/rashi";
+import { RASHI } from "@/lib/rashi";
 
 import styles from "./Kendara.module.css";
 
@@ -76,7 +76,7 @@ type Props = {
   numbered?: boolean;
   /** A short line under the title. */
   subtitle?: string;
-  /** The lagna sign's key ("simha"), drawn as its glyph in the middle. */
+  /** The lagna sign's key ("simha"), drawn as its picture in the middle. */
   lagna?: string;
   /** False draws the lines at once, without drawing them in (small charts for checking). */
   drawIn?: boolean;
@@ -96,7 +96,8 @@ export function Kendara({
   lagna,
   drawIn = true,
 }: Props) {
-  const glyph = lagna ? rashiGlyph(lagna) : undefined;
+  // The same sign picture as the "Lagna Dhanu" line under the chart, so the two match.
+  const glyph = lagna ? RASHI.find((rashi) => rashi.key === lagna)?.image : undefined;
   // The middle box runs from 100 to 200. With a glyph, it sits above the title.
   const titleY = glyph ? (subtitle ? 170 : 180) : 146;
   const marked = highlight === undefined ? [] : [highlight].flat();
@@ -157,10 +158,10 @@ export function Kendara({
       {glyph && (
         <image
           href={glyph}
-          x="127"
-          y={subtitle ? 106 : 112}
-          width="46"
-          height="46"
+          x="124"
+          y={subtitle ? 104 : 108}
+          width="52"
+          height="52"
           className={styles.lagnaGlyph}
           data-lagna-glyph={lagna}
           aria-hidden="true"
