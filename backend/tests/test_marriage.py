@@ -121,8 +121,8 @@ def test_rahu_and_ketu_are_always_opposite_so_naga_reads_both() -> None:
         assert point.house in (1, 2, 7, 8)
     # Rahu in the 1st means Ketu in the 7th: both count.
     nodes = {(p.point, p.house) for p in found.points}
-    for point, house in list(nodes):
-        assert (point, (house + 5) % 12 + 1) in nodes
+    for base, house in list(nodes):
+        assert (base, (house + 5) % 12 + 1) in nodes
 
 
 def test_lagna_and_navamsha_pairs() -> None:
