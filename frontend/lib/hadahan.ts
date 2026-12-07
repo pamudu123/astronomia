@@ -1,4 +1,5 @@
 import type { components } from "./api-types";
+import type { MarriageLabels } from "./deeper";
 import type { Locale } from "./i18n";
 
 export type Hadahan = components["schemas"]["HadahanResponse"];
@@ -40,6 +41,8 @@ export type Labels = {
   porondam_factor: Record<string, { name: string; meaning: string }>;
   /** Life areas for the porondam summary chart, in order. Missing from an older backend. */
   porondam_theme?: Record<string, { name: string; factors: string[] }>;
+  /** The deeper checks of the full porondam report (docs/25). Missing from an older backend. */
+  marriage?: MarriageLabels;
 };
 
 export type BirthRequest = {

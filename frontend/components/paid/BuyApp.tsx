@@ -10,7 +10,7 @@ import { type Basket, type Payment, backOf, keepBasket, loadBasket, startPayment
 import type { Access } from "@/lib/entitlements";
 import { fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { type CouponQuote, applyCoupon, cleanCode, formatPrice, fullReportIncludes, unlockReport } from "@/lib/paid";
+import { type CouponQuote, applyCoupon, cleanCode, formatPrice, fullReportIncludes, pdfPages, unlockReport } from "@/lib/paid";
 import type { ReportRequest } from "@/lib/report";
 import { RequestError } from "@/lib/request";
 
@@ -276,7 +276,7 @@ export function Checkout({ lang, t, paid, basket, access, onUnlocked, onPayment,
         <h3 className={styles.smallTitle}>{t.includesTitle}</h3>
         <ul className={styles.includes}>
           {fullReportIncludes(report, basket.kuja).map((line) => (
-            <li key={line}>{paid.includes[line]}</li>
+            <li key={line}>{fill(paid.includes[line], { pages: pdfPages(report) })}</li>
           ))}
         </ul>
       </section>

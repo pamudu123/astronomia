@@ -20,7 +20,7 @@ import { FreeNote, GetFullReport, VersionBadge } from "@/components/paid/ReportS
 import { SaveGate } from "@/components/account/SaveGate";
 import { ShareButton } from "@/components/ShareButton";
 import { type PageContext, matchContext } from "@/lib/assistant/context";
-import { type ChapterId, MATCH_EXTRA, MATCH_PLACES, MATCH_READING, MATCH_TOPICS } from "@/lib/assistant/explain";
+import { type ChapterId, MATCH_DEEPER, MATCH_EXTRA, MATCH_PLACES, MATCH_READING, MATCH_TOPICS } from "@/lib/assistant/explain";
 import { coupleYearsContext, matchReadingContext, weddingReadingContext } from "@/lib/assistant/pages";
 import { type Labels, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -47,6 +47,7 @@ import { Check } from "./Check";
 import { CompareMatches } from "./CompareMatches";
 import { CoupleRoad, type CoupleRoadText } from "./CoupleRoad";
 import { CoupleTimeline } from "./CoupleTimeline";
+import { DeeperChecks, Observances } from "./DeeperChecks";
 import { FactorVisual } from "./FactorVisual";
 import { MatchGlance } from "./MatchGlance";
 import styles from "./Porondam.module.css";
@@ -140,6 +141,8 @@ function PorondamResultPage({
   // (shared with "Years ahead for the couple") and the wedding dates once searched.
   const [timelineData, setTimelineData] = useState<Timeline | null>(null);
   const [weddingFound, setWeddingFound] = useState<Wedding | null>(null);
+  // The deeper checks of a paid report, once loaded: their chapters read them.
+  const [deeperFacts, setDeeperFacts] = useState<PageContext | null>(null);
   useEffect(() => {
     if (!request || !timeline) return;
     let live = true;
@@ -161,9 +164,16 @@ function PorondamResultPage({
     [facts, weddingFound],
   );
   // The years ahead only on the couple's own match (a shared one has no birth details to ask
-  // with); the wedding dates once a search has found some.
+  // with); the wedding dates once a search has found some; the deeper checks once a paid report
+  // has loaded them.
   const chapters = MATCH_READING.filter(
-    (id) => !MATCH_EXTRA.includes(id) || (id === "match.years" ? Boolean(request && timeline) : Boolean(weddingFacts)),
+    (id) =>
+      !MATCH_EXTRA.includes(id) ||
+      (id === "match.years"
+        ? Boolean(request && timeline)
+        : MATCH_DEEPER.includes(id)
+          ? Boolean(deeperFacts)
+          : Boolean(weddingFacts)),
   );
   // The years ahead chip once the couple's timeline has loaded, so it always has facts to read.
   const topics = MATCH_TOPICS.filter((id) => id !== "match.years" || Boolean(yearsFacts));
@@ -172,6 +182,7 @@ function PorondamResultPage({
   const extraFor: Partial<Record<ChapterId, PageContext | null>> = {
     "match.years": yearsFacts,
     "match.wedding": weddingFacts,
+    ...Object.fromEntries(MATCH_DEEPER.map((id) => [id, deeperFacts])),
   };
   const { forPdf, aiNotice } = useReading(
     { ids: [...chapters, ...topics.filter((id) => !chapters.includes(id))], factsFor: (id) => (id in extraFor ? (extraFor[id] ?? null) : facts) },
@@ -536,6 +547,20 @@ function PorondamResultPage({
         )}
       </section>
 
+      {/* The deeper checks of the full report (docs/25), each for reference only. */}
+      {request && (
+        <DeeperChecks
+          lang={lang}
+          labels={labels}
+          request={request}
+          brideName={nameOf(bride, f.bride)}
+          groomName={nameOf(groom, f.groom)}
+          facts={facts}
+          onFacts={setDeeperFacts}
+        />
+      )}
+      <Observances labels={labels} />
+
       {/* The life topic chips: one part of life together each; the years ahead with the timeline. */}
       <TopicChips
         chapters={topics}
@@ -590,7 +615,7 @@ function PorondamResultPage({
         chapters={chapters}
         lang={lang}
         facts={facts}
-        extra={{ "match.years": yearsFacts, "match.wedding": weddingFacts }}
+        extra={extraFor}
         reading="matchReading"
         diagram={(id) => <MatchDiagram id={id} result={result} labels={labels} />}
         pdf={Boolean(request)}

@@ -1,0 +1,569 @@
+{
+  "status": "ok",
+  "waiting_for": null,
+  "time": null,
+  "deeper": {
+    "rule_set": "marriage_v1",
+    "provisional": true,
+    "full": true,
+    "glance": [
+      {
+        "id": "ashtakoota",
+        "grade": "attention",
+        "checked": true
+      },
+      {
+        "id": "papa_samya",
+        "grade": "attention",
+        "checked": true
+      },
+      {
+        "id": "naga",
+        "grade": "good",
+        "checked": true
+      },
+      {
+        "id": "lagna",
+        "grade": "good",
+        "checked": true
+      },
+      {
+        "id": "navamsha",
+        "grade": "good",
+        "checked": true
+      },
+      {
+        "id": "sandhi",
+        "grade": "good",
+        "checked": true
+      }
+    ],
+    "ashtakoota": {
+      "kootas": [
+        {
+          "id": "varna",
+          "points": 0.0,
+          "out_of": 1,
+          "facts": {
+            "bride": "brahmana",
+            "groom": "vaishya"
+          }
+        },
+        {
+          "id": "vashya",
+          "points": 0.0,
+          "out_of": 2,
+          "facts": {
+            "bride": "keeta",
+            "groom": "manava"
+          }
+        },
+        {
+          "id": "tara",
+          "points": 1.5,
+          "out_of": 3,
+          "facts": {
+            "from_bride": 5,
+            "from_groom": 6
+          }
+        },
+        {
+          "id": "yoni",
+          "points": 2.0,
+          "out_of": 4,
+          "facts": {
+            "bride": "deer",
+            "groom": "buffalo"
+          }
+        },
+        {
+          "id": "graha",
+          "points": 0.5,
+          "out_of": 5,
+          "facts": {
+            "bride": "mars",
+            "groom": "mercury"
+          }
+        },
+        {
+          "id": "gana",
+          "points": 1.0,
+          "out_of": 6,
+          "facts": {
+            "bride": "rakshasa",
+            "groom": "deva"
+          }
+        },
+        {
+          "id": "bhakoot",
+          "points": 7.0,
+          "out_of": 7,
+          "facts": {
+            "count": 11,
+            "back": 3
+          }
+        },
+        {
+          "id": "nadi",
+          "points": 0.0,
+          "out_of": 8,
+          "facts": {
+            "bride": "aadi",
+            "groom": "aadi"
+          }
+        }
+      ],
+      "total": 12.0,
+      "out_of": 36,
+      "enough": 18,
+      "grade": "attention"
+    },
+    "papa_samya": {
+      "bride": {
+        "total": 3.75,
+        "points": [
+          {
+            "planet": "mars",
+            "point": "lagna",
+            "house": 12,
+            "weight": 1.0
+          },
+          {
+            "planet": "saturn",
+            "point": "lagna",
+            "house": 7,
+            "weight": 1.0
+          },
+          {
+            "planet": "saturn",
+            "point": "moon",
+            "house": 4,
+            "weight": 0.5
+          },
+          {
+            "planet": "saturn",
+            "point": "venus",
+            "house": 12,
+            "weight": 0.25
+          },
+          {
+            "planet": "sun",
+            "point": "venus",
+            "house": 2,
+            "weight": 0.25
+          },
+          {
+            "planet": "rahu",
+            "point": "moon",
+            "house": 12,
+            "weight": 0.5
+          },
+          {
+            "planet": "rahu",
+            "point": "venus",
+            "house": 8,
+            "weight": 0.25
+          }
+        ]
+      },
+      "groom": {
+        "total": 2.75,
+        "points": [
+          {
+            "planet": "saturn",
+            "point": "lagna",
+            "house": 7,
+            "weight": 1.0
+          },
+          {
+            "planet": "sun",
+            "point": "lagna",
+            "house": 1,
+            "weight": 1.0
+          },
+          {
+            "planet": "sun",
+            "point": "venus",
+            "house": 12,
+            "weight": 0.25
+          },
+          {
+            "planet": "rahu",
+            "point": "moon",
+            "house": 4,
+            "weight": 0.5
+          }
+        ]
+      },
+      "grade": "attention"
+    },
+    "naga": {
+      "bride": {
+        "present": false,
+        "reduced": false,
+        "points": [],
+        "cancellations": [
+          {
+            "id": "jupiter_aspects_node",
+            "applies": false
+          },
+          {
+            "id": "node_in_signs",
+            "applies": false
+          },
+          {
+            "id": "ketu_in_signs",
+            "applies": false
+          }
+        ]
+      },
+      "groom": {
+        "present": false,
+        "reduced": false,
+        "points": [],
+        "cancellations": [
+          {
+            "id": "jupiter_aspects_node",
+            "applies": true
+          },
+          {
+            "id": "node_in_signs",
+            "applies": false
+          },
+          {
+            "id": "ketu_in_signs",
+            "applies": false
+          }
+        ]
+      },
+      "comparison": "neither",
+      "grade": "good"
+    },
+    "lagna": {
+      "bride": "simha",
+      "groom": "kataka",
+      "count": 12,
+      "back": 2,
+      "lords": "friends",
+      "grade": "good",
+      "softener": null,
+      "softened": true,
+      "by_count": "medium"
+    },
+    "navamsha": {
+      "bride": {
+        "lagna": "mithuna",
+        "seventh": "dhanu",
+        "seventh_lord": "jupiter",
+        "seventh_lord_house": 8,
+        "venus": "kataka",
+        "venus_house": 2,
+        "jupiter": "makara",
+        "jupiter_house": 8,
+        "moon": "meena",
+        "moon_lord": "jupiter"
+      },
+      "groom": {
+        "lagna": "dhanu",
+        "seventh": "mithuna",
+        "seventh_lord": "mercury",
+        "seventh_lord_house": 1,
+        "venus": "mesha",
+        "venus_house": 5,
+        "jupiter": "tula",
+        "jupiter_house": 11,
+        "moon": "vrishabha",
+        "moon_lord": "venus"
+      },
+      "pair": {
+        "bride": "mithuna",
+        "groom": "dhanu",
+        "count": 7,
+        "back": 7,
+        "lords": "mixed",
+        "grade": "good",
+        "softener": "mixed",
+        "softened": false,
+        "by_count": "good"
+      }
+    },
+    "children": {
+      "bride": {
+        "d7_lagna": "tula",
+        "d7_lagna_lord": "venus",
+        "d7_jupiter": "kanya",
+        "d7_jupiter_house": 12,
+        "d7_fifth": "kumbha",
+        "d7_fifth_lord": "saturn",
+        "fifth": {
+          "house": 5,
+          "sign": "dhanu",
+          "lord": "jupiter",
+          "lord_house": 4,
+          "planets": []
+        },
+        "jupiter_sign": "vrischika",
+        "jupiter_house": 4
+      },
+      "groom": {
+        "d7_lagna": "vrishabha",
+        "d7_lagna_lord": "venus",
+        "d7_jupiter": "makara",
+        "d7_jupiter_house": 9,
+        "d7_fifth": "kanya",
+        "d7_fifth_lord": "mercury",
+        "fifth": {
+          "house": 5,
+          "sign": "vrischika",
+          "lord": "mars",
+          "lord_house": 11,
+          "planets": []
+        },
+        "jupiter_sign": "simha",
+        "jupiter_house": 2
+      }
+    },
+    "talking": {
+      "bride": {
+        "mercury_sign": "mesha",
+        "mercury_house": 9,
+        "third": {
+          "house": 3,
+          "sign": "tula",
+          "lord": "venus",
+          "lord_house": 8,
+          "planets": [
+            "rahu"
+          ]
+        }
+      },
+      "groom": {
+        "mercury_sign": "kataka",
+        "mercury_house": 1,
+        "third": {
+          "house": 3,
+          "sign": "kanya",
+          "lord": "mercury",
+          "lord_house": 1,
+          "planets": [
+            "moon"
+          ]
+        }
+      }
+    },
+    "career": {
+      "bride": [
+        {
+          "house": 9,
+          "sign": "mesha",
+          "lord": "mars",
+          "lord_house": 12,
+          "planets": [
+            "sun",
+            "mercury",
+            "ketu"
+          ]
+        },
+        {
+          "house": 10,
+          "sign": "vrishabha",
+          "lord": "venus",
+          "lord_house": 8,
+          "planets": []
+        },
+        {
+          "house": 12,
+          "sign": "kataka",
+          "lord": "moon",
+          "lord_house": 4,
+          "planets": [
+            "mars"
+          ]
+        }
+      ],
+      "groom": [
+        {
+          "house": 9,
+          "sign": "meena",
+          "lord": "jupiter",
+          "lord_house": 2,
+          "planets": []
+        },
+        {
+          "house": 10,
+          "sign": "mesha",
+          "lord": "mars",
+          "lord_house": 11,
+          "planets": []
+        },
+        {
+          "house": 12,
+          "sign": "mithuna",
+          "lord": "mercury",
+          "lord_house": 1,
+          "planets": [
+            "ketu"
+          ]
+        }
+      ]
+    },
+    "sandhi": [],
+    "good_years": {
+      "start": "2026-12-01",
+      "end": "2036-12-01",
+      "bride_lords": [
+        "venus",
+        "saturn"
+      ],
+      "groom_lords": [
+        "venus",
+        "saturn"
+      ],
+      "jupiter_houses": [
+        2,
+        5,
+        7,
+        9,
+        11
+      ],
+      "jupiter_for": [
+        "bride"
+      ],
+      "both": [
+        {
+          "start": "2027-02-18",
+          "end": "2027-06-25",
+          "from_before": false,
+          "continues": false
+        }
+      ],
+      "bride": [
+        {
+          "start": "2027-02-18",
+          "end": "2027-06-25",
+          "from_before": false,
+          "continues": false
+        },
+        {
+          "start": "2027-11-26",
+          "end": "2028-01-31",
+          "from_before": false,
+          "continues": false
+        },
+        {
+          "start": "2029-04-13",
+          "end": "2029-08-24",
+          "from_before": false,
+          "continues": false
+        },
+        {
+          "start": "2034-07-14",
+          "end": "2035-04-06",
+          "from_before": false,
+          "continues": false
+        }
+      ],
+      "groom": [
+        {
+          "start": "2026-12-01",
+          "end": "2027-09-05",
+          "from_before": true,
+          "continues": false
+        },
+        {
+          "start": "2030-11-17",
+          "end": "2033-07-18",
+          "from_before": false,
+          "continues": false
+        }
+      ]
+    },
+    "first_years": {
+      "wedding_date": "2027-06-10",
+      "start": "2027-06-10",
+      "end": "2030-06-10",
+      "bride": {
+        "periods": [
+          {
+            "main": "sun",
+            "sub": "saturn",
+            "start": "2027-06-10",
+            "end": "2028-01-31"
+          },
+          {
+            "main": "sun",
+            "sub": "mercury",
+            "start": "2028-01-31",
+            "end": "2028-12-06"
+          },
+          {
+            "main": "sun",
+            "sub": "ketu",
+            "start": "2028-12-06",
+            "end": "2029-04-13"
+          },
+          {
+            "main": "sun",
+            "sub": "venus",
+            "start": "2029-04-13",
+            "end": "2030-04-13"
+          },
+          {
+            "main": "moon",
+            "sub": "moon",
+            "start": "2030-04-13",
+            "end": "2030-06-10"
+          }
+        ],
+        "saturn": []
+      },
+      "groom": {
+        "periods": [
+          {
+            "main": "jupiter",
+            "sub": "saturn",
+            "start": "2027-06-10",
+            "end": "2027-09-05"
+          },
+          {
+            "main": "jupiter",
+            "sub": "mercury",
+            "start": "2027-09-05",
+            "end": "2029-12-11"
+          },
+          {
+            "main": "jupiter",
+            "sub": "ketu",
+            "start": "2029-12-11",
+            "end": "2030-06-10"
+          }
+        ],
+        "saturn": [
+          {
+            "start": "2027-06-10",
+            "end": "2027-10-20",
+            "from_before": true,
+            "continues": false,
+            "kind": "ashtama"
+          },
+          {
+            "start": "2028-02-23",
+            "end": "2029-08-08",
+            "from_before": false,
+            "continues": false,
+            "kind": "ashtama"
+          },
+          {
+            "start": "2029-10-05",
+            "end": "2030-04-17",
+            "from_before": false,
+            "continues": false,
+            "kind": "ashtama"
+          }
+        ]
+      },
+      "saturn_for_both": [],
+      "sandhi": []
+    }
+  }
+}

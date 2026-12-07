@@ -1,0 +1,118 @@
+{
+  "status": "ok",
+  "waiting_for": null,
+  "time": null,
+  "provisional": true,
+  "poruwa_start": {
+    "utc": "2027-06-10T04:00:00Z",
+    "local": "2027-06-10T09:30:00+05:30",
+    "clock": "09:30",
+    "date": "2027-06-10"
+  },
+  "poruwa_end": {
+    "utc": "2027-06-10T04:40:00Z",
+    "local": "2027-06-10T10:10:00+05:30",
+    "clock": "10:10",
+    "date": "2027-06-10"
+  },
+  "times": [
+    {
+      "key": "dressing",
+      "name": "Dressing",
+      "start": {
+        "utc": "2027-06-09T23:00:00Z",
+        "local": "2027-06-10T04:30:00+05:30",
+        "clock": "04:30",
+        "date": "2027-06-10"
+      },
+      "end": {
+        "utc": "2027-06-10T00:52:00Z",
+        "local": "2027-06-10T06:22:00+05:30",
+        "clock": "06:22",
+        "date": "2027-06-10"
+      },
+      "lagna": "Vrishabha",
+      "bride_house": 7,
+      "groom_house": 9
+    },
+    {
+      "key": "leaving_home",
+      "name": "Leaving home for the poruwa",
+      "start": {
+        "utc": "2027-06-10T03:02:00Z",
+        "local": "2027-06-10T08:32:00+05:30",
+        "clock": "08:32",
+        "date": "2027-06-10"
+      },
+      "end": {
+        "utc": "2027-06-10T03:45:00Z",
+        "local": "2027-06-10T09:15:00+05:30",
+        "clock": "09:15",
+        "date": "2027-06-10"
+      },
+      "lagna": "Kataka",
+      "bride_house": 9,
+      "groom_house": 11
+    },
+    {
+      "key": "poruwa_down",
+      "name": "Stepping down from the poruwa",
+      "start": {
+        "utc": "2027-06-10T04:30:00Z",
+        "local": "2027-06-10T10:00:00+05:30",
+        "clock": "10:00",
+        "date": "2027-06-10"
+      },
+      "end": {
+        "utc": "2027-06-10T05:00:00Z",
+        "local": "2027-06-10T10:30:00+05:30",
+        "clock": "10:30",
+        "date": "2027-06-10"
+      },
+      "lagna": "Kataka",
+      "bride_house": 9,
+      "groom_house": 11
+    },
+    {
+      "key": "departure",
+      "name": "Leaving for the new home",
+      "start": {
+        "utc": "2027-06-10T11:04:00Z",
+        "local": "2027-06-10T16:34:00+05:30",
+        "clock": "16:34",
+        "date": "2027-06-10"
+      },
+      "end": {
+        "utc": "2027-06-10T13:16:00Z",
+        "local": "2027-06-10T18:46:00+05:30",
+        "clock": "18:46",
+        "date": "2027-06-10"
+      },
+      "lagna": "Vrischika",
+      "bride_house": 1,
+      "groom_house": 3
+    },
+    {
+      "key": "arrival",
+      "name": "Entering the new home",
+      "start": {
+        "utc": "2027-06-10T11:34:00Z",
+        "local": "2027-06-10T17:04:00+05:30",
+        "clock": "17:04",
+        "date": "2027-06-10"
+      },
+      "end": {
+        "utc": "2027-06-10T13:14:00Z",
+        "local": "2027-06-10T18:44:00+05:30",
+        "clock": "18:44",
+        "date": "2027-06-10"
+      },
+      "lagna": "Vrischika",
+      "bride_house": 1,
+      "groom_house": 3
+    }
+  ],
+  "missing": [],
+  "ring_text": "The ring exchange and the tying of the fingers take place within the poruwa time.",
+  "note": "Each time is chosen by the rising sign at the venue: not the 8th or 12th from either person's Moon sign, with no hard planet in the 8th from it, and outside Rahu kalaya. For your reference only: confirm every time with your astrologer before you plan."
+}

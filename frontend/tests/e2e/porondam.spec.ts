@@ -689,7 +689,8 @@ test("a star match's full report lists what it gains", async ({ page }) => {
   const lines = [
     "The full AI reading, from the two birth stars",
     "Explain buttons on every main place",
-    "The full PDF with the AI reading",
+    "The 36-point Ashtakoota count beside the 20 porondam",
+    "The full PDF with the AI reading, about 20 pages",
     "Wedding nakath for this couple: engagement, poruwa and homecoming",
     "Kept in My reports, and on any device if you sign in",
   ];

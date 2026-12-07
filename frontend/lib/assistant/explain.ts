@@ -35,6 +35,13 @@ export type ChapterId =
   | "match.family"
   | "match.home"
   | "match.wellbeing"
+  | "match.ashtakoota"
+  | "match.doshas"
+  | "match.navamsha"
+  | "match.talking"
+  | "match.children"
+  | "match.career"
+  | "match.timing"
   | "chart.summary"
   | "chart.combinations"
   | "chart.saturn"
@@ -72,6 +79,13 @@ export const CHAPTER_SPOT: Record<ChapterId, SpotName> = {
   "match.family": "family",
   "match.home": "houses",
   "match.wellbeing": "lotus",
+  "match.ashtakoota": "checklist",
+  "match.doshas": "shield",
+  "match.navamsha": "constellation",
+  "match.talking": "moon",
+  "match.children": "family",
+  "match.career": "travel",
+  "match.timing": "periods",
   "chart.summary": "compass",
   "chart.combinations": "constellation",
   "chart.saturn": "saturn",
@@ -105,15 +119,37 @@ export const MATCH_READING: ChapterId[] = [
   "match.styles",
   "match.years",
   "match.wedding",
+  "match.ashtakoota",
+  "match.doshas",
+  "match.navamsha",
+  "match.talking",
+  "match.children",
+  "match.career",
+  "match.timing",
   "match.summary",
 ];
 
 /**
- * Match chapters that need data the page loads apart from the match: the couple's years ahead
- * (with both birth details on the person's own match) and the wedding dates (once searched).
- * Left out of the reading until there is something to read them from.
+ * The chapters on the deeper checks of the full report (docs/25). They read the deeper checks,
+ * which only a paid report loads.
  */
-export const MATCH_EXTRA: ChapterId[] = ["match.years", "match.wedding"];
+export const MATCH_DEEPER: ChapterId[] = [
+  "match.ashtakoota",
+  "match.doshas",
+  "match.navamsha",
+  "match.talking",
+  "match.children",
+  "match.career",
+  "match.timing",
+];
+
+/**
+ * Match chapters that need data the page loads apart from the match: the couple's years ahead
+ * (with both birth details on the person's own match), the wedding dates (once searched) and
+ * the deeper checks (on a paid report). Left out of the reading until there is something to
+ * read them from.
+ */
+export const MATCH_EXTRA: ChapterId[] = ["match.years", "match.wedding", ...MATCH_DEEPER];
 
 /** The explain buttons on the match page, and the chapters each one shows (docs/17, section 3). */
 export const MATCH_PLACES = {

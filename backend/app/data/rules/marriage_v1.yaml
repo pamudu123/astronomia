@@ -1,0 +1,169 @@
+# The deeper marriage checks of the paid porondam report, version 1 (docs/25).
+#
+# Ashtakoota (the 36 point North Indian count), Papa samya, Naga (Rahu-Ketu) dosha, lagna
+# porondam, the navamsha (D9) comparison, dasha sandhi and the good years to marry.
+#
+# PROVISIONAL: every table here is from published sources that disagree in places. A practising
+# astrologer has not confirmed them yet. The open questions are in docs/25, section 4.
+# The star groups for Gana, Yoni and Nadi are the porondam rule set's own (porondam_si_v3), so
+# the two counts never disagree about which group a star is in.
+
+version: marriage_v1
+provisional: true
+
+# Natural friendship between the planets (Parashara). Rahu and Ketu are not used.
+friends:
+  sun: [moon, mars, jupiter]
+  moon: [sun, mercury]
+  mars: [sun, moon, jupiter]
+  mercury: [sun, venus]
+  jupiter: [sun, moon, mars]
+  venus: [mercury, saturn]
+  saturn: [mercury, venus]
+enemies:
+  sun: [venus, saturn]
+  moon: []
+  mars: [mercury]
+  mercury: [moon]
+  jupiter: [mercury, venus]
+  venus: [sun, moon]
+  saturn: [sun, moon, mars]
+
+ashtakoota:
+  # Varna by Moon sign, highest first: 1 point when the groom's is the same or higher.
+  varna:
+    brahmana: [kataka, vrischika, meena]
+    kshatriya: [mesha, simha, dhanu]
+    vaishya: [vrishabha, kanya, makara]
+    shudra: [mithuna, tula, kumbha]
+  # Vashya group by Moon sign. Dhanu and Makara change group half way through the sign.
+  vashya_signs:
+    chatushpada: [mesha, vrishabha]
+    manava: [mithuna, kanya, tula, kumbha]
+    jalachara: [kataka, meena]
+    vanachara: [simha]
+    keeta: [vrischika]
+  vashya_split:
+    dhanu: [manava, chatushpada]  # first 15 degrees, then the rest
+    makara: [chatushpada, jalachara]
+  # Points out of 2, the groom's group first, then the bride's. Sources disagree on this table
+  # (docs/25): this is onlinejyotish's (vashya-kootam, published bride by groom, turned here).
+  # Astrotalk differs in the four cells with vanachara; Astroyogi uses 1.5 in places.
+  vashya_points:
+    chatushpada: {chatushpada: 2, manava: 1, jalachara: 1, vanachara: 0, keeta: 1}
+    manava: {chatushpada: 1, manava: 2, jalachara: 0.5, vanachara: 0, keeta: 0}
+    jalachara: {chatushpada: 1, manava: 0.5, jalachara: 2, vanachara: 1, keeta: 1}
+    vanachara: {chatushpada: 0, manava: 0, jalachara: 1, vanachara: 2, keeta: 0}
+    keeta: {chatushpada: 1, manava: 1, jalachara: 1, vanachara: 0, keeta: 2}
+  # Tara: each star counted from the other, in nines. These remainders do not agree; each good
+  # direction is 1.5 points (onlinejyotish, hindutone; Astrotalk also counts 1 as bad).
+  tara_bad: [3, 5, 7]
+  # Yoni points out of 4, by the porondam table's animal names. The widely reproduced symmetric
+  # table (aaps.space, all 196 cells). PyJHora and nrihearts give horse-deer 1, not 3 (docs/25).
+  yoni_order: [horse, elephant, goat, snake, dog, cat, rat, cow, buffalo, tiger, deer, monkey, mongoose, lion]
+  yoni_points:
+    - [4, 2, 2, 3, 2, 2, 2, 1, 0, 1, 3, 3, 2, 1]
+    - [2, 4, 3, 3, 2, 2, 2, 2, 3, 1, 2, 3, 2, 0]
+    - [2, 3, 4, 2, 1, 2, 1, 3, 3, 1, 2, 0, 3, 1]
+    - [3, 3, 2, 4, 2, 1, 1, 1, 1, 2, 2, 2, 0, 2]
+    - [2, 2, 1, 2, 4, 2, 1, 2, 2, 1, 0, 2, 1, 1]
+    - [2, 2, 2, 1, 2, 4, 0, 2, 2, 1, 3, 3, 2, 1]
+    - [2, 2, 1, 1, 1, 0, 4, 2, 2, 2, 2, 2, 1, 2]
+    - [1, 2, 3, 1, 2, 2, 2, 4, 3, 0, 3, 2, 2, 1]
+    - [0, 3, 3, 1, 2, 2, 2, 3, 4, 1, 2, 2, 2, 1]
+    - [1, 1, 1, 2, 1, 1, 2, 0, 1, 4, 1, 1, 2, 1]
+    - [3, 2, 2, 2, 0, 3, 2, 3, 2, 1, 4, 2, 2, 1]
+    - [3, 3, 0, 2, 2, 3, 2, 2, 2, 1, 2, 4, 3, 2]
+    - [2, 2, 3, 0, 1, 2, 1, 2, 2, 2, 2, 3, 4, 2]
+    - [1, 0, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 4]
+  # Graha maitri: the two Moon sign lords, by how each regards the other (onlinejyotish,
+  # aaps.space and PyJHora give the same 7 by 7 table these produce).
+  graha_points:
+    same: 5
+    friend_friend: 5
+    friend_neutral: 4
+    neutral_neutral: 3
+    friend_enemy: 1
+    neutral_enemy: 0.5
+    enemy_enemy: 0
+  # Gana points out of 6, the groom's group first, then the bride's (onlinejyotish, Astroyogi,
+  # Maitreya8): a Deva groom with a Rakshasa bride 1, a Rakshasa groom with a Deva bride 0.
+  gana_points:
+    deva: {deva: 6, manushya: 5, rakshasa: 1}
+    manushya: {deva: 6, manushya: 6, rakshasa: 0}
+    rakshasa: {deva: 0, manushya: 0, rakshasa: 6}
+  # Bhakoot: the two Moon signs counted from each other. These pairs score 0, the rest 7.
+  bhakoot_bad: [[2, 12], [5, 9], [6, 8]]
+  # Nadi: the same group scores 0, different groups 8.
+  # The usual guide (AstroSage, Astrotalk, hindutone): under 18 is not recommended, 18 to 24
+  # acceptable, 25 or more good.
+  enough: 18
+  good_from: 25
+
+# Papa samya: the hard planets in these houses, counted from each point, add to a person's
+# total. The bride's total should not be more than the groom's. This is the rule Prokerala's
+# porutham report, RoxyAPI and indianastrologysoftware publish: Mars, Saturn, the Sun and Rahu
+# at one point each (Ketu not counted), from the lagna in full, the Moon at a half and Venus at
+# a quarter. Prokerala's sample couple gives 3.75 and 6 (tests/test_marriage.py).
+# Some astrologers also want the groom's total no more than twice the bride's (Yenbeeyes,
+# "Dosha Samyam", in a differently weighted system): shown as partly balanced. A bride's total
+# of 0 is balanced whatever the groom's, as the twice rule needs a total to double.
+papa_samya:
+  planets: {mars: 1, saturn: 1, sun: 1, rahu: 1}
+  houses: [1, 2, 4, 7, 8, 12]
+  points: {lagna: 1, moon: 0.5, venus: 0.25}
+  at_most_times: 2
+
+# Naga (sarpa) dosha: Rahu or Ketu in these houses, counted from each point. The houses and
+# points are the usual Tamil definition (AstroVed: lagna, 2, 7, 8; the 1/7 and 2/8 axes from
+# the lagna or the Moon). Both or neither having it is balanced (dosha samyam). The reducing
+# conditions: Jupiter in a node's sign or with the node 5th, 7th or 9th from it (the Daily Mirror
+# series discusses Jupiter's protection under other named blemishes), and a node in its strong
+# signs, which sources name differently (Rahu exalted in Vrishabha or Mithuna, moolatrikona
+# Kanya, co-ruler of Kumbha; Ketu exalted in Vrischika or Dhanu). Neither reduction is confirmed
+# for this blemish (docs/26, Q8). As the nodes are opposite, Ketu in Vrischika or Dhanu is Rahu
+# in Vrishabha or Mithuna: one placement can show both reasons.
+naga:
+  houses: [1, 2, 7, 8]
+  points: [lagna, moon]
+  cancellations:
+    - id: jupiter_aspects_node
+    - id: node_in_signs
+      signs: [vrishabha, mithuna, kanya, kumbha]
+    - id: ketu_in_signs
+      signs: [vrischika, dhanu]
+
+# Lagna compatibility: the groom's lagna counted from the bride's, both included. Not one of
+# the 20 Sinhala porondam: an extra check astrologers make on the whole charts. 6/8 is the
+# hardest and 2/12 weaker, as for Bhakoot (thevedichoroscope.com, KP practice); lords that are
+# the same planet or friends raise the result one step, as they soften Bhakoot.
+lagna:
+  attention: [[6, 8]]
+  medium: [[2, 12]]
+  friendly_lords_soften: true
+
+# The two navamsha lagnas, counted the same way. No source gives a table for this, so it
+# follows the lagna rule by analogy. The published navamsha check is the lords of the two Moons'
+# navamsha signs being the same or friends (a Bhakoot exception, astrosight.ai): when they are,
+# the result rises one step.
+navamsha:
+  attention: [[6, 8]]
+  medium: [[2, 12]]
+  friendly_lords_soften: true
+
+# Dasha sandhi: both people's main dasha (mahadasha only) change close together, in whole days
+# elapsed between the two changes. Prokerala's Kerala porutham report gives six months as the
+# least gap and a year as the ideal; within a year is shown as the milder tier (sushmajee.com,
+# parasakthifamily.org, Prokerala). No source ties either figure to a region or a severity.
+sandhi_days: 183
+sandhi_mild_days: 365
+
+# Good years to marry: a period ruled by Venus, the 7th house ruler or a planet in the 7th
+# house (onlinejyotish lesson 151, Daily Mirror), and, for the bride, Jupiter in one of these
+# houses from her Moon sign (guru bala, Muhurta Ganapati 104-107: tradition checks it for the
+# bride; 1, 3, 6 and 10 are allowed only with remedies and 4, 8 and 12 not, so neither counts).
+good_years:
+  jupiter_houses: [2, 5, 7, 9, 11]
+  jupiter_for: [bride]
+  # Windows shorter than this are left out.
+  min_days: 30

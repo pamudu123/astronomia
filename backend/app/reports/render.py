@@ -8,10 +8,12 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from app.api.charts import ChartOut, HadahanBuild, HadahanRequest, KujaOut, chart_out
+from app.api.marriage import DeeperOut
 from app.api.porondam import FactorOut, PersonOut, PorondamBuild
 from app.engine.zodiac import RASHI
 from app.explain.labels import Lang, labels
 from app.reports.artwork import chapter_uri, cover_uri, glyph, rashi_uri, section_uris
+from app.reports.deeper import deeper_blocks
 from app.reports.format import (
     coordinates_line,
     format_date,
@@ -452,9 +454,11 @@ def render_porondam(
     reading: Sequence[Chapter] = (),
     *,
     full: bool = True,
+    deeper: DeeperOut | None = None,
 ) -> bytes:
-    """The match's report. `full` is the paid one, with the cover, the contents and the AI
-    reading; the free one is a short report of what the free page shows."""
+    """The match's report. `full` is the paid one, with the cover, the contents, the deeper
+    checks (docs/25) and the AI reading; the free one is a short report of what the free page
+    shows."""
     response = build.response
     assert response.bride and response.groom and response.match, "only a finished match prints"
     table = labels(lang)
@@ -480,6 +484,11 @@ def render_porondam(
     if b_chart is not None and g_chart is not None:
         for person, found in ((people[0], b_chart), (people[1], g_chart)):
             charts.append(_chart(chart_out(found, lang), lang, "rashi", person["name"]))
+
+    deeper_section = None
+    if full and deeper is not None:
+        deeper_section = deeper_blocks(deeper, table, (people[0]["name"], people[1]["name"]), lang)
+        rule_sets.append(deeper.rule_set)
 
     factors = [_factor(f, table) for f in result.factors]
     hard_checks = [_factor(f, table) for f in result.hard_checks]
@@ -512,6 +521,7 @@ def render_porondam(
         "hard_checks": hard_checks,
         "factors": factors,
         "kuja": kuja,
+        "deeper": deeper_section,
         "charts": charts,
         "about": _about(
             lang, f"{report['method_porondam']} {report['porondam_provisional']}", rule_sets, today

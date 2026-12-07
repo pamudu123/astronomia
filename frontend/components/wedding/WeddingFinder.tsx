@@ -27,6 +27,7 @@ import { useHydrated } from "@/lib/useHydrated";
 import { useAssistantContext } from "@/components/assistant/PageContext";
 import { weddingContext, weddingSearchContext } from "@/lib/assistant/pages";
 
+import { DayPlan } from "./DayPlan";
 import { SearchProgress } from "./SearchProgress";
 import styles from "./Wedding.module.css";
 import { WeddingGate } from "./WeddingGate";
@@ -231,6 +232,16 @@ export function WeddingFinder({
                           ))}
                         </ul>
                       </details>
+                      {/* The rest of the day around this poruwa time, in this language only. */}
+                      {ceremony.key === "poruwa" && translated && (
+                        <DayPlan
+                          lang={lang}
+                          t={t.day}
+                          request={request}
+                          poruwa={{ start: item.start.utc, end: item.end.utc }}
+                          placeId={shown.place?.id}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>

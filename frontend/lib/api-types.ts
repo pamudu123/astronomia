@@ -190,6 +190,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/porondam/deeper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Porondam Deeper
+         * @description The deeper marriage checks of the full report. Facts and grades; dates are UTC.
+         */
+        post: operations["porondam_deeper_v1_porondam_deeper_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/forecast": {
         parameters: {
             query?: never;
@@ -467,6 +487,26 @@ export interface paths {
          * @description Good dates and times for the engagement, the poruwa and the homecoming, with reasons.
          */
         post: operations["wedding_nakath_v1_wedding_nakath_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/wedding-nakath/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wedding Day Plan
+         * @description The other timed parts of the wedding day around a chosen poruwa window.
+         */
+        post: operations["wedding_day_plan_v1_wedding_nakath_day_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1153,6 +1193,25 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** AshtakootaOut */
+        AshtakootaOut: {
+            /** Kootas */
+            kootas: components["schemas"]["KootaOut"][];
+            /** Total */
+            total: number;
+            /**
+             * Out Of
+             * @default 36
+             */
+            out_of: number;
+            /** Enough */
+            enough: number;
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "good" | "medium" | "attention";
+        };
         /** Ask */
         Ask: {
             /** Browser */
@@ -1370,6 +1429,13 @@ export interface components {
             /** Punya Difference */
             punya_difference: number | null;
         };
+        /** CancelOut */
+        CancelOut: {
+            /** Id */
+            id: string;
+            /** Applies */
+            applies: boolean;
+        };
         /** CancellationOut */
         CancellationOut: {
             /** Id */
@@ -1410,6 +1476,13 @@ export interface components {
             sides: components["schemas"]["Side"][];
             /** Max Others */
             max_others: number;
+        };
+        /** CareerOut */
+        CareerOut: {
+            /** Bride */
+            bride: components["schemas"]["HouseOut"][];
+            /** Groom */
+            groom: components["schemas"]["HouseOut"][];
         };
         /** CeremonyOut */
         CeremonyOut: {
@@ -1569,6 +1642,29 @@ export interface components {
             /** Mode */
             mode: string;
         };
+        /** ChildrenOut */
+        ChildrenOut: {
+            bride: components["schemas"]["ChildrenPersonOut"];
+            groom: components["schemas"]["ChildrenPersonOut"];
+        };
+        /** ChildrenPersonOut */
+        ChildrenPersonOut: {
+            /** D7 Lagna */
+            d7_lagna: string;
+            d7_lagna_lord: components["schemas"]["Body"];
+            /** D7 Jupiter */
+            d7_jupiter: string;
+            /** D7 Jupiter House */
+            d7_jupiter_house: number;
+            /** D7 Fifth */
+            d7_fifth: string;
+            d7_fifth_lord: components["schemas"]["Body"];
+            fifth: components["schemas"]["HouseOut"];
+            /** Jupiter Sign */
+            jupiter_sign: string;
+            /** Jupiter House */
+            jupiter_house: number;
+        };
         /** CompareIn */
         CompareIn: {
             report: components["schemas"]["PorondamReport"];
@@ -1698,9 +1794,9 @@ export interface components {
             /** Balance Years */
             balance_years: number;
             /** Periods */
-            periods: components["schemas"]["PeriodOut"][];
+            periods: components["schemas"]["app__api__charts__PeriodOut"][];
             /** Current */
-            current: components["schemas"]["PeriodOut"][];
+            current: components["schemas"]["app__api__charts__PeriodOut"][];
         };
         /** DashaSubOut */
         DashaSubOut: {
@@ -1715,6 +1811,140 @@ export interface components {
              * Format: date
              */
             end: string;
+        };
+        /** DayPlanRequest */
+        DayPlanRequest: {
+            /** Bride */
+            bride: components["schemas"]["FullPerson"] | components["schemas"]["QuickPerson"];
+            /** Groom */
+            groom: components["schemas"]["FullPerson"] | components["schemas"]["QuickPerson"];
+            /** Place Id */
+            place_id?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Timezone */
+            timezone?: string | null;
+            /**
+             * Months
+             * @default 6
+             * @enum {integer}
+             */
+            months: 3 | 6 | 12 | 24;
+            /** Ceremonies */
+            ceremonies?: ("engagement" | "poruwa" | "homecoming")[];
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "si" | "en";
+            /**
+             * Poruwa Start
+             * Format: date-time
+             */
+            poruwa_start: string;
+            /**
+             * Poruwa End
+             * Format: date-time
+             */
+            poruwa_end: string;
+        };
+        /** DayPlanResponse */
+        DayPlanResponse: {
+            /** Status */
+            status: string;
+            /** Waiting For */
+            waiting_for?: string | null;
+            time?: components["schemas"]["TimeResolveResponse"] | null;
+            /** Provisional */
+            provisional?: boolean | null;
+            poruwa_start?: components["schemas"]["LocalTimeOut"] | null;
+            poruwa_end?: components["schemas"]["LocalTimeOut"] | null;
+            /**
+             * Times
+             * @default []
+             */
+            times: components["schemas"]["DayTimeOut"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing: string[];
+            /** Ring Text */
+            ring_text?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** DayTimeOut */
+        DayTimeOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "dressing" | "leaving_home" | "poruwa_down" | "departure" | "arrival";
+            /** Name */
+            name: string;
+            start: components["schemas"]["LocalTimeOut"];
+            end: components["schemas"]["LocalTimeOut"];
+            /** Lagna */
+            lagna: string;
+            /** Bride House */
+            bride_house: number;
+            /** Groom House */
+            groom_house: number;
+        };
+        /** DeeperOut */
+        DeeperOut: {
+            /** Rule Set */
+            rule_set: string;
+            /** Provisional */
+            provisional: boolean;
+            /** Full */
+            full: boolean;
+            /** Glance */
+            glance: components["schemas"]["GlanceRow"][];
+            ashtakoota: components["schemas"]["AshtakootaOut"];
+            papa_samya?: components["schemas"]["PapaSamyaOut"] | null;
+            naga?: components["schemas"]["NagaOut"] | null;
+            lagna?: components["schemas"]["SignPairOut"] | null;
+            navamsha?: components["schemas"]["NavamshaOut"] | null;
+            children?: components["schemas"]["ChildrenOut"] | null;
+            talking?: components["schemas"]["TalkingOut"] | null;
+            career?: components["schemas"]["CareerOut"] | null;
+            /** Sandhi */
+            sandhi?: components["schemas"]["SandhiOut"][] | null;
+            good_years?: components["schemas"]["GoodYearsOut"] | null;
+            first_years?: components["schemas"]["FirstYearsOut"] | null;
+        };
+        /** DeeperRequest */
+        DeeperRequest: {
+            /** Bride */
+            bride: components["schemas"]["FullPerson"] | components["schemas"]["QuickPerson"];
+            /** Groom */
+            groom: components["schemas"]["FullPerson"] | components["schemas"]["QuickPerson"];
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "si" | "en";
+            /** Wedding Date */
+            wedding_date?: string | null;
+            /** As Of */
+            as_of?: string | null;
+        };
+        /** DeeperResponse */
+        DeeperResponse: {
+            /** Status */
+            status: string;
+            /** Waiting For */
+            waiting_for?: ("bride" | "groom") | null;
+            time?: components["schemas"]["TimeResolveResponse"] | null;
+            deeper?: components["schemas"]["DeeperOut"] | null;
         };
         /**
          * DrawingIn
@@ -1876,6 +2106,37 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** FirstYearsOut */
+        FirstYearsOut: {
+            /**
+             * Wedding Date
+             * Format: date
+             */
+            wedding_date: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            bride: components["schemas"]["FirstYearsPersonOut"];
+            groom: components["schemas"]["FirstYearsPersonOut"];
+            /** Saturn For Both */
+            saturn_for_both: components["schemas"]["WindowOut"][];
+            /** Sandhi */
+            sandhi: components["schemas"]["SandhiOut"][];
+        };
+        /** FirstYearsPersonOut */
+        FirstYearsPersonOut: {
+            /** Periods */
+            periods: components["schemas"]["app__api__marriage__PeriodOut"][];
+            /** Saturn */
+            saturn: components["schemas"]["SaturnSpanOut"][];
+        };
         /** ForecastOut */
         ForecastOut: {
             /** Rule Set */
@@ -1938,6 +2199,46 @@ export interface components {
              * @default
              */
             name: string;
+        };
+        /**
+         * GlanceRow
+         * @description One row of the at-a-glance panel. `grade` is None for a part read without a grade
+         *     (children, talking, work and travel) or that needs full birth details it does not have.
+         */
+        GlanceRow: {
+            /** Id */
+            id: string;
+            /** Grade */
+            grade: ("good" | "medium" | "attention") | null;
+            /** Checked */
+            checked: boolean;
+        };
+        /** GoodYearsOut */
+        GoodYearsOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Bride Lords */
+            bride_lords: components["schemas"]["Body"][];
+            /** Groom Lords */
+            groom_lords: components["schemas"]["Body"][];
+            /** Jupiter Houses */
+            jupiter_houses: number[];
+            /** Jupiter For */
+            jupiter_for: ("bride" | "groom")[];
+            /** Both */
+            both: components["schemas"]["WindowOut"][];
+            /** Bride */
+            bride: components["schemas"]["WindowOut"][];
+            /** Groom */
+            groom: components["schemas"]["WindowOut"][];
         };
         /** GuestMerge */
         GuestMerge: {
@@ -2066,6 +2367,18 @@ export interface components {
             from_theme: string;
             /** To Theme */
             to_theme: string;
+        };
+        /** HouseOut */
+        HouseOut: {
+            /** House */
+            house: number;
+            /** Sign */
+            sign: string;
+            lord: components["schemas"]["Body"];
+            /** Lord House */
+            lord_house: number;
+            /** Planets */
+            planets: components["schemas"]["Body"][];
         };
         /** JourneyOut */
         JourneyOut: {
@@ -2219,6 +2532,19 @@ export interface components {
         KeyDateOut: {
             change: components["schemas"]["ChangeOut"];
             counted: components["schemas"]["CountedOut"];
+        };
+        /** KootaOut */
+        KootaOut: {
+            /** Id */
+            id: string;
+            /** Points */
+            points: number;
+            /** Out Of */
+            out_of: number;
+            /** Facts */
+            facts: {
+                [key: string]: string | number;
+            };
         };
         /** KujaOut */
         KujaOut: {
@@ -2502,6 +2828,32 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** NagaOut */
+        NagaOut: {
+            bride: components["schemas"]["NagaPersonOut"];
+            groom: components["schemas"]["NagaPersonOut"];
+            /**
+             * Comparison
+             * @enum {string}
+             */
+            comparison: "both" | "neither" | "bride_only" | "groom_only";
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "good" | "medium" | "attention";
+        };
+        /** NagaPersonOut */
+        NagaPersonOut: {
+            /** Present */
+            present: boolean;
+            /** Reduced */
+            reduced: boolean;
+            /** Points */
+            points: components["schemas"]["NodePointOut"][];
+            /** Cancellations */
+            cancellations: components["schemas"]["CancelOut"][];
+        };
         /** NameCheckOut */
         NameCheckOut: {
             /** Si */
@@ -2571,6 +2923,33 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["NameSourceOut"][];
         };
+        /** NavamshaOut */
+        NavamshaOut: {
+            bride: components["schemas"]["NavamshaPersonOut"];
+            groom: components["schemas"]["NavamshaPersonOut"];
+            pair: components["schemas"]["SignPairOut"];
+        };
+        /** NavamshaPersonOut */
+        NavamshaPersonOut: {
+            /** Lagna */
+            lagna: string;
+            /** Seventh */
+            seventh: string;
+            seventh_lord: components["schemas"]["Body"];
+            /** Seventh Lord House */
+            seventh_lord_house: number;
+            /** Venus */
+            venus: string;
+            /** Venus House */
+            venus_house: number;
+            /** Jupiter */
+            jupiter: string;
+            /** Jupiter House */
+            jupiter_house: number;
+            /** Moon */
+            moon: string;
+            moon_lord: components["schemas"]["Body"];
+        };
         /** NearbyLetterOut */
         NearbyLetterOut: {
             /** Minutes */
@@ -2589,6 +2968,14 @@ export interface components {
             latin: string;
             /** Text */
             text: string;
+        };
+        /** NodePointOut */
+        NodePointOut: {
+            node: components["schemas"]["Body"];
+            /** Point */
+            point: string;
+            /** House */
+            house: number;
         };
         /** OffsetOption */
         OffsetOption: {
@@ -2733,6 +3120,33 @@ export interface components {
             /** Skipped Note */
             skipped_note?: string | null;
         };
+        /** PapaPersonOut */
+        PapaPersonOut: {
+            /** Total */
+            total: number;
+            /** Points */
+            points: components["schemas"]["PapaPointOut"][];
+        };
+        /** PapaPointOut */
+        PapaPointOut: {
+            planet: components["schemas"]["Body"];
+            /** Point */
+            point: string;
+            /** House */
+            house: number;
+            /** Weight */
+            weight: number;
+        };
+        /** PapaSamyaOut */
+        PapaSamyaOut: {
+            bride: components["schemas"]["PapaPersonOut"];
+            groom: components["schemas"]["PapaPersonOut"];
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "good" | "medium" | "attention";
+        };
         /** PaymentOut */
         PaymentOut: {
             /**
@@ -2759,25 +3173,6 @@ export interface components {
              * @constant
              */
             provider: "mock";
-        };
-        /** PeriodOut */
-        PeriodOut: {
-            lord: components["schemas"]["Body"];
-            /**
-             * Start
-             * Format: date-time
-             */
-            start: string;
-            /**
-             * End
-             * Format: date-time
-             */
-            end: string;
-            /**
-             * Sub
-             * @default []
-             */
-            sub: components["schemas"]["PeriodOut"][];
         };
         /** PersonOut */
         PersonOut: {
@@ -3150,6 +3545,27 @@ export interface components {
             /** Paid Reports */
             paid_reports: boolean;
         };
+        /** SandhiOut */
+        SandhiOut: {
+            /**
+             * Bride Change
+             * Format: date
+             */
+            bride_change: string;
+            /**
+             * Groom Change
+             * Format: date
+             */
+            groom_change: string;
+            bride_from: components["schemas"]["Body"];
+            bride_to: components["schemas"]["Body"];
+            groom_from: components["schemas"]["Body"];
+            groom_to: components["schemas"]["Body"];
+            /** Gap Days */
+            gap_days: number;
+            /** Strong */
+            strong: boolean;
+        };
         /** SaturnOut */
         SaturnOut: {
             /**
@@ -3168,6 +3584,28 @@ export interface components {
             continues: boolean;
             /** Text */
             text: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "erashtaka" | "ashtama";
+        };
+        /** SaturnSpanOut */
+        SaturnSpanOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** From Before */
+            from_before: boolean;
+            /** Continues */
+            continues: boolean;
             /**
              * Kind
              * @enum {string}
@@ -3391,9 +3829,9 @@ export interface components {
             /** Balance Years */
             balance_years: number | null;
             /** Periods */
-            periods: components["schemas"]["PeriodOut"][];
+            periods: components["schemas"]["app__api__charts__PeriodOut"][];
             /** Current */
-            current: components["schemas"]["PeriodOut"][];
+            current: components["schemas"]["app__api__charts__PeriodOut"][];
         };
         /**
          * SharedHadahan
@@ -3447,6 +3885,39 @@ export interface components {
             name: string;
             /** Letters */
             letters: string[];
+        };
+        /** SignPairOut */
+        SignPairOut: {
+            /** Bride */
+            bride: string;
+            /** Groom */
+            groom: string;
+            /** Count */
+            count: number;
+            /** Back */
+            back: number;
+            /**
+             * Lords
+             * @enum {string}
+             */
+            lords: "same" | "friends" | "neutral" | "enemies" | "mixed";
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "good" | "medium" | "attention";
+            /** Softener */
+            softener?: ("same" | "friends" | "neutral" | "enemies" | "mixed") | null;
+            /**
+             * Softened
+             * @default false
+             */
+            softened: boolean;
+            /**
+             * By Count
+             * @enum {string}
+             */
+            by_count: "good" | "medium" | "attention";
         };
         /**
          * SnapshotHadahan
@@ -3693,6 +4164,19 @@ export interface components {
             house_from_lagna: number;
             /** House From Moon */
             house_from_moon: number;
+        };
+        /** TalkingOut */
+        TalkingOut: {
+            bride: components["schemas"]["TalkingPersonOut"];
+            groom: components["schemas"]["TalkingPersonOut"];
+        };
+        /** TalkingPersonOut */
+        TalkingPersonOut: {
+            /** Mercury Sign */
+            mercury_sign: string;
+            /** Mercury House */
+            mercury_house: number;
+            third: components["schemas"]["HouseOut"];
         };
         /** ThemeLine */
         ThemeLine: {
@@ -3980,6 +4464,23 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** WindowOut */
+        WindowOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** From Before */
+            from_before: boolean;
+            /** Continues */
+            continues: boolean;
+        };
         /** YearMonthOut */
         YearMonthOut: {
             /** Month */
@@ -4034,6 +4535,25 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PeriodOut */
+        app__api__charts__PeriodOut: {
+            lord: components["schemas"]["Body"];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Sub
+             * @default []
+             */
+            sub: components["schemas"]["app__api__charts__PeriodOut"][];
+        };
         /** KeepIn */
         app__api__compare__KeepIn: {
             report: components["schemas"]["PorondamReport"];
@@ -4068,6 +4588,21 @@ export interface components {
             /**
              * End
              * Format: date-time
+             */
+            end: string;
+        };
+        /** PeriodOut */
+        app__api__marriage__PeriodOut: {
+            main: components["schemas"]["Body"];
+            sub: components["schemas"]["Body"];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
              */
             end: string;
         };
@@ -4392,6 +4927,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimelineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    porondam_deeper_v1_porondam_deeper_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeeperRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeeperResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4866,6 +5434,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeddingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wedding_day_plan_v1_wedding_nakath_day_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanResponse"];
                 };
             };
             /** @description Validation Error */

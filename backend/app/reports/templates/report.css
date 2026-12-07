@@ -624,6 +624,28 @@ html[lang="si"] .table-tight th {
   background: #f1eee6;
   color: #6b6558;
 }
+.pill-medium {
+  background: #f6edd2;
+  color: #6f4e0f;
+}
+
+/* The deeper checks (docs/25): one block per check, each for reference only. */
+.deeper-block {
+  margin-top: 6mm;
+}
+.deeper-block h3 .pill {
+  margin-left: 2mm;
+  vertical-align: middle;
+}
+.deeper-headline {
+  margin-top: 1mm;
+  font-family: "Marcellus", "Noto Sans Sinhala";
+  font-size: 16pt;
+}
+.deeper-block .reference {
+  margin-top: 1.5mm;
+  font-style: italic;
+}
 
 .box {
   border: 0.8pt solid #8a6212;

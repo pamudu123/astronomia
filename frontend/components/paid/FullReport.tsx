@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useContext, useId } from "react";
 
+import { fill } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { formatPrice, fullReportIncludes } from "@/lib/paid";
+import { formatPrice, fullReportIncludes, pdfPages } from "@/lib/paid";
 
 import { BuyButton, BuyInvite } from "./BuyInvite";
 import styles from "./FullReport.module.css";
@@ -98,7 +99,7 @@ export function FullReport({ lang }: { lang: Locale }) {
 
       <ul className={styles.includes}>
         {fullReportIncludes(report, kuja).map((line) => (
-          <li key={line}>{t.includes[line]}</li>
+          <li key={line}>{fill(t.includes[line], { pages: pdfPages(report) })}</li>
         ))}
       </ul>
 

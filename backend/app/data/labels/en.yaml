@@ -538,6 +538,20 @@ wedding:
   tara_janma: "The day's star is the birth star of one of you (janma tara), which some avoid."
   note: "These dates follow general rules and your birth stars. Please confirm the date and time with your astrologer before you plan."
   none: "No date in this range passes every rule. Try a longer range."
+  day:
+    title: "The rest of the day"
+    lead: "Times for the other parts of the day, around this poruwa time."
+    button: "Plan the day"
+    event:
+      dressing: "Dressing"
+      leaving_home: "Leaving home for the poruwa"
+      departure: "Leaving for the new home"
+      poruwa_down: "Stepping down from the poruwa"
+      arrival: "Entering the new home"
+    ring: "The ring exchange and the tying of the fingers take place within the poruwa time."
+    missing: "No good time was found for: {events}. Ask your astrologer."
+    lagna: "Lagna {lagna}"
+    note: "Each time is chosen by the rising sign at the venue: not the 8th or 12th from either person's Moon sign, with no hard planet in the 8th from it, and outside Rahu kalaya. For your reference only: confirm every time with your astrologer before you plan."
 
 baby:
   day_after_sunrise: "Born after sunrise, so the day is {weekday}."
@@ -597,3 +611,149 @@ journey:
   guru_return_text: "Jupiter is back in the sign it held at your birth, until {to}. This comes about every twelve years."
   onward_title: "The road goes on"
   onward_text: "Every road here is drawn to a hundred years. The chart marks no ending."
+
+# The deeper marriage checks of the paid porondam report (docs/25).
+marriage:
+  title: "Deeper checks"
+  lead: "Checks beyond the 20 porondam: other counts, the doshas, both navamsha charts and your timing."
+  reference_only: "For your reference only. Please don't make decisions based on this alone: talk it over with your family and an astrologer who reads both full charts."
+  provisional: "These rules have not yet been confirmed by an astrologer."
+  needs_full: "Needs full birth details for both of you."
+  locked: "The deeper checks are in the full report."
+  loading: "Working out the deeper checks…"
+  failed: "The deeper checks could not be loaded."
+  retry: "Try again"
+  bride: "Bride"
+  groom: "Groom"
+  grade: {good: "Good", medium: "Partly", attention: "Needs attention"}
+  glance:
+    title: "At a glance"
+    lead: "Every deeper check in one place. Details are further down."
+    row:
+      ashtakoota: "Ashtakoota (36 points)"
+      papa_samya: "Papa samya"
+      naga: "Naga (Rahu–Ketu) dosha"
+      lagna: "Lagna compatibility"
+      navamsha: "Navamsha (D9)"
+      sandhi: "Dasha sandhi"
+  point: {lagna: "the lagna", moon: "the Moon", venus: "Venus"}
+  relation: {same: "the same planet", friends: "friends", neutral: "neutral to each other", enemies: "not friendly", mixed: "on different terms with each other"}
+  house_row: "{sign}, ruled by {lord}, which sits in the {lord_house} house."
+  planets_in: "Planets in it: {planets}."
+  no_planets: "No planets in it."
+  ashtakoota:
+    title: "Ashtakoota (36 points)"
+    lead: "The North Indian count. It weighs eight factors out of 36 points."
+    total: "{total} of 36"
+    enough: "Most guides take under 18 of 36 as not recommended, from 18 to under 25 as acceptable and 25 or more as good."
+    differs: "Ashtakoota weighs the factors differently from the 20 Sinhala porondam, so the two can disagree. Neither replaces reading both charts."
+    points: "{points} of {out_of}"
+  koota:
+    varna: {name: "Varna", meaning: "Outlook and roles in the home"}
+    vashya: {name: "Vashya", meaning: "Mutual pull and give and take"}
+    tara: {name: "Tara", meaning: "Birth star harmony and wellbeing"}
+    yoni: {name: "Yoni", meaning: "Natural attraction and ease"}
+    graha: {name: "Graha maitri", meaning: "How your minds meet: the Moon sign lords"}
+    gana: {name: "Gana", meaning: "Temperament"}
+    bhakoot: {name: "Bhakoot", meaning: "The two Moon signs: family life and prosperity"}
+    nadi: {name: "Nadi", meaning: "Constitution and health together"}
+  vashya_group: {chatushpada: "four-footed", manava: "human", jalachara: "water", vanachara: "wild (lion)", keeta: "insect"}
+  papa:
+    title: "Papa samya"
+    lead: "Mars, Saturn, the Sun and Rahu in the 1st, 2nd, 4th, 7th, 8th and 12th houses give each of you a total: a point each counted from the lagna, a half from the Moon and a quarter from Venus. Tradition wants the bride's total no more than the groom's."
+    total: "Total {total}"
+    row: "{planet} in the {house} house from {point}"
+    none: "None of these planets is in those houses."
+    good: "The bride's total is no more than the groom's: balanced."
+    medium: "The groom's total is more than twice the bride's. It passes, but some astrologers prefer the two closer."
+    attention: "The bride's total is more than the groom's. Tradition asks an astrologer to look at both charts."
+  naga:
+    title: "Naga (Rahu–Ketu) dosha"
+    lead: "Rahu or Ketu in the 1st, 2nd, 7th or 8th house, counted from the lagna or the Moon."
+    present: "Present"
+    reduced: "Present, reduced"
+    absent: "Not present"
+    row: "{node} in the {house} house from {point}"
+    cancel:
+      jupiter_aspects_node: "Jupiter is in the same sign as Rahu or Ketu, or aspects one of them (Rahu or Ketu 5th, 7th or 9th from Jupiter)"
+      node_in_signs: "Rahu is in Vrishabha, Mithuna, Kanya or Kumbha"
+      ketu_in_signs: "Ketu is in Vrischika or Dhanu"
+    both: "Both of you have it. Tradition treats this as balanced."
+    neither: "Neither of you has it."
+    bride_only: "Only the bride has it."
+    groom_only: "Only the groom has it."
+  lagna:
+    title: "Lagna compatibility"
+    lead: "How your two rising signs sit from each other, and whether their lords are friends. Not one of the 20 porondam: a check astrologers make on the whole charts."
+    softened: "Because of how the lords get on, this is one step milder."
+    row: "The groom's lagna is the {count} sign from the bride's, and hers the {back} from his. Their lords are {lords}."
+    good: "The two lagnas sit well together."
+    medium: "The lagnas are 2nd and 12th from each other: they agree partly."
+    attention: "The lagnas are 6th and 8th from each other, a pairing tradition looks at closely."
+  navamsha:
+    title: "Navamsha (D9)"
+    lead: "The navamsha is the chart astrologers read most closely for marriage. The grade here borrows the lagna rule: no published source gives one for comparing two navamsha charts."
+    lagna: "Navamsha lagna"
+    seventh: "7th house"
+    seventh_lord: "7th house ruler"
+    venus: "Venus"
+    jupiter: "Jupiter"
+    in_house: "{sign}, {house} house"
+    pair: "The groom's navamsha lagna is the {count} sign from the bride's, and hers the {back} from his. Their lords are {lords}."
+    good: "The two navamsha lagnas sit well together."
+    medium: "The navamsha lagnas are 2nd and 12th from each other: they agree partly."
+    attention: "The navamsha lagnas are 6th and 8th from each other, a pairing tradition looks at closely."
+    moon: "Moon"
+    moons: "The lords of your two Moons' navamsha signs are {relation}."
+    softened: "Because of how those lords get on, the result rises one step."
+  children:
+    title: "Children (D7)"
+    lead: "What each chart draws attention to about children, from the 5th house, Jupiter and the saptamsha (D7). Possibilities only, never a forecast."
+    fifth: "5th house"
+    jupiter: "Jupiter"
+    d7_lagna: "Saptamsha lagna"
+    d7_fifth: "5th house of the saptamsha"
+    d7_jupiter: "Jupiter in the saptamsha"
+    ruled_by: "{sign}, ruled by {lord}"
+  talking:
+    title: "Talking and settling disagreements"
+    lead: "Mercury and the 3rd house are the factors astrologers look at for how a person communicates."
+    mercury: "Mercury"
+    third: "3rd house"
+  career:
+    title: "Career and moving abroad"
+    lead: "The 10th house (work), 9th (long journeys and higher learning) and 12th (abroad) in each chart."
+    house: {"9": "9th house: long journeys", "10": "10th house: work", "12": "12th house: abroad"}
+  sandhi:
+    title: "Dasha sandhi"
+    lead: "When both of your main dasha periods change within about six months of each other, tradition calls it dasha sandhi and asks for extra care around those dates. Changes within a year are shown as a milder tier."
+    none: "No main period changes fall close together in the next ten years."
+    strong: "Within six months"
+    mild: "Within a year (milder)"
+    row: "{name}: {from} to {to} on {date}"
+    gap: "{days} days apart"
+  good_years:
+    title: "Good years to marry"
+    lead: "Periods ruled by Venus, the 7th house ruler or a planet in the 7th house. For the bride, Jupiter must also be in the 2nd, 5th, 7th, 9th or 11th sign from her Moon sign (guru bala), as tradition checks it for the bride."
+    both: "Windows that suit you both"
+    own: "Each of you"
+    none: "No window meets these rules for both of you in the next ten years. Each person's own windows are below."
+    none_own: "No window meets these rules in the next ten years."
+    lords: "Periods of {lords}"
+    window: "{from} to {to}"
+  first_years:
+    title: "Your first three years"
+    lead: "Pick the wedding date you have in mind to see each of your periods and Saturn's stretches in the three years after it."
+    date: "Wedding date"
+    show: "Show"
+    periods: "Periods"
+    period: "{main} main period, {sub} sub period"
+    saturn: "Saturn"
+    saturn_none: "No harder Saturn stretch in these years."
+    saturn_both: "Both of you in a Saturn stretch"
+    sandhi: "Dasha sandhi in these years"
+    erashtaka: "Saturn in the 12th, 1st or 2nd sign from the Moon (Janma Erashtaka)"
+    ashtama: "Saturn in the 8th sign from the Moon"
+  observances:
+    title: "Customs some families follow"
+    text: "Some Sinhala Buddhist families choose a bodhi puja, pirith chanting or an almsgiving (dana) before a wedding. Customs vary by family. These are personal beliefs. Nothing here says you need them, and the site never sells them."
