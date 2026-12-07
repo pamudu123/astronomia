@@ -6594,7 +6594,7 @@
               "$ref": "#/components/schemas/ReadingChapter"
             },
             "type": "array",
-            "maxItems": 16,
+            "maxItems": 24,
             "title": "Reading"
           }
         },
@@ -9929,7 +9929,7 @@
               "$ref": "#/components/schemas/ReadingChapter"
             },
             "type": "array",
-            "maxItems": 16,
+            "maxItems": 24,
             "title": "Reading"
           }
         },

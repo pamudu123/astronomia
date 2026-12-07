@@ -661,7 +661,7 @@ test("the full report of a chart with Kuja dosha promises its rules", async ({ p
     "The full AI reading, chapter by chapter",
     "Explain buttons on every main place",
     "Every Kuja dosha rule, in full",
-    "The full PDF with the AI reading",
+    "The full PDF with the AI reading, about 25 pages",
     "Your own 2027, counted from this chart",
     "Kept in My reports, and on any device if you sign in",
   ]);
@@ -687,7 +687,8 @@ test("the full report of a match made from full details promises no Kuja dosha r
   await expect(page.locator('[data-card="full-report"] li')).toHaveText([
     "The full AI reading, chapter by chapter",
     "Explain buttons on every main place",
-    "The full PDF with the AI reading",
+    "Deeper checks: Ashtakoota, Papa samya, Naga dosha, both navamsha charts, children, career and the good years to marry",
+    "The full PDF with the AI reading, about 30 pages",
     "Wedding nakath for this couple: engagement, poruwa and homecoming",
     "Kept in My reports, and on any device if you sign in",
   ]);
