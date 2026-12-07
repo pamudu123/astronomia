@@ -957,10 +957,32 @@ export interface paths {
         put?: never;
         /**
          * Finish Mock Payment
-         * @description The stand-in provider: ends a test payment as the buyer chose, and tells this server so
-         *     with a signed notice, as a real provider would. No money is taken.
+         * @description The stand-in provider's page: ends a test payment as the buyer chose. Changes nothing
+         *     here. The provider then tells this server with a signed notice, sent apart, as a real
+         *     provider would, so the payment is still pending in the answer. No money is taken.
          */
         post: operations["finish_mock_payment_v1_payments__payment_id__mock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/mock/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mock Notify
+         * @description The stand-in provider's webhook. Called by the provider, never by a page: no account, no
+         *     same site check. Only the signature counts. The same notice twice changes nothing.
+         */
+        post: operations["mock_notify_v1_payments_mock_notify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2749,6 +2771,12 @@ export interface components {
              * @enum {string}
              */
             outcome: "paid" | "failed" | "cancelled";
+            /**
+             * Delivery
+             * @default now
+             * @enum {string}
+             */
+            delivery: "now" | "late" | "twice" | "wrong_amount";
         };
         /** MonthDayOut */
         MonthDayOut: {
@@ -6347,7 +6375,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6364,6 +6392,53 @@ export interface operations {
             };
             /** @description The payment is over */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mock_notify_v1_payments_mock_notify_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Mock-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Not signed by the mock provider, or not the payment it names */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The mock provider is off */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

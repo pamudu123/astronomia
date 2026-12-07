@@ -14,11 +14,13 @@ from app.api.saved import RateLimit, input_hash
 from app.config import Settings
 from app.main import create_app
 from app.payments import BadNotice
-from app.payments.mock import MockProvider
+from app.payments import mock as mock_provider
+from app.payments.mock import SIGNATURE, MockProvider, Signed
 from app.store.chapters import ChapterStore
 from app.store.orders import OrderStore, Payment
 from app.tiers.prices import Price
 from tests.auth import bearer, browser, token
+from tests.conftest import HeldCourier
 from tests.test_api_paid import PAID, access, apply, paid_reports, sign_in, unlock
 from tests.test_api_saved import hadahan, merge, porondam
 
@@ -34,8 +36,32 @@ def start(client: TestClient, code: str | None = None, report: dict[str, Any] | 
     return client.post("/v1/checkout", json={"report": report or hadahan(), "code": code})
 
 
+def held(client: TestClient) -> HeldCourier:
+    """The mock provider's notices, held until a test hands them on (tests/conftest.py)."""
+    courier = client.app.dependency_overrides[checkout_api.mock_courier]()  # type: ignore[attr-defined]
+    assert isinstance(courier, HeldCourier)
+    return courier
+
+
+def notify(client: TestClient, notice: Signed) -> Any:
+    """The provider calling the webhook: no account, no cookies, only the signature."""
+    webhook = TestClient(client.app)
+    headers = {"content-type": "application/json", SIGNATURE: notice.signature}
+    return webhook.post("/v1/payments/mock/notify", content=notice.body, headers=headers)
+
+
+def choose(client: TestClient, payment: str, outcome: str = "paid", delivery: str = "now") -> Any:
+    """The buyer's choice on the test page. Nothing is sent to the webhook yet."""
+    path = f"/v1/payments/{payment}/mock"
+    return client.post(path, json={"outcome": outcome, "delivery": delivery})
+
+
 def finish(client: TestClient, payment: str, outcome: str = "paid") -> Any:
-    return client.post(f"/v1/payments/{payment}/mock", json={"outcome": outcome})
+    """The buyer's choice, and the provider's notices delivered to the webhook."""
+    response = choose(client, payment, outcome)
+    for _, _, notice in held(client).take():
+        assert notify(client, notice).status_code == 200
+    return response
 
 
 def status_of(client: TestClient, payment: str) -> Any:
@@ -139,7 +165,7 @@ def test_a_paid_payment_unlocks_that_report(client: TestClient, orders: OrderSto
     user = sign_in(client, kind="guest")
     payment = start(client, "sidera20").json()["id"]
     done = finish(client, payment)
-    assert (done.status_code, done.json()["status"]) == (200, "paid")
+    assert (done.status_code, status_of(client, payment)) == (202, "paid")
     assert access(client)["features"] == PAID
     assert locked(client, hadahan(name="Kasun"))
     assert locked(client, porondam())
@@ -156,14 +182,16 @@ def test_a_paid_payment_unlocks_that_report(client: TestClient, orders: OrderSto
 def test_a_payment_that_fails_unlocks_nothing(client: TestClient, outcome: str) -> None:
     sign_in(client, kind="guest")
     payment = start(client, "sidera20").json()["id"]
-    assert finish(client, payment, outcome).json()["status"] == outcome
+    finish(client, payment, outcome)
+    assert status_of(client, payment) == outcome
     assert locked(client)
     assert finish(client, payment, "paid").status_code == 409
     assert locked(client)
     # The code was not used up: it can be tried again.
     assert apply(client, "sidera20")["result"] == "discount"
     again = start(client, "sidera20").json()["id"]
-    assert finish(client, again).json()["status"] == "paid"
+    finish(client, again)
+    assert status_of(client, again) == "paid"
     assert access(client)["paid"] is True
 
 
@@ -241,11 +269,13 @@ def a_payment() -> Payment:
 
 def test_a_notice_must_be_signed() -> None:
     provider, payment = MockProvider(), a_payment()
-    body, signature = provider.finish(payment, "paid")
+    signed = provider.finish(payment, "paid")
+    body, signature = signed.body, signed.signature
     notice = provider.verify(body, signature)
     assert (notice.payment_id, notice.outcome) == (payment.id, "paid")
     assert (notice.amount, notice.currency) == (64_000, "LKR")
-    failed, failed_signature = provider.finish(payment, "failed")
+    failed_notice = provider.finish(payment, "failed")
+    failed, failed_signature = failed_notice.body, failed_notice.signature
     for forged, with_signature in [
         (body, ""),
         (body, failed_signature),
@@ -256,6 +286,113 @@ def test_a_notice_must_be_signed() -> None:
             provider.verify(forged, with_signature)
     with pytest.raises(BadNotice):
         MockProvider().verify(body, signature)  # another server's key
+
+
+def test_every_process_with_the_secret_signs_alike() -> None:
+    """With Settings.mock_secret, a notice signed by one backend process is good in another."""
+    payment = a_payment()
+    notice = MockProvider(b"shared").finish(payment, "paid")
+    assert MockProvider(b"shared").verify(notice.body, notice.signature).payment_id == payment.id
+    assert checkout_api._mock("shared").verify(notice.body, notice.signature).outcome == "paid"
+
+
+# The webhook, as a real provider calls it
+
+
+def test_nothing_unlocks_until_the_notice_arrives(client: TestClient) -> None:
+    sign_in(client, kind="guest")
+    payment = start(client, "sidera20").json()["id"]
+    chosen = choose(client, payment)
+    # The buyer is back before the provider has told the server.
+    assert (chosen.status_code, chosen.json()["status"]) == (202, "pending")
+    assert status_of(client, payment) == "pending"
+    assert locked(client)
+    [(delay, _, notice)] = held(client).take()
+    assert delay == 0
+    answer = notify(client, notice)
+    assert (answer.status_code, answer.json()) == (200, {"status": "paid"})
+    assert status_of(client, payment) == "paid"
+    assert access(client)["paid"] is True
+
+
+def test_a_late_notice_still_unlocks(client: TestClient) -> None:
+    paid_reports(client, mock_late_seconds=7)
+    sign_in(client, kind="guest")
+    payment = start(client).json()["id"]
+    choose(client, payment, delivery="late")
+    [(delay, _, notice)] = held(client).take()
+    assert delay == 7
+    assert status_of(client, payment) == "pending"
+    notify(client, notice)
+    assert status_of(client, payment) == "paid"
+
+
+def test_the_same_notice_twice_makes_one_order(client: TestClient, orders: OrderStore) -> None:
+    user = sign_in(client, kind="guest")
+    payment = start(client).json()["id"]
+    choose(client, payment, delivery="twice")
+    sent = held(client).take()
+    assert [delay for delay, _, _ in sent] == [0, 2]
+    assert sent[0][2] == sent[1][2]
+    for _, _, notice in sent:
+        assert notify(client, notice).json() == {"status": "paid"}
+    assert orders.paid_count(user) == 1
+
+
+def test_a_notice_for_another_amount_is_refused(client: TestClient) -> None:
+    sign_in(client, kind="guest")
+    payment = start(client, "sidera20").json()["id"]
+    choose(client, payment, delivery="wrong_amount")
+    [(_, _, notice)] = held(client).take()
+    assert notify(client, notice).status_code == 400
+    assert status_of(client, payment) == "pending"
+    assert locked(client)
+
+
+def test_the_webhook_takes_only_the_providers_notices(client: TestClient) -> None:
+    sign_in(client, kind="guest")
+    payment = start(client).json()["id"]
+    choose(client, payment)
+    [(_, _, notice)] = held(client).take()
+    forged = [
+        Signed(notice.body, "0" * 64),
+        Signed(notice.body.replace(b'"paid"', b'"failed"'), notice.signature),
+        MockProvider().finish(a_payment(), "paid"),  # another key
+        checkout_api._mock("").finish(  # signed right, for a payment that does not exist
+            a_payment(), "paid"
+        ),
+    ]
+    for wrong in forged:
+        assert notify(client, wrong).status_code == 400
+    webhook = TestClient(client.app)
+    assert webhook.post("/v1/payments/mock/notify", content=notice.body).status_code == 422
+    assert status_of(client, payment) == "pending"
+    # With the provider off, there is no webhook either.
+    paid_reports(client, payment_provider="off")
+    assert notify(client, notice).status_code == 404
+    assert status_of(client, payment) == "pending"
+
+
+def test_without_a_webhook_address_the_notice_is_handed_over(client: TestClient) -> None:
+    """Settings.mock_notify_url empty: the server receives its own notices, with no network."""
+    sign_in(client, kind="guest")
+    payment = start(client).json()["id"]
+    choose(client, payment, delivery="wrong_amount")
+    [(_, deliver, refused)] = held(client).take()
+    deliver(refused)  # refused, and only logged: nothing to raise to
+    assert status_of(client, payment) == "pending"
+    choose(client, payment)
+    [(_, deliver, notice)] = held(client).take()
+    deliver(notice)
+    assert status_of(client, payment) == "paid"
+
+
+def test_with_a_webhook_address_the_notice_is_posted_there(client: TestClient) -> None:
+    paid_reports(client, mock_notify_url="https://site.example/api/v1/payments/mock/notify")
+    sign_in(client, kind="guest")
+    choose(client, start(client).json()["id"])
+    [(_, deliver, _)] = held(client).take()
+    assert deliver.__qualname__.startswith("post_to")
 
 
 # Signing in afterwards
@@ -336,3 +473,34 @@ def test_deleting_the_account_forgets_its_payments(client: TestClient, orders: O
     payment = start(client).json()["id"]
     assert client.delete("/v1/me").status_code == 204
     assert orders.payment(user, payment) is None
+
+
+def test_the_courier_posts_each_notice_to_the_webhook() -> None:
+    """The real sender: on its own thread, an HTTP POST with the signature and nothing else."""
+    import http.server
+    import threading
+
+    arrived: list[tuple[bytes, str | None, str | None]] = []
+    done = threading.Event()
+
+    class Webhook(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            body = self.rfile.read(int(self.headers["content-length"]))
+            arrived.append((body, self.headers[SIGNATURE], self.headers["X-Access-Key"]))
+            self.send_response(200)
+            self.end_headers()
+            done.set()
+
+        def log_message(self, *args: Any) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Webhook)
+    threading.Thread(target=server.handle_request, daemon=True).start()
+    try:
+        notice = MockProvider().finish(a_payment(), "paid")
+        url = f"http://127.0.0.1:{server.server_port}/api/v1/payments/mock/notify"
+        mock_provider.Courier().send(mock_provider.post_to(url), [(0.0, notice)])
+        assert done.wait(5)
+    finally:
+        server.server_close()
+    assert arrived == [(notice.body, notice.signature, None)]

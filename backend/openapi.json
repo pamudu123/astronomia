@@ -2624,7 +2624,7 @@
           "paid"
         ],
         "summary": "Finish Mock Payment",
-        "description": "The stand-in provider: ends a test payment as the buyer chose, and tells this server so\nwith a signed notice, as a real provider would. No money is taken.",
+        "description": "The stand-in provider's page: ends a test payment as the buyer chose. Changes nothing\nhere. The provider then tells this server with a signed notice, sent apart, as a real\nprovider would, so the payment is still pending in the answer. No money is taken.",
         "operationId": "finish_mock_payment_v1_payments__payment_id__mock_post",
         "parameters": [
           {
@@ -2649,7 +2649,7 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -2664,6 +2664,59 @@
           },
           "409": {
             "description": "The payment is over"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/mock/notify": {
+      "post": {
+        "tags": [
+          "paid"
+        ],
+        "summary": "Mock Notify",
+        "description": "The stand-in provider's webhook. Called by the provider, never by a page: no account, no\nsame site check. Only the signature counts. The same notice twice changes nothing.",
+        "operationId": "mock_notify_v1_payments_mock_notify_post",
+        "parameters": [
+          {
+            "name": "X-Mock-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Mock-Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Mock Notify V1 Payments Mock Notify Post"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not signed by the mock provider, or not the payment it names"
+          },
+          "404": {
+            "description": "The mock provider is off"
           },
           "422": {
             "description": "Validation Error",
@@ -7942,6 +7995,17 @@
               "cancelled"
             ],
             "title": "Outcome"
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "now",
+              "late",
+              "twice",
+              "wrong_amount"
+            ],
+            "title": "Delivery",
+            "default": "now"
           }
         },
         "type": "object",

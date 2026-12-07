@@ -1,9 +1,10 @@
 "use client";
 
 import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 
-import { type Payment, type PaymentResult, waitForPayment } from "@/lib/buy";
+import { type Payment, type PaymentResult, testPaymentPath, waitForPayment } from "@/lib/buy";
 import type { Access } from "@/lib/entitlements";
 import { fill } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -31,6 +32,7 @@ type Step =
  * the report is paid for, the page behind opens up.
  */
 export function BuyDialog({ lang, onClose }: { lang: Locale; onClose: () => void }) {
+  const router = useRouter();
   const t = useContext(BuyTextContext);
   const paid = useContext(PaidText);
   const { access, report, kuja, set } = useReportAccess();
@@ -134,12 +136,18 @@ export function BuyDialog({ lang, onClose }: { lang: Locale; onClose: () => void
     );
   } else if (step.kind === "pay") {
     title = t.test.title;
+    const { payment } = step;
     body = (
       <TestPaymentPanel
         flat
         lang={lang}
         t={t}
-        payment={step.payment}
+        payment={payment}
+        onOwnPage={() => {
+          // As a provider's own page: away from the report, and back through /buy/done.
+          close();
+          router.push(testPaymentPath(lang, payment.id));
+        }}
         onEnded={(id, outcome) =>
           // Cancelled by the buyer: back to the order. Anything else is for the server to say.
           setStep(outcome === "cancelled" ? { kind: "unpaid", status: "cancelled" } : { kind: "checking", id })

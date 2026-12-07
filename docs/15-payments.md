@@ -55,6 +55,11 @@ Sections 1 to 11 below were written for PayHere and are kept as the record of th
 **2026-11-23:** the buying flow is built with a stand-in provider that takes no money
 (`docs/23-buying-a-report.md`). A real provider plugs into it once one approves.
 
+**2026-12-07:** the stand-in now works the way section 5 describes for a real one: the buyer's choice
+changes nothing, a signed notice arrives at a webhook apart from the browser (at once, late, twice or for
+the wrong amount), the webhook skips the staging password (section 7.2), and the page asks the server
+until the notice is in.
+
 ## 1. The decision (2026-11-15, superseded by section 0)
 
 Fees and limits below come from PayHere's own pages, but those pages disagree with each other in places.

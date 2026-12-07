@@ -25,6 +25,18 @@ export function stagingAllowed(authorization: string | null, password: string): 
   return colon >= 0 && sameText(decoded.slice(colon + 1), password);
 }
 
+/**
+ * Payment providers' webhooks. The provider's servers call them, and cannot know the staging
+ * password, so they skip it (docs/15, 7.2). That is safe: the backend checks each call's
+ * signature, and without one nothing changes.
+ */
+const PROVIDER_WEBHOOKS: ReadonlySet<string> = new Set(["/api/v1/payments/mock/notify"]);
+
+/** True for a provider's call to its webhook, which needs no staging password. */
+export function isProviderWebhook(method: string, pathname: string): boolean {
+  return method === "POST" && PROVIDER_WEBHOOKS.has(pathname);
+}
+
 /** Headers for server-side calls to the backend: the access key, when the backend needs one. */
 export function backendHeaders(): Record<string, string> {
   const key = process.env.BACKEND_ACCESS_KEY;
