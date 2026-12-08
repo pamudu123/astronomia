@@ -1101,7 +1101,7 @@ export interface paths {
         put?: never;
         /**
          * Chat Status
-         * @description What is left for this browser and account, in questions.
+         * @description What is left for this browser, or for the paid report open in the chat, in questions.
          */
         post: operations["chat_status_v1_chat_status_post"];
         delete?: never;
@@ -1121,7 +1121,8 @@ export interface paths {
         put?: never;
         /**
          * Ask
-         * @description Allows one question, free or paid, and records it; or says which limit stops it.
+         * @description Allows one question, free or one of the open report's own, and records it; or says
+         *     which limit stops it.
          */
         post: operations["ask_v1_chat_turns_post"];
         delete?: never;
@@ -1209,6 +1210,8 @@ export interface components {
             paid: boolean;
             /** Features */
             features: ("ai_reading" | "ai_explain" | "full_detail" | "full_pdf" | "wedding_dates" | "personal_year")[];
+            /** Order Id */
+            order_id?: string | null;
             /** Paid Reports */
             paid_reports: boolean;
             /** Account */
@@ -1264,6 +1267,8 @@ export interface components {
              * @default
              */
             address: string;
+            /** Report */
+            report?: string | null;
             /**
              * Length
              * @description Characters in the message
@@ -1279,6 +1284,8 @@ export interface components {
              * @default
              */
             address: string;
+            /** Report */
+            report?: string | null;
         };
         /** AvuruduItemOut */
         AvuruduItemOut: {
@@ -1438,7 +1445,7 @@ export interface components {
          *
          *     - burst: too many messages in a minute
          *     - free_used: this week's free questions are used
-         *     - paid_used: the chat that came with the account's reports, and this week's free ones, are used
+         *     - report_used: the questions that came with the open report are used
          *     - network: the quiet weekly limit for one network
          *     - busy: the site's free chat has reached today's spending ceiling
          *     - account_day: the account's daily ceiling
@@ -1448,7 +1455,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "burst" | "free_used" | "paid_used" | "network" | "busy" | "account_day";
+            reason: "burst" | "free_used" | "report_used" | "network" | "busy" | "account_day";
             /** Until */
             until: string | null;
         };
@@ -1641,7 +1648,7 @@ export interface components {
         /** ChatRefusal */
         ChatRefusal: {
             /** Reason */
-            reason: ("burst" | "free_used" | "paid_used" | "network" | "busy" | "account_day") | "too_long";
+            reason: ("burst" | "free_used" | "report_used" | "network" | "busy" | "account_day") | "too_long";
             /** Until */
             until: string | null;
             status: components["schemas"]["ChatStatus"];
@@ -1650,14 +1657,20 @@ export interface components {
         ChatStatus: {
             /**
              * Mode
+             * @description paid: the open report's own questions; free: the weekly ones
              * @enum {string}
              */
             mode: "free" | "paid";
             /** Max Length */
             max_length: number;
             free: components["schemas"]["FreeOut"];
-            /** @description None: the account has no paid report */
-            paid: components["schemas"]["PaidOut"] | null;
+            /** @description None: no paid report is open in the chat */
+            report: components["schemas"]["ReportChatOut"] | null;
+            /**
+             * Report Questions
+             * @description The questions each paid report comes with
+             */
+            report_questions: number;
             blocked: components["schemas"]["Blocked"] | null;
         };
         /** CheckOut */
@@ -3131,18 +3144,6 @@ export interface components {
             /** To Degree */
             to_degree: number;
         };
-        /**
-         * PaidOut
-         * @description The chat that came with the account's paid reports, in questions, never money.
-         */
-        PaidOut: {
-            /** Questions Left */
-            questions_left: number;
-            /** Questions Total */
-            questions_total: number;
-            /** Used Share */
-            used_share: number;
-        };
         /** PanchangaPartOut */
         PanchangaPartOut: {
             /** Key */
@@ -3618,6 +3619,16 @@ export interface components {
         Rename: {
             /** Title */
             title: string;
+        };
+        /**
+         * ReportChatOut
+         * @description The questions that came with the paid report open in the chat.
+         */
+        ReportChatOut: {
+            /** Questions Left */
+            questions_left: number;
+            /** Questions Total */
+            questions_total: number;
         };
         /** ReportPrice */
         ReportPrice: {

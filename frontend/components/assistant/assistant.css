@@ -133,6 +133,32 @@ html.sidera-resizing body {
   border-bottom: 1px solid var(--line-soft);
 }
 
+/* What is left of the chat, under the header (docs/21). */
+.sidera-limit-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.sidera-limit-bar::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  content: "";
+}
+
+.sidera-limit-bar[data-blocked]::before {
+  background: var(--ink-soft);
+}
+
 .sidera-panel-heading {
   flex: 1;
   min-width: 0;
@@ -558,8 +584,8 @@ body:has(.assistant-theme) {
   }
 }
 
-/* Chat limits (docs/21): what is left under the input, the character counter, and the message
-   that takes the input's place while the next question has to wait. */
+/* Chat limits (docs/21): the character counter under the input, and the message that takes the
+   input's place while the next question has to wait. What is left is at the top (above). */
 .assistant-theme .sidera-limited {
   display: flex;
   flex-direction: column;
@@ -568,7 +594,7 @@ body:has(.assistant-theme) {
 
 .assistant-theme .sidera-limit-line {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.75rem;
   padding: 0 0.75rem 0.5rem;
   font-size: 0.8rem;

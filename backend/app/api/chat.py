@@ -5,9 +5,10 @@ site's /api forward never adds that key, so a visitor cannot ask here for a ques
 own, start one, or change what one cost.
 
 1. The website's chat route asks `POST /v1/chat/turns` before passing a message to the AI
-   service, naming the browser (the random id in its chat cookie), its network address and,
-   through its sign in token, the account. The rules (app/tiers/chat.py) allow a free or paid
-   question, or refuse with a reason and a date.
+   service, naming the browser (the random id in its chat cookie), its network address, the
+   paid report open in the chat (its order id) and, through its sign in token, the account.
+   The rules (app/tiers/chat.py) allow a free question, or one of the open report's own
+   questions when the account owns that paid report, or refuse with a reason and a date.
 2. The AI service runs only questions this backend allowed: `POST .../start` takes the question
    up once (and its follow-up buttons once).
 3. When the answer is written, the AI service reports the tokens and their cost
@@ -39,6 +40,7 @@ from app.tiers.chat import Reason, Summary, Verdict, day_start, decide, micros, 
 
 log = logging.getLogger(__name__)
 KEY_HEADER = "X-Chat-Key"
+UUID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 
 
 def chat_key(settings: SettingsDep, given: Annotated[str, Header(alias=KEY_HEADER)] = "") -> None:
@@ -59,6 +61,9 @@ class Asker(BaseModel):
     browser: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")
     # The visitor's network address as the website saw it. Only a keyed hash of it is kept.
     address: str = Field(default="", max_length=100)
+    # The paid report open in the chat: its order id (AccessOut.order_id). Its own questions are
+    # used only when the signed in account owns this paid order; otherwise the question is free.
+    report: str | None = Field(default=None, pattern=UUID_PATTERN)
 
 
 class Ask(Asker):
@@ -71,12 +76,11 @@ class FreeOut(BaseModel):
     resets_at: dt.datetime | None = Field(description="When this week's questions come back")
 
 
-class PaidOut(BaseModel):
-    """The chat that came with the account's paid reports, in questions, never money."""
+class ReportChatOut(BaseModel):
+    """The questions that came with the paid report open in the chat."""
 
     questions_left: int
     questions_total: int
-    used_share: float = Field(ge=0, le=1)
 
 
 class Blocked(BaseModel):
@@ -84,7 +88,7 @@ class Blocked(BaseModel):
 
     - burst: too many messages in a minute
     - free_used: this week's free questions are used
-    - paid_used: the chat that came with the account's reports, and this week's free ones, are used
+    - report_used: the questions that came with the open report are used
     - network: the quiet weekly limit for one network
     - busy: the site's free chat has reached today's spending ceiling
     - account_day: the account's daily ceiling
@@ -95,10 +99,11 @@ class Blocked(BaseModel):
 
 
 class ChatStatus(BaseModel):
-    mode: Kind
+    mode: Kind = Field(description="paid: the open report's own questions; free: the weekly ones")
     max_length: int
     free: FreeOut
-    paid: PaidOut | None = Field(description="None: the account has no paid report")
+    report: ReportChatOut | None = Field(description="None: no paid report is open in the chat")
+    report_questions: int = Field(description="The questions each paid report comes with")
     blocked: Blocked | None
 
 
@@ -165,13 +170,16 @@ def network_hash(address: str, settings: Settings) -> str:
     return digest.hexdigest()[:32]
 
 
-def _paid_user(
-    request: Request, accounts: Accounts, tokens: Tokens, orders: OrderStore
-) -> str | None:
-    """The account behind the sign in token, if any. A guest counts only once a report was
-    unlocked: until then a guest's questions are the browser's free ones. A token that fails the
-    check counts as no account: the chat goes on with free questions rather than stopping. No
-    account is made here."""
+def _open_report(
+    request: Request, report: str | None, accounts: Accounts, tokens: Tokens, orders: OrderStore
+) -> tuple[str, str] | None:
+    """The account and the paid order of the report open in the chat, when the signed in
+    account (a guest too) owns that paid report. Otherwise None, and the question is a free one:
+    a token that fails the check, or someone else's order, does not stop the chat. No account
+    is made here."""
+    if report is None:
+        return None
+    report = report.lower()  # as the backend writes order ids
     token = bearer_token(request.headers.get("authorization"))
     if token is None or tokens is None:
         return None
@@ -180,42 +188,39 @@ def _paid_user(
     except (BadToken, KeysUnavailable):
         return None
     user = accounts.find_user(caller.id, caller.kind)
-    if user is None or (user.kind == "guest" and not orders.paid_count(user.id)):
+    if user is None or orders.owned_paid(user.id, report) is None:
         return None
-    return user.id
+    return user.id, report
 
 
-def _who(asker: Asker, user_id: str | None, settings: Settings) -> Who:
+def _who(asker: Asker, found: tuple[str, str] | None, settings: Settings) -> Who:
+    user_id, order_id = found if found else (None, None)
     return Who(
-        browser=asker.browser, network=network_hash(asker.address, settings), user_id=user_id
+        browser=asker.browser,
+        network=network_hash(asker.address, settings),
+        user_id=user_id,
+        order_id=order_id,
     )
 
 
 def _status(settings: Settings, found: Summary) -> ChatStatus:
     verdict = found.verdict
-    paid = None
-    if found.paid_questions_total is not None:
-        paid = PaidOut(
-            questions_left=found.paid_questions_left or 0,
-            questions_total=found.paid_questions_total,
-            used_share=found.paid_used_share or 0.0,
-        )
+    report = None
+    if found.report_left is not None:
+        report = ReportChatOut(questions_left=found.report_left, questions_total=found.report_total)
     return ChatStatus(
         mode=found.mode,
         max_length=settings.chat_max_length,
         free=FreeOut(limit=found.free_limit, left=found.free_left, resets_at=found.free_resets),
-        paid=paid,
+        report=report,
+        report_questions=found.report_total,
         blocked=(Blocked(reason=verdict.reason, until=verdict.until) if verdict.reason else None),
     )
 
 
-def _look(chats: ChatStore, who: Who, paid_reports: int, settings: Settings) -> ChatStatus:
+def _look(chats: ChatStore, who: Who, settings: Settings) -> ChatStatus:
     counts = chats.counts(who, day_start(settings, chats.clock()), micros(settings.chat_answer_usd))
-    return _status(settings, summary(settings, paid_reports, counts))
-
-
-def _paid_reports(orders: OrderStore, user_id: str | None) -> int:
-    return orders.paid_count(user_id) if user_id else 0
+    return _status(settings, summary(settings, who.order_id is not None, counts))
 
 
 # Endpoints
@@ -232,10 +237,10 @@ def chat_status(
     chats: Chats,
     settings: SettingsDep,
 ) -> ChatStatus:
-    """What is left for this browser and account, in questions."""
+    """What is left for this browser, or for the paid report open in the chat, in questions."""
     response.headers.update(PRIVATE)
-    user_id = _paid_user(request, accounts, tokens, orders)
-    return _look(chats, _who(body, user_id, settings), _paid_reports(orders, user_id), settings)
+    found = _open_report(request, body.report, accounts, tokens, orders)
+    return _look(chats, _who(body, found, settings), settings)
 
 
 @router.post(
@@ -257,26 +262,25 @@ def ask(
     chats: Chats,
     settings: SettingsDep,
 ) -> TurnOut | JSONResponse:
-    """Allows one question, free or paid, and records it; or says which limit stops it."""
+    """Allows one question, free or one of the open report's own, and records it; or says
+    which limit stops it."""
     response.headers.update(PRIVATE)
-    user_id = _paid_user(request, accounts, tokens, orders)
-    who = _who(body, user_id, settings)
-    paid_reports = _paid_reports(orders, user_id)
+    found = _open_report(request, body.report, accounts, tokens, orders)
+    who = _who(body, found, settings)
+    on_report = found is not None
     if body.length > settings.chat_max_length:
-        refusal = ChatRefusal(
-            reason="too_long", until=None, status=_look(chats, who, paid_reports, settings)
-        )
+        refusal = ChatRefusal(reason="too_long", until=None, status=_look(chats, who, settings))
         return JSONResponse(refusal.model_dump(mode="json"), 413, headers=PRIVATE)
 
     def choose(counts: Counts) -> tuple[Kind | None, Verdict]:
-        verdict = decide(settings, paid_reports, counts)
+        verdict = decide(settings, on_report, counts)
         return verdict.kind, verdict
 
     now = chats.clock()
     turn, _, verdict = chats.begin(
         who, day_start(settings, now), micros(settings.chat_answer_usd), choose
     )
-    after = _look(chats, who, paid_reports, settings)
+    after = _look(chats, who, settings)
     if turn is None or verdict.kind is None or verdict.reason is not None:
         refusal = ChatRefusal(
             reason=verdict.reason or "free_used", until=verdict.until, status=after

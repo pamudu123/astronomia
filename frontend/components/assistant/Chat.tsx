@@ -45,7 +45,7 @@ import {
   clampWidth,
   followUpInstructions,
 } from "@/lib/assistant/panel";
-import { type ChatStatus, type LimitText, limitView, messageLength, tooLong } from "@/lib/chat";
+import { type ChatStatus, type LimitText, REPORT_HEADER, limitView, messageLength, tooLong } from "@/lib/chat";
 import { fill } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { accountHeaders } from "@/lib/paid";
@@ -120,20 +120,44 @@ function Sparkle({ size = 20 }: { size?: number }) {
 function Header() {
   const { t, reading, close, onIdleReset, onNewChat } = usePanel();
   return (
-    <div className="sidera-panel-header">
-      <IdleReset agentId={AGENT_ID} onReset={onIdleReset} />
-      <Sparkle size={22} />
-      <div className="sidera-panel-heading">
-        <h2>{t.title}</h2>
-        {reading && <p>{fill(t.reading, { page: reading })}</p>}
+    <div className="sidera-panel-top">
+      <div className="sidera-panel-header">
+        <IdleReset agentId={AGENT_ID} onReset={onIdleReset} />
+        <Sparkle size={22} />
+        <div className="sidera-panel-heading">
+          <h2>{t.title}</h2>
+          {reading && <p>{fill(t.reading, { page: reading })}</p>}
+        </div>
+        <NewChat agentId={AGENT_ID} label={t.newChat} onStart={onNewChat} />
+        <button type="button" className="sidera-panel-close" aria-label={t.close} onClick={close}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
-      <NewChat agentId={AGENT_ID} label={t.newChat} onStart={onNewChat} />
-      <button type="button" className="sidera-panel-close" aria-label={t.close} onClick={close}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
+      <LimitBar />
     </div>
+  );
+}
+
+/**
+ * What is left of the chat, at the top of the panel (docs/21): this week's free questions, or
+ * the open report's own. Nothing while the chat runs without limits.
+ */
+function LimitBar() {
+  const { t, lang, limits } = usePanel();
+  if (!limits.status) return null;
+  const view = limitView(limits.status, t.limits, lang);
+  return (
+    <p
+      className="sidera-limit-bar"
+      role="status"
+      data-left
+      data-mode={limits.status.mode}
+      data-blocked={view.state === "blocked" || undefined}
+    >
+      {view.line}
+    </p>
   );
 }
 
@@ -318,12 +342,14 @@ function AskBridge({ onOpen, limits }: { onOpen: () => void; limits: Limits }) {
 }
 
 /** What is left of the chat, from the website's server (app/api/chat). */
-function useChatLimits(active: boolean): Limits {
+function useChatLimits(active: boolean, report: string | null): Limits {
   const [status, setStatus] = useState<ChatStatus | null>(null);
   const [restore, setRestore] = useState<string | null>(null);
   const refresh = useCallback(async (): Promise<ChatStatus | null> => {
     try {
-      const response = await fetch("/api/chat", { headers: await accountHeaders(), cache: "no-store" });
+      // The paid report open on the page, whose own questions the chat then uses.
+      const url = report ? `/api/chat?report=${encodeURIComponent(report)}` : "/api/chat";
+      const response = await fetch(url, { headers: await accountHeaders(), cache: "no-store" });
       if (response.status === 204) {
         setStatus(null); // no limits here
         return null;
@@ -335,9 +361,10 @@ function useChatLimits(active: boolean): Limits {
     } catch {
       return null;
     }
-  }, []);
+  }, [report]);
   useEffect(() => {
-    // Asks the server when the panel opens; the state is set once its answer arrives.
+    // Asks the server when the panel opens, and again when a paid report opens or closes; the
+    // state is set once its answer arrives.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (active) void refresh();
   }, [active, refresh]);
@@ -415,9 +442,10 @@ function useFullReport(lang: Locale, close: () => void): () => void {
 type InputProps = ComponentProps<typeof CopilotChatInput>;
 
 /**
- * CopilotKit's input with the chat limits (docs/21): what is left under it, a character
- * counter, and, when the next question has to wait, a friendly message with the date in place
- * of the box. Nothing typed is lost: a refused or too long message stays in the input.
+ * CopilotKit's input with the chat limits (docs/21): a character counter under it and, when the
+ * next question has to wait, a friendly message with the date in place of the box. What is left
+ * shows at the top of the panel (LimitBar). Nothing typed is lost: a refused or too long message
+ * stays in the input.
  */
 function LimitedInput(props: InputProps) {
   const { t, lang, limits, close } = usePanel();
@@ -481,15 +509,13 @@ function LimitedInput(props: InputProps) {
   return (
     <div className="sidera-limited">
       <CopilotChatInput {...props} addMenuButton={() => null} onSubmitMessage={submit} />
-      {view.note && <p className="sidera-limit-note">{view.note}</p>}
-      <div className="sidera-limit-line">
-        <span data-left>{view.line}</span>
-        {length > 0 && (
+      {length > 0 && (
+        <div className="sidera-limit-line">
           <span className="sidera-counter" data-over={over || undefined} aria-live="polite">
             {fill(words.counter, { count: length, max: status.max_length })}
           </span>
-        )}
-      </div>
+        </div>
+      )}
       {over && (
         <p className="sidera-limit-note" role="alert">
           {fill(words.tooLong, { max: status.max_length })}
@@ -577,11 +603,14 @@ export default function Chat({
   t,
   tools,
   page,
+  report,
 }: {
   lang: Locale;
   t: Text;
   tools: Tools;
   page: PageContext | null;
+  /** The paid report open on the page (its order id), whose own questions the chat uses. */
+  report: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(savedWidth);
@@ -600,7 +629,18 @@ export default function Chat({
     return () => window.removeEventListener("resize", fit);
   }, []);
   const openPanel = useCallback(() => setOpen(true), []);
-  const limits = useChatLimits(open);
+  const limits = useChatLimits(open, report);
+  // Sent with every question. CopilotKit keeps the first headers function, so it reads the
+  // report from a ref rather than closing over it.
+  const reportRef = useRef(report);
+  useEffect(() => {
+    reportRef.current = report;
+  }, [report]);
+  const headers = useCallback(async (): Promise<Record<string, string>> => {
+    const signedIn = await accountHeaders();
+    const open = reportRef.current;
+    return open ? { ...signedIn, [REPORT_HEADER]: open } : signedIn;
+  }, []);
   const scrolled = useScrolled();
   const [fresh, setFresh] = useState(false);
   const onIdleReset = useCallback(() => setFresh(true), []);
@@ -661,8 +701,8 @@ export default function Chat({
       useSingleEndpoint
       agentId={AGENT_ID}
       enableInspector={false}
-      // The sign in, so a paid account's questions use its reports' allowance (docs/21).
-      headers={accountHeaders}
+      // The sign in and the open paid report, so its questions use the report's own (docs/21).
+      headers={headers}
     >
       <ContextBridge value={value} t={t} lang={lang} chipsKey={key} />
       <ToolCards lang={lang} t={t.cards} />

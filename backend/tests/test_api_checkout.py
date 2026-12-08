@@ -462,10 +462,14 @@ def test_a_guest_with_an_unlocked_report_gets_its_chat(client: TestClient) -> No
     asker = {"browser": "b" * 32, "address": "203.0.113.7"}
     key = {"X-Chat-Key": "k"}
     before = client.post("/v1/chat/status", json=asker, headers=key).json()
-    assert (before["mode"], before["paid"]) == ("free", None)
+    assert (before["mode"], before["report"]) == ("free", None)
     finish(client, start(client).json()["id"])
-    after = client.post("/v1/chat/status", json=asker, headers=key).json()
-    assert (after["mode"], after["paid"]["questions_total"]) == ("paid", 20)
+    # The page learns the report's order from the paid check, and the chat sends it.
+    order = access(client)["order_id"]
+    assert order
+    on_report = {**asker, "report": order}
+    after = client.post("/v1/chat/status", json=on_report, headers=key).json()
+    assert (after["mode"], after["report"]["questions_total"]) == ("paid", 20)
 
 
 def test_deleting_the_account_forgets_its_payments(client: TestClient, orders: OrderStore) -> None:

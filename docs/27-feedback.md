@@ -43,7 +43,7 @@ in Supabase with `sent_at` empty; the pictures of that message are lost. If no S
 | Endpoint | `backend/app/api/feedback.py` |
 | Picture checks | `backend/app/feedback/images.py` |
 | Hand-over to the Sheet | `backend/app/feedback/sheet.py` |
-| Database | `backend/app/store/feedback.py`, `supabase/migrations/20261207090000_feedback.sql` |
+| Database | `backend/app/store/feedback.py`, `supabase/migrations/20261208153537_feedback.sql` |
 | The Sheet's script | `docs/27-feedback-sheet.gs` |
 | Tests | `backend/tests/test_api_feedback.py`, `frontend/tests/unit/feedback.test.ts`, `frontend/tests/e2e/feedback.spec.ts` |
 
@@ -65,7 +65,7 @@ The whole request stays near 3 MB at most, under the 4.5 MB Vercel allows a requ
 
 Use a Google account kept for the site, not a personal one, so the Sheet can be handed over.
 
-1. **Apply the migration.** Apply `supabase/migrations/20261207090000_feedback.sql` to staging,
+1. **Apply the migration.** Apply `supabase/migrations/20261208153537_feedback.sql` to staging,
    then production, before deploying the backend (see `supabase/README.md`). Check the job is
    listed: `select jobname from cron.job;`
 2. **Make the Drive folder.** In Google Drive, make a folder such as "Sidera feedback pictures".

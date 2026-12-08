@@ -28,6 +28,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.config import Settings
 from app.graph import build_model
+from app.report_chat import report_chat_middleware
 
 PROMPT_FILE = Path(__file__).parent / "prompts" / "suggest.md"
 
@@ -119,7 +120,8 @@ def build_suggester(
 ) -> CompiledStateGraph[Any, Any, Any, Any]:
     """The suggester graph. `model` and `checkpointer` can be swapped in tests."""
     # Typed loosely: each middleware declares its own state type, which mypy can't join.
-    middleware: list[Any] = [CopilotKitMiddleware(), _followup_call]
+    # After _followup_call, so a report's note follows its language note (docs/21).
+    middleware: list[Any] = [CopilotKitMiddleware(), _followup_call, report_chat_middleware]
     return create_agent(
         model=model or build_model(settings),
         tools=[],

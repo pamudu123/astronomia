@@ -1047,7 +1047,7 @@
   },
   "legal": {
     "draft": "Draft: to be reviewed before the site goes public.",
-    "updated": "Last updated: 23 November 2026",
+    "updated": "Last updated: 8 December 2026",
     "contactTodo": "A contact address will be added here before launch.",
     "feedbackText": "Questions, complaints or problems?",
     "feedbackLink": "Send us feedback"
@@ -1190,7 +1190,7 @@
           "Sidera does not add names, birth dates, birth times or places of birth to what it sends. Your own message can include them, and chart facts can point to a person in context. Please leave out names, children's details, contact details and sensitive information about yourself or anyone else.",
           "We ask OpenAI not to store the answers. Under OpenAI's API terms, what we send is not used to train its models, but OpenAI may keep it in abuse-monitoring records for up to 30 days.",
           "Our AI server keeps the conversation only in its memory, so it can follow up on your questions. It is never written to disk or to a database, and it is deleted after 30 minutes without a new message, or sooner if the server restarts. Our logs do not hold message text.",
-          "For each question you ask Astro, we keep when it was asked, how much text (tokens) the answer used and what it cost. We never keep your questions or Astro's answers. For free questions this record is linked to the random id in the sidera_chat cookie and to a scrambled form of your network address that cannot be turned back into the address, and it is deleted after 8 days. For questions that use the chat that came with a full report, it is linked to your account and deleted when you delete your account.",
+          "For each question you ask Astro, we keep when it was asked, how much text (tokens) the answer used and what it cost. We never keep your questions or Astro's answers. For free questions this record is linked to the random id in the sidera_chat cookie and to a scrambled form of your network address that cannot be turned back into the address, and it is deleted after 8 days. For the questions that came with a full report, it is linked to your account and to that report, and deleted when you delete your account.",
           "AI explanations can be wrong. Sidera never uses them to make a decision about you."
         ]
       },
@@ -1278,7 +1278,7 @@
       {
         "title": "Astro chat",
         "body": [
-          "Anyone can ask Astro 2 free questions a week on a browser, the week starting at the first question. Each full report adds a chat allowance of about 20 questions, measured by how much the answers use. It is kept until used and has no cash value.",
+          "Anyone can ask Astro 3 free questions a week on a browser, the week starting at the first question. Each full report comes with 20 questions of its own, for asking about that report while it is open. They are kept until used, cannot be used for anything else and have no cash value. Once they are used, the chat on that report closes; the report itself stays yours to read.",
           "To keep the chat fair and its cost in hand, there is also a limit per network, a daily limit per account and a limit of 1,000 characters a message, and free questions may pause on very busy days. These limits may change."
         ]
       },
@@ -1891,17 +1891,13 @@
       "freeStart": "{count} free questions this week",
       "freeLeft": "{count} free questions left this week",
       "freeOne": "1 free question left this week",
-      "paidLeft": "About {count} questions left",
-      "paidOne": "About 1 question left",
-      "paidAlmost": "Nearly used up",
-      "paidNear": "You've used most of the chat that came with your reports.",
-      "paidDone": "You've used the chat that came with your reports.",
+      "reportLeft": "{count} of {total} questions left for this report",
       "counter": "{count} / {max}",
       "tooLong": "Please keep your message to {max} characters. Your text is kept: shorten it, then send.",
-      "free_used": "You've used this week's {limit} free questions. They come back on {date}. Get a full report to keep asking.",
-      "paid_used": "You've used the chat that came with your reports. Get another full report to keep asking. Your free questions come back on {date}.",
-      "busy": "Astro is very busy today, so free questions are paused until {date}. A full report comes with its own chat.",
-      "network": "Many free questions have come from your network this week. More come back on {date}. A full report comes with its own chat.",
+      "free_used": "You've used this week's {limit} free questions. They come back on {date}. A full report comes with {total} questions of its own.",
+      "report_used": "You've used the {total} questions that came with this report. Your full report stays here for you to read.",
+      "busy": "Astro is very busy today, so free questions are paused until {date}. A full report comes with {total} questions of its own.",
+      "network": "Many free questions have come from your network this week. More come back on {date}. A full report comes with {total} questions of its own.",
       "burst": "That's a lot of messages at once. Please wait a minute, then send yours.",
       "account_day": "You've asked Astro a lot today. Your chat continues on {date}.",
       "kept": "Your message is kept.",

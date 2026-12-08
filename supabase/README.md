@@ -27,10 +27,15 @@ SQLite, which makes its own tables.
 - `20261123184715_payments.sql` (docs/23) adds `sidera.payments` and who took the money for an
   order. **Apply it before deploying the backend that reads it.** Applied to staging
   on 2026-11-24; production still needs it.
-- `20261207090000_feedback.sql` (docs/27) adds `sidera.feedback`, the text of messages sent from
+- `20261208152233_compare_readings.sql` (docs/18) lets `report_chapters` keep an AI comparison,
+  and `20261208152244_report_chat.sql` (docs/21) gives `chat_turns` the order a paid report's
+  question belongs to. **Apply both before deploying the backend that uses them.** Applied to
+  staging on 2026-12-08; production still needs them.
+- `20261208153537_feedback.sql` (docs/27) adds `sidera.feedback`, the text of messages sent from
   the Feedback page, and `sidera.delete_old_feedback()`, run daily by pg_cron (job
   `sidera-delete-old-feedback`) to delete feedback older than 12 months. **Apply it before
-  deploying the backend that writes it.** Not yet applied anywhere.
+  deploying the backend that writes it.** Applied to staging on 2026-12-08; production still
+  needs it.
 
 ## Scheduled jobs
 
