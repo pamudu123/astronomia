@@ -81,15 +81,20 @@ def answer(client: TestClient, turn: str, cost: float = 0.01, suggest: bool = Fa
     assert used.status_code == 204, used.text
 
 
-def paid_account(accounts: AccountStore, orders: OrderStore, reports: int = 1) -> dict[str, str]:
-    """A Google account that unlocked `reports` reports with a free coupon. Gives its headers."""
+def paid_account(
+    accounts: AccountStore, orders: OrderStore, reports: int = 1, kind: str = "google"
+) -> tuple[dict[str, str], list[str]]:
+    """An account that unlocked `reports` reports with a free coupon. Gives its headers and the
+    reports' order ids, which the chat sends while a report is open."""
     user_id = str(uuid.uuid4())
-    accounts.add_user(user_id, "google")
+    accounts.add_user(user_id, kind)  # type: ignore[arg-type]
     if not any(c.code == "free" for c in orders.list_coupons()):
         orders.create_coupon("free", 100, max_uses_per_account=1000)
+    ids = []
     for n in range(reports):
-        orders.redeem(user_id, "free", "hadahan", f"report-{n}", Price(250, "USD"))
-    return bearer(token(user_id, anonymous=False))
+        order, _ = orders.redeem(user_id, "free", "hadahan", f"report-{n}", Price(250, "USD"))
+        ids.append(order.id)
+    return bearer(token(user_id, anonymous=kind == "guest")), ids
 
 
 def when(value: str | None) -> dt.datetime | None:
@@ -99,24 +104,26 @@ def when(value: str | None) -> dt.datetime | None:
 # Free questions
 
 
-def test_free_users_see_two_questions_from_the_start(client: TestClient) -> None:
+def test_everyone_sees_three_free_questions_from_the_start(client: TestClient) -> None:
     found = status(client)
     assert found == {
         "mode": "free",
         "max_length": 1000,
-        "free": {"limit": 2, "left": 2, "resets_at": None},
-        "paid": None,
+        "free": {"limit": 3, "left": 3, "resets_at": None},
+        "report": None,
+        "report_questions": 20,
         "blocked": None,
     }
 
 
-def test_two_free_questions_a_week_then_a_date(client: TestClient, clock: Clock) -> None:
+def test_three_free_questions_a_week_then_a_date(client: TestClient, clock: Clock) -> None:
     first = clock.now
     one = ask(client)
     assert one["kind"] == "free"
-    assert one["status"]["free"]["left"] == 1
+    assert one["status"]["free"]["left"] == 2
     answer(client, one["turn"])
     clock.advance(days=2)
+    answer(client, ask(client)["turn"])
     answer(client, ask(client)["turn"])
 
     refused = ask(client, expect=429)
@@ -130,7 +137,7 @@ def test_two_free_questions_a_week_then_a_date(client: TestClient, clock: Clock)
     assert ask(client, expect=429)["reason"] == "free_used"
     clock.advance(seconds=1)
     back = status(client)
-    assert back["free"] == {"limit": 2, "left": 2, "resets_at": None}
+    assert back["free"] == {"limit": 3, "left": 3, "resets_at": None}
     assert back["blocked"] is None
 
 
@@ -141,15 +148,16 @@ def test_the_next_week_starts_at_its_own_first_question(client: TestClient, cloc
     answer(client, ask(client)["turn"])
     clock.advance(days=3)
     answer(client, ask(client)["turn"])
+    answer(client, ask(client)["turn"])
     refused = ask(client, expect=429)
     assert when(refused["until"]) == second_week + dt.timedelta(days=7)
 
 
 def test_each_browser_has_its_own_questions(client: TestClient) -> None:
-    answer(client, ask(client)["turn"])
-    answer(client, ask(client)["turn"])
+    for _ in range(3):
+        answer(client, ask(client)["turn"])
     assert ask(client, expect=429)["reason"] == "free_used"
-    # Another browser (or cleared cookies) has its own two: accepted for 2 questions (docs/18).
+    # Another browser (or cleared cookies) has its own three: accepted (docs/18).
     assert ask(client, browser="other-browser-1")["kind"] == "free"
 
 
@@ -157,9 +165,9 @@ def test_a_question_the_assistant_never_took_up_is_not_counted(
     client: TestClient, clock: Clock
 ) -> None:
     ask(client)  # the AI service failed before it took the question up
-    assert status(client)["free"]["left"] == 1  # still counted while it may yet start
+    assert status(client)["free"]["left"] == 2  # still counted while it may yet start
     clock.advance(minutes=3)
-    assert status(client)["free"]["left"] == 2
+    assert status(client)["free"]["left"] == 3
 
 
 # Cost controls
@@ -168,20 +176,20 @@ def test_a_question_the_assistant_never_took_up_is_not_counted(
 def test_a_burst_of_messages_is_slowed_down(
     client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders, reports=5)
+    paid, [report] = paid_account(accounts, orders)
     for _ in range(5):
-        ask(client, headers=paid)
-    refused = ask(client, expect=429, headers=paid)
+        ask(client, headers=paid, report=report)
+    refused = ask(client, expect=429, headers=paid, report=report)
     assert refused["reason"] == "burst"
     assert when(refused["until"]) == clock.now + dt.timedelta(minutes=1)
     clock.advance(seconds=61)
-    assert ask(client, headers=paid)["kind"] == "paid"
+    assert ask(client, headers=paid, report=report)["kind"] == "paid"
 
 
 def test_one_network_gets_ten_free_questions_a_week(client: TestClient, clock: Clock) -> None:
     first = clock.now
     for n in range(10):  # five browsers, as if the cookie were cleared again and again
-        answer(client, ask(client, browser=f"browser-{n // 2:04d}")["turn"])
+        answer(client, ask(client, browser=f"browser-{n // 3:04d}")["turn"])
         clock.advance(minutes=1)
     refused = ask(client, expect=429, browser="browser-new1")
     assert refused["reason"] == "network"
@@ -201,7 +209,7 @@ def test_an_ipv6_home_counts_as_one_network(client: TestClient) -> None:
     assert ask(client, browser="browser-0003", address="2001:db8:1:3::1")["kind"] == "free"
 
 
-def test_a_busy_day_stops_free_chat_but_not_paid(
+def test_a_busy_day_stops_free_chat_but_not_a_reports(
     client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
 ) -> None:
     limits(client, chat_free_daily_usd=0.05)
@@ -211,9 +219,9 @@ def test_a_busy_day_stops_free_chat_but_not_paid(
     assert refused["reason"] == "busy"
     # Back at midnight in Sri Lanka (UTC+5:30).
     assert when(refused["until"]) == dt.datetime(2026, 11, 22, 18, 30, tzinfo=dt.UTC)
-    # Paid chat goes on.
-    paid = paid_account(accounts, orders)
-    assert ask(client, browser="browser-paid", headers=paid)["kind"] == "paid"
+    # A report's chat goes on.
+    paid, [report] = paid_account(accounts, orders)
+    assert ask(client, browser="browser-paid", headers=paid, report=report)["kind"] == "paid"
     clock.now = dt.datetime(2026, 11, 22, 18, 30, tzinfo=dt.UTC)
     assert ask(client, browser="browser-late", address="10.0.0.9")["kind"] == "free"
 
@@ -233,91 +241,120 @@ def test_answers_still_being_written_count_toward_the_daily_ceiling(
 def test_long_messages_are_refused(client: TestClient) -> None:
     refused = ask(client, expect=413, length=1001)
     assert refused["reason"] == "too_long"
-    assert refused["status"]["free"]["left"] == 2  # nothing used
+    assert refused["status"]["free"]["left"] == 3  # nothing used
     assert ask(client, length=1000)["kind"] == "free"
 
 
 def test_every_limit_is_a_setting(client: TestClient) -> None:
-    limits(client, chat_free_per_week=3, chat_max_length=200)
+    limits(client, chat_free_per_week=5, chat_max_length=200, chat_report_questions=12)
     found = status(client)
-    assert found["free"]["limit"] == 3
+    assert found["free"]["limit"] == 5
     assert found["max_length"] == 200
+    assert found["report_questions"] == 12
 
 
-# Paid allowance
+# A paid report's own questions
 
 
-def test_a_paid_report_adds_about_twenty_questions(
+def test_a_paid_report_comes_with_twenty_questions_of_its_own(
     client: TestClient, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders)
-    found = status(client, headers=paid)
+    paid, [report] = paid_account(accounts, orders)
+    found = status(client, headers=paid, report=report)
     assert found["mode"] == "paid"
-    assert found["paid"] == {"questions_left": 20, "questions_total": 20, "used_share": 0.0}
-
-    two = paid_account(accounts, orders, reports=2)
-    assert status(client, headers=two)["paid"]["questions_total"] == 40
-
-
-def test_the_allowance_is_measured_by_real_cost(
-    client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
-) -> None:
-    paid = paid_account(accounts, orders)  # USD 0.20: 20 answers at USD 0.01
-    turn = ask(client, headers=paid)
+    assert found["report"] == {"questions_left": 20, "questions_total": 20}
+    assert status(client, headers=paid, report=report.upper())["mode"] == "paid"
+    turn = ask(client, headers=paid, report=report)
     assert turn["kind"] == "paid"
-    answer(client, turn["turn"], cost=0.05)  # a long answer uses more
-    found = status(client, headers=paid)
-    assert found["paid"]["questions_left"] == 15
-    assert found["paid"]["used_share"] == pytest.approx(0.25)
-
-    clock.advance(minutes=1)
-    answer(client, ask(client, headers=paid)["turn"], cost=0.11)  # 80% used: the gentle note
-    assert status(client, headers=paid)["paid"]["used_share"] == pytest.approx(0.8)
-    # The allowance is kept until used: a month later it is still there.
-    clock.advance(days=30)
-    assert status(client, headers=paid)["paid"]["questions_left"] == 4
+    assert turn["status"]["report"]["questions_left"] == 19
 
 
-def test_when_the_allowance_is_used_the_free_questions_remain(
+def test_each_question_counts_as_one_whatever_it_cost(
     client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders)
-    answer(client, ask(client, headers=paid)["turn"], cost=0.25)
-    used = status(client, headers=paid)
-    assert used["mode"] == "free"
-    assert used["paid"]["questions_left"] == 0
-    assert used["free"]["left"] == 2
-    clock.advance(minutes=1)
-    answer(client, ask(client, headers=paid)["turn"])
-    answer(client, ask(client, headers=paid)["turn"])
-    refused = ask(client, headers=paid, expect=429)
-    assert refused["reason"] == "paid_used"  # "You've used the chat that came with your reports"
+    paid, [report] = paid_account(accounts, orders)
+    answer(client, ask(client, headers=paid, report=report)["turn"], cost=0.05)
+    answer(client, ask(client, headers=paid, report=report)["turn"], cost=0.001)
+    assert status(client, headers=paid, report=report)["report"]["questions_left"] == 18
+    # Kept until used: a month later they are still there.
+    clock.advance(days=30)
+    assert status(client, headers=paid, report=report)["report"]["questions_left"] == 18
 
 
-def test_free_and_paid_questions_do_not_mix(
+def test_each_report_has_its_own_questions(
+    client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
+) -> None:
+    limits(client, chat_report_questions=2)
+    paid, [first, second] = paid_account(accounts, orders, reports=2)
+    answer(client, ask(client, headers=paid, report=first)["turn"])
+    answer(client, ask(client, headers=paid, report=first)["turn"])
+    assert status(client, headers=paid, report=first)["report"]["questions_left"] == 0
+    assert status(client, headers=paid, report=second)["report"]["questions_left"] == 2
+    assert ask(client, headers=paid, report=second)["kind"] == "paid"
+
+
+def test_when_a_reports_questions_are_used_its_chat_closes(
+    client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
+) -> None:
+    limits(client, chat_report_questions=2)
+    paid, [report] = paid_account(accounts, orders)
+    answer(client, ask(client, headers=paid, report=report)["turn"])
+    answer(client, ask(client, headers=paid, report=report)["turn"])
+    refused = ask(client, headers=paid, report=report, expect=429)
+    assert refused["reason"] == "report_used"
+    assert refused["until"] is None  # they do not come back
+    assert refused["status"]["report"] == {"questions_left": 0, "questions_total": 2}
+    # The free weekly questions are not used on the report...
+    assert refused["status"]["free"]["left"] == 3
+    clock.advance(days=30)
+    assert ask(client, headers=paid, report=report, expect=429)["reason"] == "report_used"
+    # ...but still work everywhere else.
+    assert ask(client, headers=paid)["kind"] == "free"
+
+
+def test_free_and_report_questions_do_not_mix(
     client: TestClient, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders)
+    paid, [report] = paid_account(accounts, orders)
     for _ in range(3):
-        answer(client, ask(client, headers=paid)["turn"])
-    # Paid questions used none of this browser's free questions...
-    assert status(client)["free"]["left"] == 2
-    assert status(client, headers=paid)["free"]["left"] == 2
-    # ...and a free question uses none of the allowance.
-    answer(client, ask(client)["turn"], cost=0.05)
-    assert status(client, headers=paid)["paid"]["questions_left"] == 17
-    # A guest (anonymous sign in) has no allowance: free questions, by browser.
-    guest = bearer(token(str(uuid.uuid4()), anonymous=True))
-    assert ask(client, headers=guest)["kind"] == "free"
-    assert status(client, headers=guest)["paid"] is None
+        answer(client, ask(client, headers=paid, report=report)["turn"])
+    # The report's questions used none of this browser's free questions...
+    assert status(client)["free"]["left"] == 3
+    assert status(client, headers=paid)["free"]["left"] == 3
+    # ...and away from the report a buyer asks free questions, which use none of the report's.
+    away = status(client, headers=paid)
+    assert away["mode"] == "free" and away["report"] is None
+    answer(client, ask(client, headers=paid)["turn"])
+    assert status(client, headers=paid, report=report)["report"]["questions_left"] == 17
 
 
-def test_paid_cost_does_not_count_toward_the_free_ceiling(
+def test_a_guest_who_bought_a_report_has_its_questions(
+    client: TestClient, accounts: AccountStore, orders: OrderStore
+) -> None:
+    guest, [report] = paid_account(accounts, orders, kind="guest")
+    assert ask(client, headers=guest, report=report)["kind"] == "paid"
+
+
+def test_only_the_owner_uses_a_reports_questions(
+    client: TestClient, accounts: AccountStore, orders: OrderStore
+) -> None:
+    _, [report] = paid_account(accounts, orders)
+    someone, _ = paid_account(accounts, orders)
+    # Someone else's order, no sign in, or an unknown order: a free question, as anywhere.
+    for headers, order in ((someone, report), ({}, report), (someone, str(uuid.uuid4()))):
+        found = status(client, headers=headers, report=order)
+        assert found["mode"] == "free" and found["report"] is None
+        assert ask(client, headers=headers, report=order)["kind"] == "free"
+    bad = client.post("/v1/chat/status", json=asker(report="not-an-id"), headers=KEY)
+    assert bad.status_code == 422
+
+
+def test_report_cost_does_not_count_toward_the_free_ceiling(
     client: TestClient, accounts: AccountStore, orders: OrderStore
 ) -> None:
     limits(client, chat_free_daily_usd=0.05)
-    paid = paid_account(accounts, orders, reports=5)
-    answer(client, ask(client, headers=paid)["turn"], cost=0.5)
+    paid, [report] = paid_account(accounts, orders)
+    answer(client, ask(client, headers=paid, report=report)["turn"], cost=0.5)
     assert ask(client)["kind"] == "free"
 
 
@@ -325,26 +362,23 @@ def test_one_account_has_a_hard_daily_ceiling(
     client: TestClient, clock: Clock, accounts: AccountStore, orders: OrderStore
 ) -> None:
     limits(client, chat_account_daily_usd=0.10)
-    paid = paid_account(accounts, orders, reports=10)
-    answer(client, ask(client, headers=paid)["turn"], cost=0.12)
-    refused = ask(client, headers=paid, expect=429)
+    paid, [first, second] = paid_account(accounts, orders, reports=2)
+    answer(client, ask(client, headers=paid, report=first)["turn"], cost=0.12)
+    # Across all of the account's reports.
+    refused = ask(client, headers=paid, report=second, expect=429)
     assert refused["reason"] == "account_day"
     assert when(refused["until"]) == dt.datetime(2026, 11, 22, 18, 30, tzinfo=dt.UTC)
     clock.now = dt.datetime(2026, 11, 22, 18, 30, tzinfo=dt.UTC)
-    assert ask(client, headers=paid)["kind"] == "paid"
+    assert ask(client, headers=paid, report=second)["kind"] == "paid"
 
 
-def test_an_undone_order_takes_its_allowance_away(
+def test_an_undone_order_takes_its_questions_away(
     client: TestClient, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    user_id = str(uuid.uuid4())
-    accounts.add_user(user_id, "google")
-    orders.create_coupon("free", 100)
-    order, _ = orders.redeem(user_id, "free", "hadahan", "h", Price(250, "USD"))
-    paid = bearer(token(user_id, anonymous=False))
-    assert status(client, headers=paid)["paid"]["questions_total"] == 20
-    orders.void(order.id)
-    assert status(client, headers=paid)["paid"] is None
+    paid, [report] = paid_account(accounts, orders)
+    assert status(client, headers=paid, report=report)["report"]["questions_total"] == 20
+    orders.void(report)
+    assert status(client, headers=paid, report=report)["report"] is None
 
 
 # The AI service's side
@@ -413,7 +447,8 @@ def test_usage_records_keep_numbers_not_words(
     client: TestClient, chat_db: Path, accounts: AccountStore, orders: OrderStore
 ) -> None:
     answer(client, ask(client)["turn"])
-    answer(client, ask(client, headers=paid_account(accounts, orders))["turn"])
+    paid, [report] = paid_account(accounts, orders)
+    answer(client, ask(client, headers=paid, report=report)["turn"])
     with sqlite3.connect(chat_db) as db:
         columns = [row[1] for row in db.execute("PRAGMA table_info(chat_turns)")]
         rows = db.execute("SELECT * FROM chat_turns").fetchall()
@@ -432,19 +467,21 @@ def test_usage_records_keep_numbers_not_words(
         "output_tokens",
         "cost_micros",
         "reported_at",
+        "order_id",
     ]
     text = repr(rows)
     assert HOME not in text  # only a keyed hash of the network
     free, paid = sorted(rows, key=lambda row: row[1])
     assert free[3] == BROWSER and free[2] is None
     assert paid[3] is None and paid[4] is None and paid[2] is not None
+    assert paid[14] == report and free[14] is None
 
 
 def test_deleting_the_account_deletes_its_chat_usage(
     client: TestClient, chat_db: Path, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders)
-    answer(client, ask(client, headers=paid)["turn"])
+    paid, [report] = paid_account(accounts, orders)
+    answer(client, ask(client, headers=paid, report=report)["turn"])
     deleted = client.delete("/v1/me", headers=paid)
     assert deleted.status_code == 204, deleted.text
     with sqlite3.connect(chat_db) as db:
@@ -470,28 +507,31 @@ def _report(client: TestClient, turn: str, **body: Any) -> int:
 
 
 def test_a_stopped_answer_costs_at_least_an_average_one(
-    client: TestClient, accounts: AccountStore, orders: OrderStore
+    client: TestClient, chat_db: Path, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders)
-    # The person pressed stop: the provider charged, but reported no tokens.
-    assert _report(client, ask(client, headers=paid)["turn"], aborted=True) == 204
-    assert status(client, headers=paid)["paid"]["questions_left"] == 19
+    paid, [report] = paid_account(accounts, orders)
+    # The person pressed stop: the provider charged, but reported no tokens. It is one question.
+    turn = ask(client, headers=paid, report=report)["turn"]
+    assert _report(client, turn, aborted=True) == 204
+    assert status(client, headers=paid, report=report)["report"]["questions_left"] == 19
+    with sqlite3.connect(chat_db) as db:
+        assert db.execute("SELECT cost_micros FROM chat_turns").fetchone() == (10_000,)
 
 
-def test_a_stopped_answer_that_cost_more_keeps_its_real_cost(
+def test_a_failed_report_answer_is_given_back(
     client: TestClient, accounts: AccountStore, orders: OrderStore
 ) -> None:
-    paid = paid_account(accounts, orders)
-    turn = ask(client, headers=paid)["turn"]
-    assert _report(client, turn, aborted=True, cost_micros=50_000) == 204
-    assert status(client, headers=paid)["paid"]["questions_left"] == 15
+    paid, [report] = paid_account(accounts, orders)
+    turn = ask(client, headers=paid, report=report)["turn"]
+    assert _report(client, turn, failed=True) == 204
+    assert status(client, headers=paid, report=report)["report"]["questions_left"] == 20
 
 
 def test_an_answer_that_failed_is_given_back(client: TestClient) -> None:
     turn = ask(client)["turn"]
-    assert status(client)["free"]["left"] == 1
-    assert _report(client, turn, failed=True) == 204
     assert status(client)["free"]["left"] == 2
+    assert _report(client, turn, failed=True) == 204
+    assert status(client)["free"]["left"] == 3
     # Given back once: the id is gone.
     again = {"input_tokens": 0, "output_tokens": 0, "cost_micros": 0, "failed": True}
     gone = client.post(f"/v1/chat/turns/{turn}/usage", json=again, headers=KEY)
@@ -501,4 +541,4 @@ def test_an_answer_that_failed_is_given_back(client: TestClient) -> None:
 def test_a_failed_answer_that_cost_something_still_counts(client: TestClient) -> None:
     turn = ask(client)["turn"]
     assert _report(client, turn, failed=True, cost_micros=900) == 204
-    assert status(client)["free"]["left"] == 1
+    assert status(client)["free"]["left"] == 2

@@ -682,8 +682,21 @@ class OrderStore:
         with self._connect() as db:
             return self._paid(db, user_id, kind, report_hash)
 
+    def owned_paid(self, user_id: str, order_id: str) -> Order | None:
+        """This account's order with this id, if it is paid (not voided): a report whose own
+        chat questions may be asked (docs/21)."""
+        with self._connect() as db:
+            row = self._run(
+                db,
+                f"SELECT {_ORDER_COLUMNS} FROM {{orders}} o "
+                "LEFT JOIN {coupons} c ON c.id = o.coupon_id "
+                "WHERE o.id = ? AND o.user_id = ? AND o.status = 'paid'",
+                (order_id, user_id),
+            ).fetchone()
+        return None if row is None else self._order(row)
+
     def paid_count(self, user_id: str) -> int:
-        """How many reports this account has paid for: each adds a chat allowance (docs/21)."""
+        """How many reports this account has paid for."""
         with self._connect() as db:
             (count,) = self._run(
                 db,

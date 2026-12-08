@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { useAssistantReport } from "@/components/assistant/PageContext";
 import { type Access, type AccessState, NO_REPORT, type Feature, canUse } from "@/lib/entitlements";
 import type { Locale } from "@/lib/i18n";
 import { onSavedChange } from "@/lib/account";
@@ -136,6 +137,17 @@ const FREE: Access = {
 };
 
 /**
+ * Tells the chat which paid report is on the page, so its questions use that report's own
+ * (docs/21). Only on a hadahan or porondam result: nothing while the report is not paid.
+ */
+function ReportChat() {
+  const { access } = useReportAccess();
+  const order = access.state === "ready" && access.access.paid ? (access.access.order_id ?? null) : null;
+  useAssistantReport(order);
+  return null;
+}
+
+/**
  * A hadahan or porondam result. With its request, the backend says what this account may use
  * on it. A shared result has no request (its viewer cannot unlock it here): it shows every
  * feature while paid reports are switched off on the server, and the free result once they
@@ -156,6 +168,7 @@ export function ReportScope({
   if (report) {
     return (
       <ReportAccessProvider report={report} kuja={kuja}>
+        <ReportChat />
         {children}
       </ReportAccessProvider>
     );

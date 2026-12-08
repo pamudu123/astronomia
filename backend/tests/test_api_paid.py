@@ -219,6 +219,7 @@ def test_unlock_with_a_free_coupon(client: TestClient, pamudu: None) -> None:
     assert before == {
         "paid": False,
         "features": [],
+        "order_id": None,
         "paid_reports": True,
         "account": "google",
         "price": {"amount": 80_000, "currency": "LKR"},
@@ -233,6 +234,9 @@ def test_unlock_with_a_free_coupon(client: TestClient, pamudu: None) -> None:
     assert body["saved"]["paid"] is True
     assert body["access"]["paid"] is True
     assert body["access"]["features"] == PAID
+    # The order, for the report's own chat questions (docs/21).
+    assert body["access"]["order_id"] == body["order"]["id"]
+    assert access(client)["order_id"] == body["order"]["id"]
     # The same report in the other language is the same report.
     assert access(client, hadahan(lang="si"))["features"] == PAID
     # Another report is not.

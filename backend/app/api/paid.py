@@ -140,6 +140,9 @@ class AccessOut(BaseModel):
 
     paid: bool
     features: list[Feature]
+    # The order that unlocked this report, when this account paid for it. The chat sends it to
+    # ask with the report's own questions (docs/21). None when it is not paid.
+    order_id: str | None = None
     # Off while paid features are switched off on the server: then everyone has every feature.
     paid_reports: bool
     # None: no account on this browser. Buying one makes a guest.
@@ -230,6 +233,7 @@ def _access(
     return AccessOut(
         paid=access.paid,
         features=list(access.features),
+        order_id=access.order_id,
         paid_reports=settings.paid_reports,
         account=user.kind if user else None,
         price=_price(price_for(kind, country)),

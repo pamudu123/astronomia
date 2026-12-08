@@ -1,17 +1,18 @@
 """Chat limits on the AI service's side (docs/21): no run without the backend's yes, real cost."""
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 
 from app.config import Settings
 from app.main import create_app
+from app.report_chat import REPORT_NOTE, in_report_chat
 from app.usage import Granted, Ledger, Meter, Purpose, Tokens, cost_micros, longest_message
 from tests.conftest import RecordingModel
 
@@ -21,9 +22,16 @@ TURN = "6f1d2b9e-8a40-4c55-9d3b-0a1b2c3d4e5f"
 class FakeLedger(Ledger):
     """Stands in for the backend's chat endpoints."""
 
-    def __init__(self, settings: Settings, allow: bool = True, max_length: int = 1000) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        allow: bool = True,
+        max_length: int = 1000,
+        kind: Literal["free", "paid"] = "free",
+    ) -> None:
         super().__init__(settings, http=httpx.AsyncClient())
         self.allow = allow
+        self.kind = kind
         self.max_length = max_length
         self.started: list[tuple[str, Purpose]] = []
         self.reported: list[tuple[str, Tokens]] = []
@@ -31,7 +39,7 @@ class FakeLedger(Ledger):
 
     async def start(self, turn: str, purpose: Purpose) -> Granted | None:
         self.started.append((turn, purpose))
-        return Granted("free", self.max_length) if self.allow else None
+        return Granted(self.kind, self.max_length) if self.allow else None
 
     async def report(
         self, turn: str, tokens: Tokens, *, aborted: bool = False, failed: bool = False
@@ -279,3 +287,37 @@ def test_a_call_that_was_cut_off_counts_as_stopped() -> None:
     meter.on_llm_error(asyncio.CancelledError(), run_id=call)
     assert meter.aborted
     assert not meter.nothing_written
+
+
+# A paid report's own questions (docs/21)
+
+
+class PromptModel(RecordingModel):
+    """Remembers the system prompt of every call."""
+
+    prompts: list[str] = Field(default_factory=list)
+
+    def _generate(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        system = [m for m in messages if getattr(m, "type", "") == "system"]
+        self.prompts.append("\n".join(_text(m.content) for m in system))
+        return super()._generate(messages, *args, **kwargs)
+
+
+def _text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    return "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
+
+
+@pytest.mark.parametrize(("kind", "noted"), [("paid", True), ("free", False)])
+def test_a_reports_question_stays_on_the_report(
+    limited: Settings, kind: Literal["free", "paid"], noted: bool
+) -> None:
+    model = PromptModel(responses=[answer_with_usage("About your chart.")])
+    client = app_with(limited, FakeLedger(limited, kind=kind), model)
+    response = client.post("/agent", json=run_body(), headers={"X-Sidera-Turn": TURN})
+    assert response.status_code == 200
+    assert model.prompts
+    assert all((REPORT_NOTE in prompt) is noted for prompt in model.prompts)
+    # The mark ends with the run.
+    assert in_report_chat() is False

@@ -4,7 +4,7 @@ Only numbers and ids are kept, never the text of a question or an answer:
 
 - a free question: the browser's random chat id, a keyed hash of its network, and the start
   of that browser's week;
-- a paid question: the account.
+- a question on a paid report: the account and the report's order.
 
 Each row also holds the tokens the AI provider reported and their cost, in millionths of a US
 dollar. The rules that read these counts are in app/tiers/chat.py; this module only counts and
@@ -36,7 +36,7 @@ TABLES = ("chat_turns",)
 WEEK = dt.timedelta(days=7)
 MINUTE = dt.timedelta(minutes=1)
 # A question the AI service never took up within this time is not counted: an error on the way
-# must not use up one of someone's 2 free questions.
+# must not use up one of someone's free questions.
 START_WITHIN = dt.timedelta(minutes=2)
 # The follow-up buttons are written right after the answer; later than this, they are refused.
 SUGGEST_WITHIN = dt.timedelta(minutes=30)
@@ -53,11 +53,13 @@ def _utc_now() -> dt.datetime:
 
 @dataclass(frozen=True)
 class Who:
-    """Whose question it is. A browser always has a chat id; `user_id` is a signed in account."""
+    """Whose question it is. A browser always has a chat id; `user_id` is a signed in account.
+    `order_id` is the paid report open in the chat, when the account owns it."""
 
     browser: str
     network: str  # a keyed hash of the network address
     user_id: str | None
+    order_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,8 +79,8 @@ class Counts:
     burst_oldest: dt.datetime | None
     # Cost of the whole site's free questions since the start of today.
     free_spent_today: int
-    # The account's paid questions: their cost in all, and since the start of today.
-    paid_spent: int
+    # Questions asked on the open report, and what the account's report questions cost today.
+    report_used: int
     paid_spent_today: int
 
 
@@ -119,13 +121,18 @@ _SQLITE_SCHEMA = [
         cached_tokens INTEGER NOT NULL DEFAULT 0,
         output_tokens INTEGER NOT NULL DEFAULT 0,
         cost_micros INTEGER NOT NULL DEFAULT 0,
-        reported_at TEXT
+        reported_at TEXT,
+        order_id TEXT
     )""",
     "CREATE INDEX IF NOT EXISTS chat_turns_browser ON chat_turns (browser, created_at)",
     "CREATE INDEX IF NOT EXISTS chat_turns_network ON chat_turns (network, created_at)",
     "CREATE INDEX IF NOT EXISTS chat_turns_user ON chat_turns (user_id, created_at)",
     "CREATE INDEX IF NOT EXISTS chat_turns_kind ON chat_turns (kind, created_at)",
 ]
+# Added after the table: a file made before has the column added (see sqlite_chat).
+_SQLITE_ORDER_INDEX = (
+    "CREATE INDEX IF NOT EXISTS chat_turns_order ON chat_turns (order_id, created_at)"
+)
 
 # A question counts once the AI service took it up, or while it may still do so.
 _COUNTED = "(started_at IS NOT NULL OR created_at > ?)"
@@ -218,14 +225,20 @@ class ChatStore:
             (self._ts(now - PENDING_FOR), self._ts(day_start)),
         ).fetchone()
 
-        paid_spent = paid_today = 0
+        report_used = paid_today = 0
         if who.user_id:
-            paid_spent, paid_today = self._run(
+            (paid_today,) = self._run(
                 db,
-                "SELECT COALESCE(SUM(cost_micros), 0), "
-                "COALESCE(SUM(CASE WHEN created_at >= ? THEN cost_micros ELSE 0 END), 0) "
-                "FROM {chat_turns} WHERE user_id = ? AND kind = 'paid'",
-                (self._ts(day_start), who.user_id),
+                "SELECT COALESCE(SUM(cost_micros), 0) FROM {chat_turns} "
+                "WHERE user_id = ? AND kind = 'paid' AND created_at >= ?",
+                (who.user_id, self._ts(day_start)),
+            ).fetchone()
+        if who.user_id and who.order_id:
+            (report_used,) = self._run(
+                db,
+                "SELECT COUNT(*) FROM {chat_turns} WHERE order_id = ? AND kind = 'paid' "
+                f"AND {_COUNTED}",
+                (who.order_id, recent),
             ).fetchone()
 
         return Counts(
@@ -237,7 +250,7 @@ class ChatStore:
             burst=int(burst),
             burst_oldest=self._read_ts(burst_oldest),
             free_spent_today=int(spent) + int(pending) * average,
-            paid_spent=int(paid_spent),
+            report_used=int(report_used),
             paid_spent_today=int(paid_today),
         )
 
@@ -278,9 +291,9 @@ class ChatStore:
             else:
                 self._run(
                     db,
-                    "INSERT INTO {chat_turns} (id, kind, user_id, created_at) "
-                    "VALUES (?, 'paid', ?, ?)",
-                    (turn_id, who.user_id, self._ts(now)),
+                    "INSERT INTO {chat_turns} (id, kind, user_id, order_id, created_at) "
+                    "VALUES (?, 'paid', ?, ?, ?)",
+                    (turn_id, who.user_id, who.order_id, self._ts(now)),
                 )
             # Free questions older than the weekly limits need are not kept.
             self._run(
@@ -349,7 +362,7 @@ class ChatStore:
 
     def move_user(self, from_user: str, to_user: str) -> None:
         """For a guest who joined a Google account: what the guest's reports' chat used goes
-        with the reports, so joining does not give it back."""
+        with the reports (their orders keep their ids), so joining does not give it back."""
         with self._connect() as db:
             self._run(
                 db, "UPDATE {chat_turns} SET user_id = ? WHERE user_id = ?", (to_user, from_user)
@@ -379,6 +392,10 @@ def sqlite_chat(path: Path, clock: Clock = _utc_now) -> ChatStore:
     with connect() as db:
         for statement in _SQLITE_SCHEMA:
             db.execute(statement)
+        columns = {row[1] for row in db.execute("PRAGMA table_info(chat_turns)")}
+        if "order_id" not in columns:  # a file made before reports had their own questions
+            db.execute("ALTER TABLE chat_turns ADD COLUMN order_id TEXT")
+        db.execute(_SQLITE_ORDER_INDEX)
     return ChatStore(_SQLITE, connect, clock)
 
 

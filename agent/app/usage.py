@@ -12,6 +12,8 @@ The backend keeps the rules and the counts. This service makes sure nothing skip
   counted from the token usage the AI provider reports. When the run ends, the tokens and their
   cost go to the backend against the question. Only numbers travel: never the text.
 - **Length.** The backend says how long a message may be; a longer one is refused.
+- **A report's questions.** When the backend says a question is one of a paid report's own
+  ("paid"), the run is marked so the guide stays on that report (app/report_chat.py).
 - **Stopped and failed answers.** A model call that was cut off (the person pressed stop, or
   closed the page) reports no tokens, though the provider still charges for it. Such a run is
   reported as `aborted`, and the backend counts it as at least an average answer. A run whose
@@ -41,6 +43,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import Settings
+from app.report_chat import reset_report_chat, set_report_chat
 
 log = logging.getLogger(__name__)
 
@@ -278,9 +281,11 @@ class ChatLimitMiddleware:
 
         meter = Meter()
         token = _current.set(meter)
+        on_report = set_report_chat(granted.kind == "paid")
         try:
             await self.app(scope, _replay(body, receive), send)
         finally:
+            reset_report_chat(on_report)
             _current.reset(token)
             # Shielded: when the person hangs up, this task is being cancelled, and the report
             # must still reach the backend.

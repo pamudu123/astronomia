@@ -1,5 +1,6 @@
 /**
- * What is left of the Astro chat for this browser and account, in plain numbers (docs/21).
+ * What is left of the Astro chat for this browser and account, in plain numbers (docs/21). With
+ * `?report=<order id>`, the questions of that paid report, when the account owns it.
  * 204 when the chat runs without limits (no CHAT_KEY, as in local runs).
  *
  * A fixed route, like app/api/copilotkit: next.config.ts rewrites /api/* to the backend before
@@ -7,7 +8,7 @@
  */
 import { connection } from "next/server";
 
-import { addressOf, askBackend, browserOf, chatKey } from "@/lib/chatLimits";
+import { addressOf, askBackend, browserOf, chatKey, reportOf } from "@/lib/chatLimits";
 
 export async function GET(request: Request): Promise<Response> {
   // Every answer is for this visitor: never prerendered when the site is built.
@@ -17,7 +18,12 @@ export async function GET(request: Request): Promise<Response> {
   const { id } = browserOf(request);
   let upstream: Response;
   try {
-    upstream = await askBackend("/v1/chat/status", request, { browser: id, address: addressOf(request) });
+    const report = reportOf(new URL(request.url).searchParams.get("report"));
+    upstream = await askBackend("/v1/chat/status", request, {
+      browser: id,
+      address: addressOf(request),
+      ...(report ? { report } : {}),
+    });
   } catch {
     return new Response("The chat limits are not answering.", { status: 502 });
   }
