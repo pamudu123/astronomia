@@ -725,8 +725,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Me
-         * @description Deletes the signed in account: every report it keeps with its AI chapters, and its
-         *     chat usage, then its Supabase sign in.
+         * @description Deletes the signed in account: every report it keeps with its AI chapters, its chat
+         *     usage and the feedback it sent, then its Supabase sign in.
          *
          *     The page signs out of this browser afterwards. If Supabase cannot be reached, the reports
          *     are already gone and 502 asks the page to try again.
@@ -1147,6 +1147,27 @@ export interface paths {
          *     charges for the cut-off call without reporting it.
          */
         post: operations["usage_v1_chat_turns__turn_id__usage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Feedback
+         * @description Keeps one message and passes it on to the owner. Answers before the owner's Sheet has
+         *     it: the text is kept here either way.
+         */
+        post: operations["send_feedback_v1_feedback_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2014,6 +2035,44 @@ export interface components {
              * @default false
              */
             medium: boolean;
+        };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "idea" | "complaint" | "problem" | "payment" | "other";
+            /** Message */
+            message: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "si";
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+            /** Images */
+            images?: string[];
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /** Id */
+            id: string;
         };
         /** FirstLettersRequest */
         FirstLettersRequest: {
@@ -6739,6 +6798,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    send_feedback_v1_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description A field is wrong, or a picture is not one we accept (bad_image) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This network sent as many messages as it may this hour (too_many) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

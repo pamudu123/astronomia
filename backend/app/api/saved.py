@@ -28,7 +28,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.api.deps import Accounts, Admin, Chapters, Chats, Orders, PlacesDb, Tokens
+from app.api.deps import Accounts, Admin, Chapters, Chats, Feedbacks, Orders, PlacesDb, Tokens
 from app.api.porondam import PorondamResponse
 from app.api.report_requests import HadahanReport, PorondamReport, ReportRequest
 from app.api.snapshots import (
@@ -356,18 +356,20 @@ def delete_me(
     chats: Chats,
     chapters: Chapters,
     orders: Orders,
+    feedbacks: Feedbacks,
     admin: Admin,
     settings: SettingsDep,
     response: Response,
 ) -> None:
-    """Deletes the signed in account: every report it keeps with its AI chapters, and its
-    chat usage, then its Supabase sign in.
+    """Deletes the signed in account: every report it keeps with its AI chapters, its chat
+    usage and the feedback it sent, then its Supabase sign in.
 
     The page signs out of this browser afterwards. If Supabase cannot be reached, the reports
     are already gone and 502 asks the page to try again.
     """
     chats.forget_user(me.user.id)
     chapters.forget_user(me.user.id)
+    feedbacks.forget_user(me.user.id)
     orders.forget_payments(me.user.id)
     accounts.delete_user(me.user.id)
     _set_hint(response, settings, 0)
@@ -404,6 +406,7 @@ def merge_guest(
     orders: Orders,
     chapters: Chapters,
     chats: Chats,
+    feedbacks: Feedbacks,
     tokens: Tokens,
     admin: Admin,
     settings: SettingsDep,
@@ -438,6 +441,7 @@ def merge_guest(
     orders.move_user(guest.id, me.user.id)
     chapters.move_user(guest.id, me.user.id)
     chats.move_user(guest.id, me.user.id)
+    feedbacks.move_user(guest.id, me.user.id)
     moved = accounts.move_reports(guest.id, me.user.id)
     if admin is not None:
         try:

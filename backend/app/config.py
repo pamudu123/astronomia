@@ -82,6 +82,15 @@ class Settings(BaseSettings):
     # The hard ceiling: what one account's chat may cost in a day, whatever its allowance.
     chat_account_daily_usd: float = Field(default=1.0, ge=0)
     chat_time_zone: str = "Asia/Colombo"
+    # Feedback from the site's Feedback page (docs/27), when SQLite is used.
+    feedback_db: Path = VAR_DIR / "feedback.sqlite"
+    # Messages one network may send in an hour.
+    feedback_per_hour: int = Field(default=5, ge=1)
+    # The owner's Google Sheet: the address of its Apps Script web app (docs/27), and the
+    # secret it checks. Empty: feedback is kept in the database only. The secret is set in the
+    # host's dashboard and in the script's properties, never here.
+    feedback_sheet_url: str = ""
+    feedback_sheet_secret: str = ""
     # The site's own addresses (for example https://sidera.lk). A request that changes stored
     # data must come from one of these, or from the address it was sent to.
     site_origins: tuple[str, ...] = ()

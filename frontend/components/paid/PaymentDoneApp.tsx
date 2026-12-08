@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { type Basket, buyPath, loadBasket, paymentInAddress, waitForPayment } from "@/lib/buy";
 import type { Access } from "@/lib/entitlements";
+import { feedbackPath } from "@/lib/feedback";
 import type { Locale } from "@/lib/i18n";
 
 import styles from "./Buy.module.css";
@@ -106,6 +107,9 @@ export function PaymentDoneApp({ lang, t }: { lang: Locale; t: BuyText }) {
             </>
           )}
         </div>
+        <Link href={feedbackPath(lang, "payment", `${buyPath(lang)}/done`)} className={styles.linkButton} data-report-problem>
+          {t.reportProblem}
+        </Link>
       </section>
     </Frame>
   );

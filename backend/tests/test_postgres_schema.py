@@ -6,6 +6,7 @@ test PostgreSQL built from supabase/migrations/, as on Supabase.
 
 import datetime as dt
 import re
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -17,6 +18,7 @@ from app.store import accounts, postgres
 from app.store.accounts import NewReport, postgres_accounts
 from app.store.chapters import postgres_chapters
 from app.store.chat import Usage, Who, postgres_chat
+from app.store.feedback import NewFeedback, postgres_feedback
 from app.store.orders import postgres_orders
 from app.store.postgres import MissingTables
 from app.store.shares import PostgresShareStore
@@ -173,6 +175,37 @@ def test_the_chapter_store_only_touches_sidera_tables(recorder: Recorder) -> Non
     assert not [s for s in queries if "?" in s]
 
 
+def feedback(user_id: str | None = None) -> NewFeedback:
+    return NewFeedback(
+        kind="problem",
+        message="The page stays blank.",
+        email=None,
+        lang="en",
+        page="/en/hadahan",
+        user_agent="test",
+        user_id=user_id,
+        network="n",
+        images=0,
+    )
+
+
+def test_the_feedback_store_only_touches_sidera_tables(recorder: Recorder) -> None:
+    store = postgres_feedback("postgresql://test")
+    store.add(feedback(), per_hour=5)
+    store.mark_sent("00000000-0000-0000-0000-000000000002")
+    store.get("00000000-0000-0000-0000-000000000002")
+    store.move_user("u1", "u2")
+    store.forget_user("u2")
+
+    queries = [s for s in recorder.statements if "to_regclass" not in s]
+    names = {name for statement in queries for name in TABLE_NAME.findall(statement)}
+    assert names == {"sidera.feedback"}
+    # Two messages sent at once from one network wait for each other.
+    assert sum("pg_advisory_xact_lock" in s for s in queries) == 1
+    assert not [s for s in recorder.statements if re.search(r"(CREATE|ALTER|DROP)", s)]
+    assert not [s for s in queries if "?" in s]
+
+
 def test_a_database_without_the_migrations_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     db = Recorder(missing=("sidera.saved_reports", "sidera.shares"))
     monkeypatch.setattr(postgres, "connect", lambda url: db)
@@ -230,6 +263,7 @@ def test_the_migrations_make_the_tables_the_stores_use() -> None:
         "chat_turns",
         "coupon_misses",
         "coupons",
+        "feedback",
         "orders",
         "payments",
         "report_chapters",
@@ -386,3 +420,25 @@ def test_the_chapters_go_with_the_account_and_the_order_stays() -> None:
     assert chapters.kept(order.id, "en") == {}
     with connected() as db:
         assert db.execute("SELECT count(*) FROM sidera.orders").fetchone() == (1,)
+
+
+def test_feedback_goes_with_the_account_and_old_feedback_is_deleted() -> None:
+    url = need_postgres()
+    migrate(url)
+    user = postgres_accounts(url).add_user("00000000-0000-0000-0000-000000000001", "google")
+    store = postgres_feedback(url)
+    mine = store.add(feedback(user.id), per_hour=5)
+    anyone = store.add(feedback(), per_hour=5)
+    store.mark_sent(anyone.id)
+    found = store.get(anyone.id)
+    assert found is not None and found.sent_at is not None
+    with connected() as db:
+        db.execute("DELETE FROM sidera.users WHERE id = %s", (user.id,))
+        assert db.execute("SELECT id FROM sidera.feedback").fetchall() == [(uuid.UUID(anyone.id),)]
+        db.execute(
+            "UPDATE sidera.feedback SET created_at = now() - interval '13 months' WHERE id = %s",
+            (anyone.id,),
+        )
+        assert db.execute("SELECT sidera.delete_old_feedback()").fetchone() == (1,)
+        assert db.execute("SELECT count(*) FROM sidera.feedback").fetchone() == (0,)
+    assert store.get(mine.id) is None

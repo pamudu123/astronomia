@@ -234,7 +234,8 @@
     "credits": "Credits",
     "legal": "About this site",
     "changes": "Planet changes",
-    "signIn": "Already saved? Sign in"
+    "signIn": "Already saved? Sign in",
+    "feedback": "Feedback"
   },
   "notFound": {
     "metaTitle": "Page not found · Sidera",
@@ -1015,6 +1016,7 @@
     "paidElsewhere": "The payment is confirmed. Open the same report again, or look in My reports.",
     "myReports": "Open My reports",
     "checkAgain": "Check again",
+    "reportProblem": "Something wrong with a payment? Tell us",
     "test": {
       "title": "Test payment",
       "note": "This is a test page. No payment provider is connected yet, no money is taken and no card is asked for.",
@@ -1038,7 +1040,57 @@
   "legal": {
     "draft": "Draft: to be reviewed before the site goes public.",
     "updated": "Last updated: 23 November 2026",
-    "contactTodo": "A contact address will be added here before launch."
+    "contactTodo": "A contact address will be added here before launch.",
+    "feedbackText": "Questions, complaints or problems?",
+    "feedbackLink": "Send us feedback"
+  },
+  "feedback": {
+    "metaTitle": "Feedback · Sidera",
+    "metaDescription": "Send an idea, a complaint or a problem with the site, with screenshots if they help.",
+    "title": "Feedback",
+    "lead": "Tell us what works, what does not, and what you would like to see. Every message is read.",
+    "kind": "What is it about?",
+    "kindChoose": "Choose one",
+    "kinds": {
+      "problem": "Something is not working",
+      "complaint": "A complaint",
+      "payment": "A payment or an order",
+      "idea": "An idea or suggestion",
+      "other": "Something else"
+    },
+    "message": "Your message",
+    "messageHint": "If something went wrong: what happened, on which page, and on which phone or computer.",
+    "count": "{count} of {max} characters",
+    "email": "Your email (optional)",
+    "emailHint": "Only if you would like a reply. We use it for nothing else.",
+    "pictures": "Screenshots or photos (optional)",
+    "picturesHint": "Up to 3 pictures: PNG, JPEG or WebP. Please hide card numbers and birth details first.",
+    "addPictures": "Add pictures",
+    "remove": "Remove picture {number}",
+    "pictureAlt": "Picture {number} you added",
+    "preparing": "Preparing the pictures…",
+    "send": "Send feedback",
+    "sending": "Sending…",
+    "privacyNote": "We keep your message for 12 months to look into it and reply. Pictures are kept in the owner's Google Drive.",
+    "privacyLink": "Privacy",
+    "website": "Leave this empty",
+    "sentTitle": "Thank you",
+    "sent": "Your message has reached us. If you left your email, we will reply there.",
+    "sendAnother": "Send another message",
+    "errors": {
+      "kind": "Choose what your message is about.",
+      "message": "Write your message.",
+      "email": "That email address does not look right.",
+      "tooManyPictures": "You can add up to 3 pictures.",
+      "pictureType": "{name} is not a PNG, JPEG or WebP picture.",
+      "pictureSize": "{name} is too large to send.",
+      "pictureUnreadable": "{name} could not be read. Try a screenshot instead.",
+      "badImage": "One of the pictures could not be accepted. Remove it and try again.",
+      "tooMany": "Several messages have been sent from here in the last hour. Please try again later.",
+      "invalid": "Something in the form is not right. Check it and try again.",
+      "unavailable": "The site could not be reached, so your message was not sent. Please try again.",
+      "failed": "Your message was not sent. Please try again."
+    }
   },
   "privacy": {
     "title": "Privacy",
@@ -1135,6 +1187,14 @@
         ]
       },
       {
+        "title": "Feedback you send",
+        "body": [
+          "When you send feedback, we keep the kind you chose, your message, your email if you give one, the page you came from (its address without anything after it), your browser's name and, if you are signed in, your account id. We use it only to look into your message and reply.",
+          "Your message and any pictures also go to a Google Sheet, a Google Drive folder and a Gmail inbox that only the site's owner can open. Pictures are made smaller, and hidden details such as where a photo was taken are removed, before they are kept. Please hide card numbers and birth details in screenshots.",
+          "Feedback is deleted after 12 months, or sooner when you delete your account. To limit misuse, we keep a scrambled form of your network address with each message, never the address itself."
+        ]
+      },
+      {
         "title": "Logs",
         "body": [
           "The servers record each request's method, page path, result code and time taken. Share codes are hidden in the path. Logs never hold names, birth details, AI messages or anything you typed.",
@@ -1150,7 +1210,7 @@
       {
         "title": "Who runs the site",
         "body": [
-          "Vercel serves the pages. Render runs the calculations and the AI server, in Singapore. Supabase runs the database (saved reports, share links, accounts, orders and chat usage) and sign in, also in Singapore. OpenAI writes the AI answers; its systems may run in the United States and other countries. Google handles Google sign in.",
+          "Vercel serves the pages. Render runs the calculations and the AI server, in Singapore. Supabase runs the database (saved reports, share links, accounts, orders and chat usage) and sign in, also in Singapore. OpenAI writes the AI answers; its systems may run in the United States and other countries. Google handles Google sign in. Messages sent from the Feedback page are kept in the owner's Google Sheets, Google Drive and Gmail.",
           "Fonts and pictures come from the site itself. Your browser talks to Supabase for sign in and saved reports, and to Google only when you continue with Google.",
           "We share information with these services only to run the site, or where the law requires it."
         ]
@@ -2212,6 +2272,7 @@
     },
     "aboutTitle": "About Sidera",
     "aboutWhy": "How the results are worked out, and how to check them yourself.",
+    "aboutFeedback": "Send an idea, a complaint or a problem with the site.",
     "hiddenTitle": "Also inside the results",
     "hidden": [
       {

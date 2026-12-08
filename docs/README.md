@@ -32,6 +32,7 @@ Planning documents for the Sri Lankan hadahan (jathaka) and porondam website.
 | [25-deeper-marriage-checks.md](25-deeper-marriage-checks.md) | Deeper checks in the paid porondam report, as built: Ashtakoota, Papa samya, Naga dosha, lagna and navamsha, talking, children, career, dasha sandhi, good years, the first three years and the rest of the wedding day; sources, and the questions for the astrologer (2026-12-07) |
 | [26-deeper-checks-review.md](26-deeper-checks-review.md) | Worksheet for the astrologer and the Sinhala reviewer: every deeper-check rule as used, the open questions (Q1 to Q17) and every new Sinhala line, updated after the independent review (2026-12-07) |
 | [26-deeper-checks-independent-verification.md](26-deeper-checks-independent-verification.md) | Independent verification of the deeper checks against the sources and the code: what is settled, the software defects found (since fixed) and the wording suggestions (2026-12-07) |
+| [27-feedback.md](27-feedback.md) | The Feedback page as built: ideas, complaints and problem reports with up to 3 pictures, kept in Supabase and passed to the owner's Google Sheet, Drive and Gmail; limits, privacy and how to set up the Sheet's script ([27-feedback-sheet.gs](27-feedback-sheet.gs)) (2026-12-07) |
 | [policies/](policies/README.md) | The reviewed privacy notice, terms of use and refunds policy from the 2026-11-20 legal review, the placeholders still to fill, and what must be built before they go live |
 | [reviews/](reviews/) | Material for outside reviewers: the Sinhala wording spreadsheet |
 

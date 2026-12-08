@@ -8,10 +8,12 @@ from fastapi import Depends
 
 from app.auth import SupabaseAdmin, TokenChecker
 from app.config import Settings, get_settings
+from app.feedback.sheet import Sheet
 from app.geo.build import ensure_built
 from app.store.accounts import AccountStore, postgres_accounts, sqlite_accounts
 from app.store.chapters import ChapterStore, postgres_chapters, sqlite_chapters
 from app.store.chat import ChatStore, postgres_chat, sqlite_chat
+from app.store.feedback import FeedbackStore, postgres_feedback, sqlite_feedback
 from app.store.orders import OrderStore, postgres_orders, sqlite_orders
 from app.store.shares import PostgresShareStore, ShareStore, Store
 
@@ -146,3 +148,32 @@ def chat_store(settings: Annotated[Settings, Depends(get_settings)]) -> ChatStor
 
 
 Chats = Annotated[ChatStore, Depends(chat_store)]
+
+
+@lru_cache
+def _sqlite_feedback(path: Path) -> FeedbackStore:
+    return sqlite_feedback(path)
+
+
+@lru_cache
+def _postgres_feedback(url: str) -> FeedbackStore:
+    return postgres_feedback(url)
+
+
+def feedback_store(settings: Annotated[Settings, Depends(get_settings)]) -> FeedbackStore:
+    if settings.database_url:
+        return _postgres_feedback(settings.database_url)
+    return _sqlite_feedback(settings.feedback_db)
+
+
+Feedbacks = Annotated[FeedbackStore, Depends(feedback_store)]
+
+
+def feedback_sheet(settings: Annotated[Settings, Depends(get_settings)]) -> Sheet | None:
+    """The owner's Google Sheet. None when it is not set up: feedback is then only kept here."""
+    if not (settings.feedback_sheet_url and settings.feedback_sheet_secret):
+        return None
+    return Sheet(settings.feedback_sheet_url, settings.feedback_sheet_secret)
+
+
+FeedbackSheet = Annotated[Sheet | None, Depends(feedback_sheet)]

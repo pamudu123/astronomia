@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { fill } from "@/lib/hadahan";
+import { feedbackPath } from "@/lib/feedback";
 import type { Locale } from "@/lib/i18n";
 import { YEARS } from "@/lib/yearly";
 
+import { FeedbackLink } from "./feedback/FeedbackLink";
 import styles from "./SiteFooter.module.css";
 
 export function SiteFooter({ lang, dict }: { lang: Locale; dict: Dictionary }) {
@@ -33,6 +36,9 @@ export function SiteFooter({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <Link href={`/${lang}/my#sign-in`} data-footer-sign-in>
             {dict.footer.signIn}
           </Link>
+          <Suspense fallback={<Link href={feedbackPath(lang)}>{dict.footer.feedback}</Link>}>
+            <FeedbackLink lang={lang} label={dict.footer.feedback} />
+          </Suspense>
           <Link href={`/${lang}/privacy`}>{dict.footer.privacy}</Link>
           <Link href={`/${lang}/terms`}>{dict.footer.terms}</Link>
           <Link href={`/${lang}/credits`}>{dict.footer.credits}</Link>

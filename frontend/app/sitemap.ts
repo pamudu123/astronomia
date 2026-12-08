@@ -38,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/privacy",
     "/terms",
     "/credits",
+    "/feedback",
   ];
   return paths.flatMap((path) =>
     locales.map((lang) => ({
