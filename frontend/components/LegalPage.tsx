@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import type { Locale } from "@/lib/i18n";
 
 import styles from "./LegalPage.module.css";
 
@@ -53,12 +56,13 @@ function GlanceIcon({ name }: { name: string }) {
 }
 
 type Props = {
+  lang: Locale;
   dict: Dictionary;
   page: { title: string; lead: string; sections: Section[]; glance?: Glance[] };
 };
 
 /** The privacy and terms pages: a lead, optional glance cards, then numbered sections. */
-export function LegalPage({ dict, page }: Props) {
+export function LegalPage({ lang, dict, page }: Props) {
   return (
     <main id="main" className={`container ${styles.page}`}>
       <header className={`rise ${styles.head}`}>
@@ -93,6 +97,9 @@ export function LegalPage({ dict, page }: Props) {
         ))}
       </ol>
       <p className={styles.updated}>{dict.legal.contactTodo}</p>
+      <p className={styles.updated}>
+        {dict.legal.feedbackText} <Link href={`/${lang}/feedback`}>{dict.legal.feedbackLink}</Link>
+      </p>
     </main>
   );
 }

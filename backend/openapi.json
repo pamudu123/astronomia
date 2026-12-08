@@ -2038,7 +2038,7 @@
           "saved"
         ],
         "summary": "Delete Me",
-        "description": "Deletes the signed in account: every report it keeps with its AI chapters, and its\nchat usage, then its Supabase sign in.\n\nThe page signs out of this browser afterwards. If Supabase cannot be reached, the reports\nare already gone and 502 asks the page to try again.",
+        "description": "Deletes the signed in account: every report it keeps with its AI chapters, its chat\nusage and the feedback it sent, then its Supabase sign in.\n\nThe page signs out of this browser afterwards. If Supabase cannot be reached, the reports\nare already gone and 502 asks the page to try again.",
         "operationId": "delete_me_v1_me_delete",
         "responses": {
           "204": {
@@ -3217,6 +3217,44 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/feedback": {
+      "post": {
+        "tags": [
+          "feedback"
+        ],
+        "summary": "Send Feedback",
+        "description": "Keeps one message and passes it on to the owner. Answers before the owner's Sheet has\nit: the text is kept here either way.",
+        "operationId": "send_feedback_v1_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field is wrong, or a picture is not one we accept (bad_image)"
+          },
+          "429": {
+            "description": "This network sent as many messages as it may this hour (too_many)"
           }
         }
       }
@@ -5902,6 +5940,82 @@
           "reason"
         ],
         "title": "FactorOut"
+      },
+      "FeedbackIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "complaint",
+              "problem",
+              "payment",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email",
+            "default": ""
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "si"
+            ],
+            "title": "Lang",
+            "default": "en"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Page",
+            "default": ""
+          },
+          "images": {
+            "items": {
+              "type": "string",
+              "maxLength": 1398168
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Images"
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Website",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "message"
+        ],
+        "title": "FeedbackIn"
+      },
+      "FeedbackOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "FeedbackOut"
       },
       "FirstLettersRequest": {
         "properties": {

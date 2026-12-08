@@ -5,12 +5,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import checkout, deps, paid, saved
+from app.feedback.images import CleanImage
+from app.feedback.sheet import SheetFailed
 from app.geo.build import build
 from app.main import create_app
 from app.payments.mock import Courier, Deliver, Signed
 from app.store.accounts import AccountStore, sqlite_accounts
 from app.store.chapters import ChapterStore, sqlite_chapters
 from app.store.chat import ChatStore, sqlite_chat
+from app.store.feedback import Feedback, FeedbackStore, sqlite_feedback
 from app.store.orders import OrderStore, sqlite_orders
 from app.store.shares import ShareStore
 from tests import auth
@@ -107,6 +110,30 @@ class HeldCourier(Courier):
 
 
 @pytest.fixture
+def feedbacks(tmp_path: Path, clock: Clock) -> FeedbackStore:
+    """A fresh feedback store for each test, on the test's clock."""
+    return sqlite_feedback(tmp_path / "feedback.sqlite", clock)
+
+
+class FakeSheet:
+    """Stands in for the owner's Google Sheet: remembers what it was sent."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[Feedback, list[CleanImage]]] = []
+        self.fail = False
+
+    def send(self, feedback: Feedback, images: list[CleanImage]) -> None:
+        if self.fail:
+            raise SheetFailed("the sheet is down")
+        self.sent.append((feedback, images))
+
+
+@pytest.fixture
+def sheet() -> FakeSheet:
+    return FakeSheet()
+
+
+@pytest.fixture
 def client(
     places_db: Path,
     shares: ShareStore,
@@ -115,6 +142,8 @@ def client(
     orders: OrderStore,
     chats: ChatStore,
     chapters: ChapterStore,
+    feedbacks: FeedbackStore,
+    sheet: FakeSheet,
 ) -> TestClient:
     app = create_app()
     app.dependency_overrides[deps.places_db] = lambda: places_db
@@ -123,6 +152,8 @@ def client(
     app.dependency_overrides[deps.order_store] = lambda: orders
     app.dependency_overrides[deps.chat_store] = lambda: chats
     app.dependency_overrides[deps.chapter_store] = lambda: chapters
+    app.dependency_overrides[deps.feedback_store] = lambda: feedbacks
+    app.dependency_overrides[deps.feedback_sheet] = lambda: sheet
     limit = saved.RateLimit(30)
     app.dependency_overrides[saved.guest_limit] = lambda: limit
     misses, payments = saved.RateLimit(30), saved.RateLimit(30)

@@ -17,5 +17,5 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const dict = await getDictionary(lang);
-  return <LegalPage dict={dict} page={dict.privacy} />;
+  return <LegalPage lang={lang} dict={dict} page={dict.privacy} />;
 }

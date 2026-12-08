@@ -31,6 +31,11 @@ SQLite, which makes its own tables.
   and `20261208152244_report_chat.sql` (docs/21) gives `chat_turns` the order a paid report's
   question belongs to. **Apply both before deploying the backend that uses them.** Applied to
   staging on 2026-12-08; production still needs them.
+- `20261208153537_feedback.sql` (docs/27) adds `sidera.feedback`, the text of messages sent from
+  the Feedback page, and `sidera.delete_old_feedback()`, run daily by pg_cron (job
+  `sidera-delete-old-feedback`) to delete feedback older than 12 months. **Apply it before
+  deploying the backend that writes it.** Applied to staging on 2026-12-08; production still
+  needs it.
 
 ## Scheduled jobs
 
@@ -42,12 +47,13 @@ Extensions → pg_cron → on, with the default schema. Then apply the migration
 only schedule the jobs when pg_cron is already on; they do not create the extension, because on
 Supabase `create extension pg_cron` inside a migration runs Supabase's own set-up again, which
 fails with "dependent privileges exist" (seen on staging, 2026-11-23). After the migrations, check
-that both jobs below are listed.
+that every job below is listed.
 
 | Job | When | Does |
 |---|---|---|
 | `sidera-delete-idle-guests` | Daily, 20:30 UTC (02:00 Sri Lanka) | Deletes anonymous users with nothing saved and unused for 7 days, from `auth.users` and `sidera.users` |
 | `sidera-expire-free-reports` | Hourly, 7 minutes past (`7 * * * *`) | Deletes free saved reports 7 days after saving (docs/18, section 3). A guest left with nothing is then removed by the job above once idle 7 days |
+| `sidera-delete-old-feedback` | Daily, 21:00 UTC (02:30 Sri Lanka) | Deletes feedback older than 12 months (docs/27). The copies in the Google Sheet and Drive are cleaned by the Sheet's own script |
 
 - See them: `select jobname, schedule, active from cron.job;` and the last runs:
   `select * from cron.job_run_details order by start_time desc limit 20;`

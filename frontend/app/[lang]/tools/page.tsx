@@ -133,6 +133,16 @@ export default async function ToolsPage({ params }: PageProps<"/[lang]/tools">) 
               <ArrowRight size={16} />
             </span>
           </Link>
+          <Link href={`/${lang}/feedback`} className={`lift ${styles.card}`} data-about="feedback">
+            <span className={styles.cardTop}>
+              <span className={`display ${styles.cardName}`}>{dict.feedback.title}</span>
+            </span>
+            <span className="soft">{t.aboutFeedback}</span>
+            <span className={styles.cardFoot}>
+              <span />
+              <ArrowRight size={16} />
+            </span>
+          </Link>
         </div>
       </section>
 

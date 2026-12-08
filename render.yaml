@@ -50,6 +50,13 @@ services:
       # CHAT_KEY. Secret: set in the dashboard, never here. Empty: no chat limits.
       - key: ASTRONOMIA_CHAT_KEY
         sync: false
+      # Feedback (docs/27): the owner's Google Sheet, its Apps Script web app address and the
+      # secret in the script's properties. Set both in the dashboard, never here. Empty: feedback
+      # is kept in the database only, with no email and no pictures.
+      - key: ASTRONOMIA_FEEDBACK_SHEET_URL
+        sync: false
+      - key: ASTRONOMIA_FEEDBACK_SHEET_SECRET
+        sync: false
 
   # The AI assistant behind the website's chat (agent/). The chat stays off until Vercel has
   # AGENT_URL, so this service can run before anyone can reach it.
