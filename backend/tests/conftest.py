@@ -9,6 +9,7 @@ from app.feedback.images import CleanImage
 from app.feedback.sheet import SheetFailed
 from app.geo.build import build
 from app.main import create_app
+from app.payments.mock import Courier, Deliver, Signed
 from app.store.accounts import AccountStore, sqlite_accounts
 from app.store.chapters import ChapterStore, sqlite_chapters
 from app.store.chat import ChatStore, sqlite_chat
@@ -91,6 +92,23 @@ def chapters(tmp_path: Path) -> ChapterStore:
     return sqlite_chapters(tmp_path / "chapters.sqlite")
 
 
+class HeldCourier(Courier):
+    """Keeps the mock provider's notices, instead of sending them on threads, until a test hands
+    them on (tests/test_api_checkout.py)."""
+
+    def __init__(self) -> None:
+        self.held: list[tuple[float, Deliver, Signed]] = []
+
+    def send(self, deliver: Deliver, notices: list[tuple[float, Signed]]) -> None:
+        self.held += [(delay, deliver, notice) for delay, notice in notices]
+
+    def take(self) -> list[tuple[float, Deliver, Signed]]:
+        """What was sent, in the order it would arrive."""
+        taken = sorted(self.held, key=lambda held: held[0])
+        self.held = []
+        return taken
+
+
 @pytest.fixture
 def feedbacks(tmp_path: Path, clock: Clock) -> FeedbackStore:
     """A fresh feedback store for each test, on the test's clock."""
@@ -144,4 +162,6 @@ def client(
     tokens = auth.checker()  # stand-in Supabase keys (tests/auth.py)
     app.dependency_overrides[deps.token_checker] = lambda: tokens
     app.dependency_overrides[deps.supabase_admin] = lambda: admin
+    courier = HeldCourier()
+    app.dependency_overrides[checkout.mock_courier] = lambda: courier
     return TestClient(app)

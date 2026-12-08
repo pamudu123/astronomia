@@ -26,11 +26,22 @@ const REPORT = {
 };
 const SAVED_ITEM = { id: SAVED, kind: "hadahan", title: "", created_at: "2026-11-15T08:00:00Z", paid: true };
 
-type Backend = { paid: boolean; status: string; calls: string[]; bodies: Record<string, unknown>[] };
+type Backend = {
+  paid: boolean;
+  status: string;
+  /** The provider's notice, on its way: it arrives before the page next asks. */
+  notice: string | null;
+  calls: string[];
+  bodies: Record<string, unknown>[];
+};
 
-/** A backend that unlocks only when a free code is used or the payment is approved. */
+/**
+ * A backend that unlocks only when a free code is used or the payment is approved. Ending a test
+ * payment changes nothing at once: as with the real one, the provider's notice comes apart, and
+ * here it has arrived by the time the page asks again. A notice for the wrong amount never counts.
+ */
 async function standInBackend(page: Page, access: typeof LOCKED | { checkout: null } = LOCKED): Promise<Backend> {
-  const state: Backend = { paid: false, status: "pending", calls: [], bodies: [] };
+  const state: Backend = { paid: false, status: "pending", notice: null, calls: [], bodies: [] };
   const locked = { ...LOCKED, ...access };
   const now = () => (state.paid ? { ...locked, paid: true, features: FEATURES, account: "guest" } : locked);
   const payment = () => ({
@@ -71,11 +82,17 @@ async function standInBackend(page: Page, access: typeof LOCKED | { checkout: nu
       return route.fulfill(reply(200, { order: {}, saved: SAVED_ITEM, access: now() }));
     }
     if (path === "/checkout") return route.fulfill(reply(201, payment()));
-    if (path === `/payments/${PAYMENT}`) return route.fulfill(reply(200, payment()));
-    if (path === `/payments/${PAYMENT}/mock`) {
-      state.status = String(body.outcome);
-      state.paid = state.status === "paid";
+    if (path === `/payments/${PAYMENT}`) {
+      if (state.notice) {
+        state.status = state.notice;
+        state.paid = state.status === "paid";
+        state.notice = null;
+      }
       return route.fulfill(reply(200, payment()));
+    }
+    if (path === `/payments/${PAYMENT}/mock`) {
+      if (body.delivery !== "wrong_amount") state.notice = String(body.outcome);
+      return route.fulfill(reply(202, payment()));
     }
     if (path === "/saved") return route.fulfill(reply(201, { ...SAVED_ITEM, created: true }));
     if (path.startsWith("/labels/")) return route.fulfill(json("labels-en.json"));
@@ -322,6 +339,35 @@ for (const [button, title] of [
     await expect(page.getByRole("button", { name: "Get the full report" }).first()).toBeFocused();
   });
 }
+
+test("the test payment can tell the server late, and still unlocks", async ({ page }) => {
+  const { backend, dialog } = await openOnReport(page);
+  await dialog.getByRole("button", { name: "Pay LKR 800" }).click();
+  await dialog.getByLabel("How the test provider tells the site").selectOption({ label: "Late, after a few seconds" });
+  await dialog.getByRole("button", { name: "Approve the test payment" }).click();
+  await expect(dialog).toHaveAttribute("data-buy-dialog", "done");
+  expect(backend.bodies[backend.calls.indexOf(`POST /payments/${PAYMENT}/mock`)]).toEqual({
+    outcome: "paid",
+    delivery: "late",
+  });
+});
+
+test("the test payment opens as its own page, as a provider's page does, and comes back", async ({ page }) => {
+  const { backend, dialog } = await openOnReport(page);
+  await apply(page, "sidera20");
+  await dialog.getByRole("button", { name: "Pay LKR 640" }).click();
+  await dialog.getByRole("button", { name: "Open the test payment as its own page" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/en/buy/test-payment\\?payment=${PAYMENT}$`));
+  const test = page.locator("[data-test-payment]");
+  await expect(test.locator('[data-sum="total"]')).toHaveText("LKR 640");
+  await expect(test.getByRole("button", { name: "Open the test payment as its own page" })).toHaveCount(0);
+  expect(backend.paid).toBe(false);
+
+  await test.getByRole("button", { name: "Approve the test payment" }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/buy/done\\?payment=${PAYMENT}$`));
+  await expect(page.locator("[data-buy-done]")).toContainText("Full hadahan report for Nimali is open");
+});
 
 test("the buying dialog fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });

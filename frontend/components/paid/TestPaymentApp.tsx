@@ -2,9 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-import { type Outcome, type Payment, buyPath, donePath, finishTestPayment, getPayment, paymentInAddress } from "@/lib/buy";
+import {
+  DELIVERIES,
+  type Delivery,
+  type Outcome,
+  type Payment,
+  buyPath,
+  donePath,
+  finishTestPayment,
+  getPayment,
+  paymentInAddress,
+} from "@/lib/buy";
 import type { Locale } from "@/lib/i18n";
 import { formatPrice } from "@/lib/paid";
 
@@ -70,32 +80,40 @@ export function TestPaymentApp({ lang, t }: { lang: Locale; t: BuyText }) {
 }
 
 /**
- * The stand-in provider's choices for one payment: approve it, decline it or cancel. `onEnded`
- * is told once the server has taken the choice; what it means is then asked of the server.
+ * The stand-in provider's choices for one payment: approve it, decline it or cancel, and how its
+ * notice reaches the server (at once, late, twice, or for the wrong amount). `onEnded` is told
+ * once the provider has the choice; what it means is then asked of the server.
+ *
+ * `onOwnPage`, in the buying dialog, offers to open it as its own page instead, as a provider's
+ * hosted page is: the buyer then comes back to `/{lang}/buy/done`.
  */
 export function TestPaymentPanel({
   lang,
   t,
   payment,
   onEnded,
+  onOwnPage,
   flat = false,
 }: {
   lang: Locale;
   t: BuyText;
   payment: Payment;
   onEnded: (id: string, outcome: Outcome) => void;
+  onOwnPage?: () => void;
   /** Inside the buying dialog: no card of its own. */
   flat?: boolean;
 }) {
+  const deliveryId = useId();
   const [busy, setBusy] = useState<Outcome | null>(null);
   const [failed, setFailed] = useState(false);
+  const [delivery, setDelivery] = useState<Delivery>("now");
   const s = t.test;
 
   async function end(outcome: Outcome) {
     setBusy(outcome);
     setFailed(false);
     try {
-      await finishTestPayment(payment.id, outcome);
+      await finishTestPayment(payment.id, outcome, delivery);
       onEnded(payment.id, outcome);
     } catch {
       setFailed(true);
@@ -119,6 +137,23 @@ export function TestPaymentPanel({
           <dd data-sum="total">{formatPrice(payment.amount, lang)}</dd>
         </div>
       </dl>
+      <label htmlFor={deliveryId} className={styles.label}>
+        {s.deliveryLabel}
+      </label>
+      <select
+        id={deliveryId}
+        className={styles.input}
+        value={delivery}
+        onChange={(event) => setDelivery(event.target.value as Delivery)}
+        disabled={busy !== null}
+        data-test-delivery
+      >
+        {DELIVERIES.map((each) => (
+          <option key={each} value={each}>
+            {s.deliveries[each]}
+          </option>
+        ))}
+      </select>
       <p className="soft">{s.choose}</p>
       <div className={styles.links}>
         {buttons.map(({ outcome, text, className }) => (
@@ -139,6 +174,17 @@ export function TestPaymentPanel({
         <p role="alert" className={styles.error}>
           {t.problems.failed}
         </p>
+      )}
+      {onOwnPage && (
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={onOwnPage}
+          disabled={busy !== null}
+          data-test-own-page
+        >
+          {s.ownPage}
+        </button>
       )}
     </section>
   );

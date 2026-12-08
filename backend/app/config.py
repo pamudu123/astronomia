@@ -54,6 +54,17 @@ class Settings(BaseSettings):
     # payment ends; it is refused in production. "off": nothing can be paid, so only a free code
     # unlocks a report. "auto": mock on a developer's own computer, off everywhere else.
     payment_provider: Literal["auto", "off", "mock"] = "auto"
+    # The mock provider signs its notices with this key, as a real one signs with a secret it
+    # shares with us. Secret: set in the host's dashboard. Empty: a new key each time the server
+    # starts, which is enough for one process on a developer's computer.
+    mock_secret: str = ""
+    # Where the mock provider sends its notices, as a real provider calls a webhook: the site's
+    # address, for example https://staging.example/api/v1/payments/mock/notify, so the call goes
+    # through the site's forward and its staging password like a real one would. Empty: they are
+    # handed to this server's notify step directly, without a network call.
+    mock_notify_url: str = ""
+    # How late the mock's "late" notice comes, in seconds.
+    mock_late_seconds: float = Field(default=10.0, ge=0)
     # How many paid reports one account may keep: a safety limit, not a product one.
     paid_saved_limit: int = 1000
     # The AI chapters kept with paid reports (docs/17, section 6a), when SQLite is used.
