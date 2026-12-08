@@ -87,7 +87,7 @@ What is left on a report is worked out when it is read (the setting minus that o
 2. Make one long random value. Set it as `ASTRONOMIA_CHAT_KEY` on the backend in Render (the assistant copies it on its next deploy) and as `CHAT_KEY` in Vercel. Do both together and redeploy both: between the two, the chat refuses every question.
 3. Set the model's prices on the assistant.
 4. Check: the chat shows "3 free questions this week"; after three questions it shows the message with the date.
-5. For the 2026-12-08 change: apply `supabase/migrations/20261208090000_report_chat.sql` (adds `order_id` to `sidera.chat_turns`; needs the owner's approval). Deploy the backend after it: the new code writes that column.
+5. For the 2026-12-08 change: apply `supabase/migrations/20261208152244_report_chat.sql` (adds `order_id` to `sidera.chat_turns`). Applied to staging on 2026-12-08; production still needs it. Deploy the backend after it: the new code writes that column.
 
 To turn the limits off again, remove `CHAT_KEY` in Vercel and `ASTRONOMIA_CHAT_KEY` in Render.
 
