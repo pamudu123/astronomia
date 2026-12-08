@@ -1,6 +1,7 @@
 import { HttpAgent } from "@ag-ui/client";
 import { CopilotRuntime, createCopilotRuntimeHandler } from "@copilotkit/runtime/v2";
 
+import { REPORT_HEADER } from "@/lib/chat";
 import {
   TURN_HEADER,
   addressOf,
@@ -9,6 +10,7 @@ import {
   browserOf,
   chatKey,
   readRun,
+  reportOfRun,
   turnCookie,
   turnOf,
 } from "@/lib/chatLimits";
@@ -21,7 +23,8 @@ import {
  * backend before dynamic routes are matched, so a catch-all route here would never be reached.
  *
  * Chat limits (docs/21): before a question goes to the agent, the backend is asked whether this
- * browser or account may ask it (lib/chatLimits.ts). A refusal comes back as JSON with the
+ * browser or account may ask it (lib/chatLimits.ts), with the paid report open in the chat, whose
+ * own questions it then uses. A refusal comes back as JSON with the
  * reason and a date, and nothing reaches the agent. An allowed question goes on with its id,
  * which the agent takes up with the backend once and then reports the cost against. The
  * follow-up buttons go with the same id, kept in a short cookie.
@@ -74,6 +77,7 @@ export async function POST(request: Request): Promise<Response> {
   if (raw.length > MAX_BODY) return json(JSON.stringify({ detail: "too large" }), 413);
   const headers = new Headers(request.headers);
   headers.delete(TURN_HEADER); // only this route names the question
+  headers.delete(REPORT_HEADER); // for the backend, not the agent
   const cookies: string[] = [];
 
   if (chatKey()) {
@@ -82,10 +86,12 @@ export async function POST(request: Request): Promise<Response> {
     if (call?.method === "agent/run" && call.agentId === AGENT_ID) {
       let asked: Response;
       try {
+        const report = reportOfRun(request);
         asked = await askBackend("/v1/chat/turns", request, {
           browser: browser.id,
           address: addressOf(request),
           length: call.longest,
+          ...(report ? { report } : {}),
         });
       } catch {
         return json(JSON.stringify({ detail: "chat limits unavailable" }), 502);

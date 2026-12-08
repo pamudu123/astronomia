@@ -76,19 +76,22 @@ class Settings(BaseSettings):
     # Empty: the chat endpoints answer 503 and the website runs the chat without limits.
     chat_key: str = ""
     # Free questions a week per browser. The week starts at the browser's first question.
-    chat_free_per_week: int = Field(default=2, ge=0)
+    # They work on every page except a paid report's own page.
+    chat_free_per_week: int = Field(default=3, ge=0)
     # Free questions a week from one network address, the quiet limit behind cleared cookies.
     chat_network_per_week: int = Field(default=10, ge=0)
     # Messages a minute from one browser or account.
     chat_burst_per_minute: int = Field(default=5, ge=1)
     # The longest message, in characters.
     chat_max_length: int = Field(default=1000, ge=1)
-    # What the whole site's free questions may cost in a day (US dollars). Paid chat is not
-    # affected. The day is the site's day: midnight to midnight in Sri Lanka.
+    # What the whole site's free questions may cost in a day (US dollars). A report's chat is
+    # not affected. The day is the site's day: midnight to midnight in Sri Lanka.
     chat_free_daily_usd: float = Field(default=5.0, ge=0)
-    # The chat allowance each paid report adds, in questions' worth, and what an average answer
-    # costs (US dollars): together they make the allowance in money, measured by real cost.
+    # The questions each paid report comes with, counted one by one. They work only while that
+    # report is open, and are kept until used.
     chat_report_questions: int = Field(default=20, ge=0)
+    # What an average answer costs (US dollars): stands in for an answer whose cost has not
+    # arrived yet (the site's daily ceiling) and for one that was stopped part way.
     chat_answer_usd: float = Field(default=0.01, gt=0)
     # The hard ceiling: what one account's chat may cost in a day, whatever its allowance.
     chat_account_daily_usd: float = Field(default=1.0, ge=0)

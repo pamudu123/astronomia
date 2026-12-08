@@ -13,6 +13,7 @@ import {
   AssistantOn,
   ExplainText,
   HeldVisualsContext,
+  ChatReportSetter,
   PageContextSetter,
   PageVisualsSetter,
   type Slot,
@@ -92,18 +93,22 @@ export function Assistant({
     return { ...summary, visuals: { id: visuals.now.id, offers: offers(visuals.now.visuals) } };
   }, [slots, visuals.now]);
   const notice = useMemo(() => ({ t: t.notice, lang }), [t.notice, lang]);
+  // The paid report open on the page, whose own questions the chat uses (docs/21).
+  const [report, setReport] = useState<string | null>(null);
   return (
-    <PageContextSetter value={set}>
-      <PageVisualsSetter value={setPageVisuals}>
-        <NoticeText value={notice}>
-          <AssistantOn value>
-            <ExplainText value={t.explain}>{children}</ExplainText>
-          </AssistantOn>
-          <HeldVisualsContext value={visuals.held}>
-            <Chat lang={lang} t={t} tools={tools} page={page} />
-          </HeldVisualsContext>
-        </NoticeText>
-      </PageVisualsSetter>
-    </PageContextSetter>
+    <ChatReportSetter value={setReport}>
+      <PageContextSetter value={set}>
+        <PageVisualsSetter value={setPageVisuals}>
+          <NoticeText value={notice}>
+            <AssistantOn value>
+              <ExplainText value={t.explain}>{children}</ExplainText>
+            </AssistantOn>
+            <HeldVisualsContext value={visuals.held}>
+              <Chat lang={lang} t={t} tools={tools} page={page} report={report} />
+            </HeldVisualsContext>
+          </NoticeText>
+        </PageVisualsSetter>
+      </PageContextSetter>
+    </ChatReportSetter>
   );
 }

@@ -789,3 +789,69 @@ test("the AI comparison of matches is asked for by its own button, after the con
   await expect(ai).toContainText("What they have in common");
   expect(written).toHaveLength(1);
 });
+
+test("the chat shows what is left at the top, and a paid report's questions are its own (docs/21)", async ({ page }) => {
+  const ORDER = "11111111-2222-4333-8444-555555555555";
+  const paid = { ...OPEN, paid: true, paid_reports: true, account: "google", order_id: ORDER };
+  await mockAll(page, new Set(), paid);
+  // What the website's server says is left: this week's free questions, or the report's own.
+  const looked: (string | null)[] = [];
+  let reportLeft = 18;
+  await page.route("**/api/chat**", (route) => {
+    const report = new URL(route.request().url()).searchParams.get("report");
+    looked.push(report);
+    const free = { limit: 3, left: 3, resets_at: null };
+    const status = report
+      ? {
+          mode: "paid",
+          max_length: 1000,
+          free,
+          report: { questions_left: reportLeft, questions_total: 20 },
+          report_questions: 20,
+          blocked: reportLeft ? null : { reason: "report_used", until: null },
+        }
+      : { mode: "free", max_length: 1000, free, report: null, report_questions: 20, blocked: null };
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(status) });
+  });
+  await page.unroute("**/api/copilotkit**");
+  const sentWith: (string | null)[] = [];
+  await page.route("**/api/copilotkit**", (route) => {
+    const body = route.request().postData() ?? "";
+    if (!body.includes('"agent/run"')) return route.continue();
+    if (body.includes('"agentId":"suggest"')) return route.fulfill({ status: 404, body: "" });
+    sentWith.push(route.request().headers()["x-sidera-report"] ?? null);
+    reportLeft = 0; // that was the last of them
+    return route.fulfill({ contentType: "text/event-stream", body: shows(body, "ring", sentWith.length) });
+  });
+
+  // Before any report: the free questions, at the top of the panel.
+  await page.goto("/en/porondam");
+  await page.getByRole("button", { name: "Ask Astro" }).click();
+  const panel = page.locator(".copilotKitSidebar");
+  const top = panel.locator(".sidera-limit-bar");
+  await expect(top).toHaveText("3 free questions this week");
+  expect(looked.at(-1)).toBeNull();
+  await panel.getByRole("button", { name: "Close" }).click();
+
+  // On the paid report: its own questions, and each question names the report.
+  const ready = chatReady(page);
+  await quickMatch(page);
+  await ready;
+  await page.getByRole("button", { name: "Ask Astro" }).click();
+  await expect(top).toHaveText("18 of 20 questions left for this report");
+  expect(looked.at(-1)).toBe(ORDER);
+  // The counter sits above the conversation, not under the input.
+  const [bar, input] = await Promise.all([top.boundingBox(), panel.locator("textarea").boundingBox()]);
+  expect(bar!.y).toBeLessThan(input!.y);
+  await ask(page, "What does our match mean?");
+  await expect(panel.getByText("Answer 1.")).toBeVisible();
+  expect(sentWith).toEqual([ORDER]);
+
+  // Once they are used, the chat on this report closes, with nothing to buy; the report stays.
+  await expect(top).toHaveText("0 of 20 questions left for this report");
+  const closed = panel.locator('[data-limit="report_used"]');
+  await expect(closed).toContainText("You've used the 20 questions that came with this report.");
+  await expect(panel.locator("textarea")).toHaveCount(0);
+  await expect(closed.getByRole("button")).toHaveCount(0);
+  await expect(page.locator('[data-card="full-reading"]:visible')).toBeVisible();
+});

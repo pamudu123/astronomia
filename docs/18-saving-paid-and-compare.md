@@ -232,7 +232,7 @@ The rule from docs/07 stays: **free shows the facts and a one line reason, paid 
 
 - **The AI explains, it does not choose.** It never ranks the matches or names one to marry, even when asked. The columns stay in the order chosen, never sorted by count. The rules are in the skill `agent/skills/compare-matches/SKILL.md`, which builds on `explain-match`.
 - **Paid reports only.** While paid reports are switched off on the server, every saved match counts, as with every other paid feature.
-- **Database:** migration `20261201090000_compare_readings.sql` lets `report_chapters` keep a comparison (id `compare.` and a hash of the set, so the row holds no birth details). Apply it before switching this on.
+- **Database:** migration `20261208152233_compare_readings.sql` lets `report_chapters` keep a comparison (id `compare.` and a hash of the set, so the row holds no birth details). Apply it before switching this on.
 
 **Not built:** comparing hadahan charts, comparing from My reports, sharing or printing a comparison, and an `ai-eval` case for the comparison.
 

@@ -27,8 +27,9 @@ function status(more: Partial<ChatStatus> = {}): ChatStatus {
   return {
     mode: "free",
     max_length: 1000,
-    free: { limit: 2, left: 2, resets_at: null },
-    paid: null,
+    free: { limit: 3, left: 3, resets_at: null },
+    report: null,
+    report_questions: 20,
     blocked: null,
     ...more,
   };
@@ -36,22 +37,25 @@ function status(more: Partial<ChatStatus> = {}): ChatStatus {
 
 describe("what the chat shows", () => {
   it("shows the free questions from the start", () => {
-    expect(limitView(status(), T, "en")).toEqual({ state: "open", line: "2 free questions this week", note: null });
-    const one = status({ free: { limit: 2, left: 1, resets_at: "2026-11-29T04:30:00Z" } });
+    expect(limitView(status(), T, "en")).toEqual({ state: "open", line: "3 free questions this week" });
+    const two = status({ free: { limit: 3, left: 2, resets_at: "2026-11-29T04:30:00Z" } });
+    expect(limitView(two, T, "en")).toMatchObject({ line: "2 free questions left this week" });
+    const one = status({ free: { limit: 3, left: 1, resets_at: "2026-11-29T04:30:00Z" } });
     expect(limitView(one, T, "en")).toMatchObject({ line: "1 free question left this week" });
   });
 
   it("says when the free questions come back, with a report to keep asking", () => {
     const used = status({
-      free: { limit: 2, left: 0, resets_at: "2026-11-29T04:30:00Z" },
+      free: { limit: 3, left: 0, resets_at: "2026-11-29T04:30:00Z" },
       blocked: { reason: "free_used", until: "2026-11-29T04:30:00Z" },
     });
     const view = limitView(used, T, "en");
     expect(view).toEqual({
       state: "blocked",
+      line: "0 free questions left this week",
       reason: "free_used",
       message:
-        "You've used this week's 2 free questions. They come back on Sunday 29 November. Get a full report to keep asking.",
+        "You've used this week's 3 free questions. They come back on Sunday 29 November. A full report comes with 20 questions of its own.",
       offerReport: true,
     });
     // The same date in Sinhala, from the Sinhala words.
@@ -66,27 +70,36 @@ describe("what the chat shows", () => {
     expect(formatDay(null, "en", T)).toBe("soon");
   });
 
-  it("shows a paid allowance in questions, with a note at 80%", () => {
-    const paid = status({ mode: "paid", paid: { questions_left: 15, questions_total: 20, used_share: 0.25 } });
-    expect(limitView(paid, T, "en")).toEqual({ state: "open", line: "About 15 questions left", note: null });
-    const near = status({ mode: "paid", paid: { questions_left: 4, questions_total: 20, used_share: 0.8 } });
-    expect(limitView(near, T, "en")).toMatchObject({ note: T.paidNear });
-    const last = status({ mode: "paid", paid: { questions_left: 0, questions_total: 20, used_share: 0.99 } });
-    expect(limitView(last, T, "en")).toMatchObject({ line: "Nearly used up" });
+  it("shows the open report's own questions", () => {
+    const report = status({ mode: "paid", report: { questions_left: 18, questions_total: 20 } });
+    expect(limitView(report, T, "en")).toEqual({ state: "open", line: "18 of 20 questions left for this report" });
+    const sinhala = limitView(report, si.assistant.limits, "si");
+    expect(sinhala.line).toContain("18");
+    expect(sinhala.line).toContain("20");
   });
 
-  it("goes on with free questions once the reports' chat is used", () => {
-    const used = status({ paid: { questions_left: 0, questions_total: 20, used_share: 1 } });
-    expect(limitView(used, T, "en")).toEqual({ state: "open", line: "2 free questions this week", note: T.paidDone });
+  it("closes the chat on a report once its questions are used, with nothing to buy", () => {
+    const used = status({
+      mode: "paid",
+      report: { questions_left: 0, questions_total: 20 },
+      blocked: { reason: "report_used", until: null },
+    });
+    expect(limitView(used, T, "en")).toEqual({
+      state: "blocked",
+      line: "0 of 20 questions left for this report",
+      reason: "report_used",
+      message: "You've used the 20 questions that came with this report. Your full report stays here for you to read.",
+      offerReport: false,
+    });
   });
 
   it("is friendly about every other limit", () => {
-    for (const reason of ["busy", "network", "burst", "account_day", "paid_used"] as const) {
+    for (const reason of ["busy", "network", "burst", "account_day", "report_used"] as const) {
       const view = limitView(status({ blocked: { reason, until: "2026-11-23T18:30:00Z" } }), T, "en");
       expect(view.state).toBe("blocked");
       if (view.state !== "blocked") continue;
       expect(view.message).not.toContain("{");
-      expect(view.offerReport).toBe(reason !== "burst" && reason !== "account_day");
+      expect(view.offerReport).toBe(reason === "busy" || reason === "network");
     }
     const busy = limitView(status({ blocked: { reason: "busy", until: "2026-11-22T18:30:00Z" } }), T, "en");
     expect(busy.state === "blocked" && busy.message).toMatch(/^Astro is very busy today/);
@@ -143,6 +156,14 @@ describe("the website's server", () => {
     expect(addressOf(new Request("http://x", { headers: { "x-real-ip": "203.0.113.7" } }))).toBe("203.0.113.7");
     const forwarded = new Request("http://x", { headers: { "x-forwarded-for": "198.51.100.4, 10.0.0.1" } });
     expect(addressOf(forwarded)).toBe("198.51.100.4");
+  });
+
+  it("takes only an order id as the open report", async () => {
+    const { reportOf } = await import("@/lib/chatLimits");
+    expect(reportOf("6F1D2B9E-8A40-4C55-9D3B-0A1B2C3D4E5F")).toBe("6f1d2b9e-8a40-4c55-9d3b-0a1b2c3d4e5f");
+    expect(reportOf("../v1/me")).toBeNull();
+    expect(reportOf("")).toBeNull();
+    expect(reportOf(null)).toBeNull();
   });
 });
 
@@ -201,6 +222,22 @@ describe("the chat route", () => {
     expect(cookies.some((c) => c.startsWith("sidera_chat_turn=6f1d2b9e"))).toBe(true);
   });
 
+  it("names the open report to the backend, but not to the agent", async () => {
+    backend.mockImplementation(async () =>
+      Response.json({ turn: "6f1d2b9e-8a40-4c55-9d3b-0a1b2c3d4e5f", kind: "paid" }, { status: 201 }),
+    );
+    const { POST } = await import("@/app/api/copilotkit/route");
+    await POST(run("about my chart", { "x-sidera-report": "11111111-2222-4333-8444-555555555555" }));
+    expect(JSON.parse(String(backend.mock.calls[0][1]?.body))).toMatchObject({
+      report: "11111111-2222-4333-8444-555555555555",
+    });
+    expect(reached[0].headers.get("x-sidera-report")).toBeNull();
+    // Anything that is not an order id is not sent: the question is a free one.
+    backend.mockClear();
+    await POST(run("hi", { "x-sidera-report": "nope" }));
+    expect(JSON.parse(String(backend.mock.calls[0][1]?.body))).not.toHaveProperty("report");
+  });
+
   it("passes a refusal back and sends nothing to the agent", async () => {
     const refusal = { reason: "free_used", until: "2026-11-29T04:30:00Z", status: {} };
     backend.mockResolvedValue(Response.json(refusal, { status: 429 }));
@@ -244,11 +281,15 @@ describe("the chat route", () => {
   });
 
   it("says what is left, or nothing without limits", async () => {
-    backend.mockResolvedValue(Response.json(status()));
+    backend.mockImplementation(async () => Response.json(status()));
     const { GET } = await import("@/app/api/chat/route");
     const found = await GET(new Request("http://site.test/api/chat", { headers: { cookie: "sidera_chat=abcd-1234-efgh" } }));
     expect(await found.json()).toEqual(status());
     expect(JSON.parse(String(backend.mock.calls[0][1]?.body))).toMatchObject({ browser: "abcd-1234-efgh" });
+    // With the open report.
+    const order = "11111111-2222-4333-8444-555555555555";
+    await GET(new Request(`http://site.test/api/chat?report=${order}`));
+    expect(JSON.parse(String(backend.mock.calls[1][1]?.body))).toMatchObject({ report: order });
     vi.stubEnv("CHAT_KEY", "");
     expect((await GET(new Request("http://site.test/api/chat"))).status).toBe(204);
   });

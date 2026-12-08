@@ -20,6 +20,7 @@ from app.store.chat import Usage, Who, postgres_chat
 from app.store.orders import postgres_orders
 from app.store.postgres import MissingTables
 from app.store.shares import PostgresShareStore
+from app.tiers.prices import Price
 from tests.pg import drop_sidera, migrate, migration_files, need_postgres
 
 TABLE_NAME = re.compile(r"\b(?:FROM|INTO|UPDATE|JOIN)\s+([\w.]+)", re.IGNORECASE)
@@ -40,7 +41,7 @@ class Recorder:
         elif "COUNT(*), MIN" in statement:
             self._row = (0, None)
         elif "COALESCE(SUM" in statement:
-            self._row = (0, 0)
+            self._row = (0,) * statement.count("COALESCE(SUM")
         elif "COUNT(*)" in statement:
             self._row = (0,)
         elif "SELECT kind, last_seen_at" in statement:
@@ -141,7 +142,12 @@ def test_the_order_store_only_touches_sidera_tables(recorder: Recorder) -> None:
 
 def test_the_chat_store_only_touches_sidera_tables(recorder: Recorder) -> None:
     store = postgres_chat("postgresql://test")
-    who = Who(browser="browser-1", network="n", user_id="00000000-0000-0000-0000-000000000001")
+    who = Who(
+        browser="browser-1",
+        network="n",
+        user_id="00000000-0000-0000-0000-000000000001",
+        order_id="00000000-0000-0000-0000-000000000003",
+    )
     day = dt.datetime(2026, 11, 22, tzinfo=dt.UTC)
     store.counts(who, day, 10_000)
     store.begin(who, day, 10_000, lambda counts: ("free", None))
@@ -277,10 +283,13 @@ def test_the_chat_store_works_on_the_migrated_table() -> None:
     url = need_postgres()
     migrate(url)
     user = postgres_accounts(url).add_user("00000000-0000-0000-0000-000000000001", "google")
+    orders = postgres_orders(url)
+    orders.create_coupon("free", 100)
+    order, _ = orders.redeem(user.id, "free", "hadahan", "h", Price(250, "USD"))
     store = postgres_chat(url)
     day = dt.datetime(2000, 1, 1, tzinfo=dt.UTC)
     free = Who(browser="browser-1", network="n1", user_id=None)
-    paid = Who(browser="browser-1", network="n1", user_id=user.id)
+    paid = Who(browser="browser-1", network="n1", user_id=user.id, order_id=order.id)
     first, _, _ = store.begin(free, day, 10_000, lambda counts: ("free", None))
     second, _, _ = store.begin(paid, day, 10_000, lambda counts: ("paid", None))
     assert first and second
@@ -292,7 +301,10 @@ def test_the_chat_store_works_on_the_migrated_table() -> None:
     assert store.record(second, Usage(100, 0, 10, 5000))
     counts = store.counts(paid, day, 10_000)
     assert (counts.free_in_week, counts.network_in_week, counts.burst) == (1, 1, 2)
-    assert (counts.free_spent_today, counts.paid_spent) == (1234, 5000)
+    assert (counts.free_spent_today, counts.paid_spent_today, counts.report_used) == (1234, 5000, 1)
+    # A free question can never name a report: the migration's check refuses it.
+    with connected() as db, pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("UPDATE sidera.chat_turns SET order_id = %s WHERE id = %s", (order.id, first))
     # Deleting the account deletes its chat usage; free questions have no account.
     with connected() as db:
         db.execute("DELETE FROM sidera.users WHERE id = %s", (user.id,))

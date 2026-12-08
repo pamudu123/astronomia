@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ORDER_ID, REPORT_HEADER } from "./chat";
 import { backendHeaders } from "./staging";
 
 /**
@@ -7,9 +8,11 @@ import { backendHeaders } from "./staging";
  * the AI service refuses any run the backend did not allow. This side names the asker:
  *
  * - the browser, by a random id in an httpOnly cookie made here (clearing it gives a new one:
- *   accepted for 2 free questions a week, docs/18);
+ *   accepted for 3 free questions a week, docs/18);
  * - the network address, as Vercel reports it (the backend keeps only a keyed hash of it);
- * - the account, by the sign in token the site's /api forward turned into `Authorization`.
+ * - the account, by the sign in token the site's /api forward turned into `Authorization`;
+ * - the paid report open in the chat, by its order id. The backend uses that report's own
+ *   questions only when the account owns it.
  *
  * Only this server holds CHAT_KEY, so only it can ask the backend for a question. Without
  * CHAT_KEY (local runs) the chat runs without limits, as before.
@@ -52,6 +55,14 @@ export function addressOf(request: Request): string {
   if (real) return real.slice(0, 100);
   return (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 100);
 }
+
+/** The paid report open in the chat (an order id), if the value looks like one. */
+export function reportOf(value: string | null | undefined): string | null {
+  return value && ORDER_ID.test(value) ? value.toLowerCase() : null;
+}
+
+/** The report a chat run is asked about, from the header the chat panel sends. */
+export const reportOfRun = (request: Request) => reportOf(request.headers.get(REPORT_HEADER));
 
 /** The question id kept for the follow-up buttons, if it looks like one. */
 export function turnOf(request: Request): string | null {

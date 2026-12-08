@@ -18,6 +18,22 @@ type Setter = (slot: Slot, context: PageContext | null) => void;
 /** Set by the Assistant. Without it (the assistant is off) pages share nothing. */
 export const PageContextSetter = createContext<Setter>(() => undefined);
 
+/** Set by the Assistant: which paid report the chat asks about (its order id), or null. */
+export const ChatReportSetter = createContext<(order: string | null) => void>(() => undefined);
+
+/**
+ * Tells the chat that this page shows a report the person paid for, by its order id (docs/21).
+ * While it is open, the chat uses that report's own questions; null, or leaving the page, goes
+ * back to the free ones. The server checks that the account owns the order.
+ */
+export function useAssistantReport(order: string | null): void {
+  const set = useContext(ChatReportSetter);
+  useEffect(() => {
+    set(order);
+    return () => set(null);
+  }, [set, order]);
+}
+
 /** True where the chat is on (AGENT_URL is set), so a page can offer to ask it something. */
 export const AssistantOn = createContext(false);
 export const useAssistantOn = () => useContext(AssistantOn);

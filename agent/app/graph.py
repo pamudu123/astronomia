@@ -38,6 +38,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.clock import today_middleware
 from app.config import Settings
+from app.report_chat import report_chat_middleware
 from app.subagents import build_subagents
 from app.tools.visuals import SHOW_VISUAL
 
@@ -102,6 +103,8 @@ def build_agent(
         CopilotKitMiddleware(),
         # Today's date on every call, so "today" is the real day (QA ASTRO-01).
         today_middleware,
+        # A paid report's questions stay on that report (docs/21).
+        report_chat_middleware,
         # A cap on helpers per question, so one message can't start a costly fan-out.
         ToolCallLimitMiddleware(tool_name="task", run_limit=settings.max_subagent_calls),
         # At most one diagram in an answer (docs/24).

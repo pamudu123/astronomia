@@ -2972,7 +2972,7 @@
           "chat"
         ],
         "summary": "Chat Status",
-        "description": "What is left for this browser and account, in questions.",
+        "description": "What is left for this browser, or for the paid report open in the chat, in questions.",
         "operationId": "chat_status_v1_chat_status_post",
         "parameters": [
           {
@@ -3026,7 +3026,7 @@
           "chat"
         ],
         "summary": "Ask",
-        "description": "Allows one question, free or paid, and records it; or says which limit stops it.",
+        "description": "Allows one question, free or one of the open report's own, and records it; or says\nwhich limit stops it.",
         "operationId": "ask_v1_chat_turns_post",
         "parameters": [
           {
@@ -3245,6 +3245,17 @@
             "type": "array",
             "title": "Features"
           },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
           "paid_reports": {
             "type": "boolean",
             "title": "Paid Reports"
@@ -3395,6 +3406,18 @@
             "title": "Address",
             "default": ""
           },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
           "length": {
             "type": "integer",
             "minimum": 0.0,
@@ -3421,6 +3444,18 @@
             "maxLength": 100,
             "title": "Address",
             "default": ""
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
           }
         },
         "type": "object",
@@ -3958,7 +3993,7 @@
             "enum": [
               "burst",
               "free_used",
-              "paid_used",
+              "report_used",
               "network",
               "busy",
               "account_day"
@@ -3984,7 +4019,7 @@
           "until"
         ],
         "title": "Blocked",
-        "description": "Why the next question cannot be asked now.\n\n- burst: too many messages in a minute\n- free_used: this week's free questions are used\n- paid_used: the chat that came with the account's reports, and this week's free ones, are used\n- network: the quiet weekly limit for one network\n- busy: the site's free chat has reached today's spending ceiling\n- account_day: the account's daily ceiling"
+        "description": "Why the next question cannot be asked now.\n\n- burst: too many messages in a minute\n- free_used: this week's free questions are used\n- report_used: the questions that came with the open report are used\n- network: the quiet weekly limit for one network\n- busy: the site's free chat has reached today's spending ceiling\n- account_day: the account's daily ceiling"
       },
       "Body": {
         "type": "string",
@@ -4523,7 +4558,7 @@
                 "enum": [
                   "burst",
                   "free_used",
-                  "paid_used",
+                  "report_used",
                   "network",
                   "busy",
                   "account_day"
@@ -4568,7 +4603,8 @@
               "free",
               "paid"
             ],
-            "title": "Mode"
+            "title": "Mode",
+            "description": "paid: the open report's own questions; free: the weekly ones"
           },
           "max_length": {
             "type": "integer",
@@ -4577,16 +4613,21 @@
           "free": {
             "$ref": "#/components/schemas/FreeOut"
           },
-          "paid": {
+          "report": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PaidOut"
+                "$ref": "#/components/schemas/ReportChatOut"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "None: the account has no paid report"
+            "description": "None: no paid report is open in the chat"
+          },
+          "report_questions": {
+            "type": "integer",
+            "title": "Report Questions",
+            "description": "The questions each paid report comes with"
           },
           "blocked": {
             "anyOf": [
@@ -4604,7 +4645,8 @@
           "mode",
           "max_length",
           "free",
-          "paid",
+          "report",
+          "report_questions",
           "blocked"
         ],
         "title": "ChatStatus"
@@ -8818,32 +8860,6 @@
         ],
         "title": "PadaLetterOut"
       },
-      "PaidOut": {
-        "properties": {
-          "questions_left": {
-            "type": "integer",
-            "title": "Questions Left"
-          },
-          "questions_total": {
-            "type": "integer",
-            "title": "Questions Total"
-          },
-          "used_share": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Used Share"
-          }
-        },
-        "type": "object",
-        "required": [
-          "questions_left",
-          "questions_total",
-          "used_share"
-        ],
-        "title": "PaidOut",
-        "description": "The chat that came with the account's paid reports, in questions, never money."
-      },
       "PanchangaPartOut": {
         "properties": {
           "key": {
@@ -10262,6 +10278,25 @@
           "title"
         ],
         "title": "Rename"
+      },
+      "ReportChatOut": {
+        "properties": {
+          "questions_left": {
+            "type": "integer",
+            "title": "Questions Left"
+          },
+          "questions_total": {
+            "type": "integer",
+            "title": "Questions Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions_left",
+          "questions_total"
+        ],
+        "title": "ReportChatOut",
+        "description": "The questions that came with the paid report open in the chat."
       },
       "ReportPrice": {
         "properties": {
