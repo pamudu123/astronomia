@@ -6,6 +6,7 @@
 import type { components } from "./api-types";
 import { type Place, loadSession, saveSession } from "./hadahan";
 import type { Locale } from "./i18n";
+import { accountHeaders } from "./paid";
 import type { PorondamRequest } from "./porondam";
 import { SEARCH_TIMEOUT_MS, ensureOk } from "./request";
 
@@ -30,7 +31,7 @@ export type WeddingOptions = {
 export async function fetchWedding(request: PorondamRequest, options: WeddingOptions, lang: Locale): Promise<Wedding> {
   const response = await fetch("/api/v1/wedding-nakath", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(await accountHeaders()) },
     body: JSON.stringify({
       bride: request.bride,
       groom: request.groom,
