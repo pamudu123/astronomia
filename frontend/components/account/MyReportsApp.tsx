@@ -104,7 +104,7 @@ export function MyReportsApp({ lang, dict }: Props) {
           {view.kind !== "wiped" && <p className="soft">{t.emptyText}</p>}
           {view.kind === "wiped" && (
             <p className="soft" data-shares-separate>
-              {t.sharesSeparate}
+              {t.salesRecord} {t.sharesSeparate}
             </p>
           )}
           <div className={styles.links}>

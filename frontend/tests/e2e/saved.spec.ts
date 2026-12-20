@@ -264,7 +264,8 @@ test("everything can be deleted at once", async ({ page }) => {
   await page.goto("/en/my");
   await page.getByRole("button", { name: "Delete all my saved reports" }).click();
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
-  await expect(page.getByText("Everything is deleted. Nothing from it is kept.")).toBeVisible();
+  await expect(page.getByText("Your saved reports have been deleted.")).toBeVisible();
+  await expect(page.getByText(/Sales records/)).toBeVisible();
   await expect(page.locator("[data-shares-separate]")).toContainText("Share links are separate from saved reports");
   expect(wiped).toEqual(["DELETE"]);
 });
@@ -377,7 +378,8 @@ test("a Google account can sign out of this phone or everywhere, and delete itse
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByText("Delete your account and every saved report?")).toBeVisible();
   await page.getByRole("button", { name: "Yes, delete my account" }).click();
-  await expect(page.getByText("Everything is deleted. Nothing from it is kept.")).toBeVisible();
+  await expect(page.getByText("Your saved reports have been deleted.")).toBeVisible();
+  await expect(page.getByText(/Sales records/)).toBeVisible();
   expect(deleted).toHaveLength(1);
   expect(deleted[0]).toBeTruthy();
 });
@@ -604,7 +606,8 @@ test("a Google account with no reports can delete itself", async ({ page }) => {
 
   await page.getByRole("button", { name: "Delete my account" }).click();
   await page.getByRole("button", { name: "Yes, delete my account" }).click();
-  await expect(page.getByText("Everything is deleted. Nothing from it is kept.")).toBeVisible();
+  await expect(page.getByText("Your saved reports have been deleted.")).toBeVisible();
+  await expect(page.getByText(/Sales records/)).toBeVisible();
   expect(deleted).toHaveLength(1);
   expect(deleted[0]).toBeTruthy();
   await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);

@@ -783,6 +783,7 @@
     "deletedText": "Nobody can open it now. Nothing from it is kept."
   },
   "saved": {
+    "salesRecord": "Sales records stay on file without the account link.",
     "save": "Save",
     "saving": "Saving…",
     "savedButton": "Saved",
@@ -823,7 +824,7 @@
     "deleteAll": "Delete all my saved reports",
     "deleteAllConfirm": "Delete every saved report? This cannot be undone.",
     "deleteAllYes": "Yes, delete everything",
-    "deletedAll": "Everything is deleted. Nothing from it is kept.",
+    "deletedAll": "Your saved reports have been deleted.",
     "banner": "Saved report",
     "back": "My reports",
     "goneTitle": "This report is not here",
@@ -1165,7 +1166,7 @@
         "title": "Full reports and coupons",
         "body": [
           "A full report needs no sign in. It is kept in the guest account on this browser, or in your Google account if you continue with Google, until you delete it or the account. Real payment is not available yet: for now a full report can be unlocked only with a coupon code that makes it free, or with a test payment that takes no money where the site offers one.",
-          "When a coupon or a payment unlocks a report, we keep an order record: the kind of report, its price, the coupon, the amount paid and the time. A payment you start is noted the same way, and deleted with your account. Instead of the birth details it holds a one-way fingerprint of them, which cannot be turned back into the details. If you delete your account, the order record stays with no link to you.",
+          "When a coupon or a payment unlocks a report, we keep an order record: the kind of report, its price, the coupon, the amount paid and the time. A payment you start is noted the same way, and deleted with your account. The order includes a digital fingerprint that can identify the same report again. When you delete your account, we remove the account link from that record.",
           "We note the time of each wrong coupon code, to stop guessing. These notes are deleted with your account. Wrong codes are also counted for your network address, in the server's memory only, for an hour."
         ]
       },
