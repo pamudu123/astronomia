@@ -16,8 +16,8 @@ from app.engine.transits import sign_changes, signs_at
 from app.engine.zodiac import Body, whole_sign_house
 
 RULE_SET = "couple_v1"
-# Which Saturn houses to show is confirmed by a practising astrologer.
-PROVISIONAL = False
+# The selection of Saturn houses reflect Sidera's editorial choices, pending review.
+PROVISIONAL = True
 
 YEARS = 10
 

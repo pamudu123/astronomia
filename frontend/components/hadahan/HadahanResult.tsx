@@ -230,6 +230,7 @@ function HadahanResultPage({
             <VersionBadge />
           </span>
           <h1 className={`display ${styles.title}`}>{title}</h1>
+          <p className={styles.pageNote} data-card="note">{t.pageNote}</p>
         </div>
       </section>
 
@@ -573,11 +574,6 @@ function HadahanResultPage({
         diagram={diagram}
         pdf={Boolean(request)}
       />
-
-      {/* One note for the whole page, in place of one under every section. */}
-      <p className={styles.pageNote} data-card="note">
-        {t.pageNote}
-      </p>
 
       {/* At the end of the reading: keep it as a PDF, or start another chart. */}
       {(request || onAgain) && (

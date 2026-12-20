@@ -148,7 +148,7 @@ export function matchContext(
       bride: personSummary(bride, labels),
       groom: personSummary(groom, labels),
       quick_match: bride.mode === "quick" || groom.mode === "quick",
-      provisional: match.provisional,
+      provisional: true,
       // Out of 20: medium factors count as agreeing, factors not checked as not agreeing.
       score: { agree: match.score.passed, counted: match.score.total },
       summary: match.summary_text,

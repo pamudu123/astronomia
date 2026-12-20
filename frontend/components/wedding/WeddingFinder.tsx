@@ -139,6 +139,7 @@ export function WeddingFinder({
           {t.title}
         </h2>
         <p className="soft">{t.lead}</p>
+        <p className={styles.small}>{t.provisional}</p>
 
         <form className={styles.form} onSubmit={search} noValidate>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>

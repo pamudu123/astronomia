@@ -12,7 +12,7 @@
     "options": []
   },
   "rule_set": "changes_v1",
-  "provisional": false,
+  "provisional": true,
   "lagna": "simha",
   "moon_sign": "vrischika",
   "changes": [

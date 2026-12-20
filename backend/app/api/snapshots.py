@@ -179,13 +179,23 @@ def porondam_snapshot(
     return {"result": results}
 
 
+def _correct_chart_review(chart: HadahanResponse | SharedHadahanResult) -> None:
+    """Some legacy snapshots claimed review in error. Correct the response only."""
+    if chart.kuja:
+        chart.kuja.provisional = True
+    if chart.birth_table:
+        chart.birth_table.provisional = True
+
+
 def open_hadahan(snapshot: dict[str, Any], lang: Lang) -> SnapshotHadahan:
+    result = HadahanResponse.model_validate(snapshot["result"][lang])
+    _correct_chart_review(result)
     return SnapshotHadahan(
         name=snapshot["name"],
         date=snapshot["date"],
         time=snapshot["time"],
         place=snapshot["place"][lang],
-        result=HadahanResponse.model_validate(snapshot["result"][lang]),
+        result=result,
     )
 
 
@@ -197,14 +207,21 @@ def open_shared_hadahan(snapshot: dict[str, Any], lang: Lang) -> SharedHadahan:
         # Protect older links as well, without editing the stored report.
         result = deepcopy(result)
         _hide_hadahan_birth(result)
+    view = SharedHadahanResult.model_validate(result)
+    _correct_chart_review(view)
     return SharedHadahan(
         name="" if snapshot.get("names_hidden") else snapshot["name"],
         date=None if hidden else snapshot["date"],
         time=None if hidden else snapshot["time"],
         place=place[lang] if place else None,
-        result=SharedHadahanResult.model_validate(result),
+        result=view,
     )
 
 
 def open_porondam(snapshot: dict[str, Any], lang: Lang) -> PorondamResponse:
-    return PorondamResponse.model_validate(snapshot["result"][lang])
+    result = PorondamResponse.model_validate(snapshot["result"][lang])
+    if result.match:
+        result.match.provisional = True
+    if result.kuja:
+        result.kuja.bride.provisional = result.kuja.groom.provisional = True
+    return result

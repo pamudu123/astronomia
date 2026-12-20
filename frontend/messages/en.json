@@ -167,7 +167,7 @@
       {
         "icon": "rules",
         "title": "Traditional rules",
-        "text": "The rules of Sinhala astrology, written down and tested."
+        "text": "Sidera’s rules are provisional. An astrologer has yet to verify them."
       },
       {
         "icon": "ai",
@@ -320,6 +320,7 @@
       "lagnaMark": "Lagna"
     },
     "result": {
+      "forecastNote": "Sidera chose the themes for each house. This guidance is provisional.",
       "sample": "Your hadahan",
       "titleNamed": "{name}'s birth chart",
       "title": "Your birth chart",
@@ -405,7 +406,7 @@
         "legendCareful": "Careful period",
         "legendErashtaka": "Erashtaka",
         "legendLine": "The line rises in good going and dips in hard going",
-        "provisional": "How good or hard a stretch is drawn follows provisional rules, until a practising astrologer confirms them.",
+        "provisional": "Sidera chose how much weight to give each factor. The ups and downs are a provisional guide.",
         "ask": "Ask Astro",
         "questions": [
           "What should I focus on in this time?",
@@ -456,7 +457,7 @@
       "methodLabel": "Method",
       "changesAll": "Show all {count}",
       "changesFewer": "Show fewer",
-      "pageNote": "This is general guidance. It does not predict events, health or how long a life is. Some rules are still being checked with practising astrologers.",
+      "pageNote": "Sidera’s rules are provisional. An astrologer has yet to verify them. It does not predict events, health or how long a life is.",
       "detailsUsed": "Birth details",
       "detailsOffset": "{offset} on that date",
       "glance": "Your chart at a glance",
@@ -541,7 +542,7 @@
       "reduced": "Present, but weaker",
       "kujaQuick": "Kuja dosha needs the full birth details of both people.",
       "guide": "This is a guide to the charts, not a decision. Share it with your family and your astrologer.",
-      "provisional": "These rules cover all 20 traditional factors and are provisional until a practising astrologer confirms them.",
+      "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
       "method": "Method: Lahiri ayanamsa · rule set {rules} · All 20 factors count, Rajju and Vedha too.",
       "again": "Try another match",
       "star": "{star} · {rashi}",
@@ -683,6 +684,7 @@
       "askContext": "On our couple's road I am looking at {year}: the bride is in the {brideMain} main period and the groom is in the {groomMain} main period. {question}"
     },
     "wedding": {
+      "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
       "title": "Wedding nakath for this couple",
       "lead": "Good dates and times for the engagement, poruwa and homecoming, from both birth stars, each with the reason.",
       "range": "How far ahead",
@@ -1265,7 +1267,7 @@
       {
         "title": "Rules can differ",
         "body": [
-          "Traditions differ, so another astrologer may follow a slightly different rule. Official annual ritual times are shown apart from our own calculations."
+          "Sidera’s rules are provisional. An astrologer has yet to verify them. Traditions differ, so another astrologer may follow a slightly different rule. Official annual ritual times are shown apart from our own calculations."
         ]
       },
       {
@@ -1406,7 +1408,7 @@
     "staying": "What stays",
     "rashiNote": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so the same houses apply to {lagna} as a Moon sign.",
     "rashiNoteAll": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so choose your Moon sign above instead of your lagna.",
-    "provisional": "This page shows where the planets move. It does not predict events.",
+    "provisional": "This page shows where the planets move. It does not predict events. Sidera chose the themes for each house. This guidance is provisional.",
     "method": "Lahiri ayanamsa, mean node. Times are Sri Lanka time (UTC+05:30).",
     "chooseLagna": "Choose your lagna",
     "otherLagnas": "The same change for the other lagnas",
@@ -1454,7 +1456,7 @@
     "open": "Read about this change",
     "rashiNote": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so the same houses apply to {lagna} as a Moon sign.",
     "rashiNoteAll": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so choose your Moon sign instead of your lagna.",
-    "provisional": "This page shows where the planets stay. It does not predict events.",
+    "provisional": "This page shows where the planets stay. It does not predict events. Sidera chose the themes for each house. This guidance is provisional.",
     "method": "Lahiri ayanamsa, mean node. Dates are Sri Lanka time (UTC+05:30).",
     "otherLagnas": "The same year for the other lagnas",
     "all": "All 12 lagnas",
@@ -1521,6 +1523,7 @@
     "monthsMore": "Houses month by month"
   },
   "avurudu": {
+    "provisional": "Sidera’s calculations are provisional. Follow the published ritual times where listed.",
     "eyebrow": "අලුත් අවුරුදු නැකත්",
     "indexTitle": "Sinhala and Tamil New Year nakath",
     "indexLead": "The official Avurudu nakath for each year, in Sri Lanka time and on your own clock wherever you live.",
@@ -1600,7 +1603,7 @@
     "untilDay": "until {time}, {date}",
     "from": "from {time}",
     "fromDay": "from {time}, {date}",
-    "provisional": "Times are to the minute, as Sri Lankan almanacs print them.",
+    "provisional": "Times are to the minute, as Sri Lankan almanacs print them. Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "loading": "Working out the day",
     "failed": "We could not load this day. Please try again.",
     "unavailable": "The service is not answering right now. It may be starting up. Your details are kept: please try again in a minute.",
@@ -1695,7 +1698,7 @@
     "whichPada": "Which pada? It depends on the exact birth time. Enter the birth details to find it.",
     "findOwn": "Find the letter from a birth time",
     "all": "All 27 stars",
-    "provisional": "Where Sri Lankan sources differ, we use the letter most of them give and show the others.",
+    "provisional": "Where Sri Lankan sources differ, we use the letter most of them give and show the others. Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "method": "Table {rules}",
     "footer": "Baby name letters",
     "homeLink": "Baby name letters from the birth star",
@@ -1745,6 +1748,7 @@
     "error": "Tick this box to continue. A parent or legal guardian has to agree first."
   },
   "firstLetters": {
+    "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "eyebrow": "අකුරු කියවීම",
     "title": "First letters ceremony nakath",
     "lead": "Good dates and times for a child's first letters (akuru kiyaweema), from the child's birth star and the place of the ceremony. Each time says why it was chosen.",
@@ -1873,7 +1877,7 @@
       "hours": "about {value} hours",
       "star": "Birth star {star}, pada {pada}",
       "starUntil": "{star}, pada {pada}, until {until}",
-      "provisional": "A birth near the edge of a window may fall just outside it.",
+      "provisional": "A birth near the edge of a window may fall just outside it. Sidera’s rules are provisional. An astrologer has yet to verify them.",
       "again": "Change the drawing",
       "openHadahan": "Open as a hadahan",
       "asBride": "Use as the bride",
@@ -2183,6 +2187,7 @@
     }
   },
   "litha": {
+    "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "eyebrow": "ලිත",
     "indexTitle": "Litha calendar",
     "title": "{month} litha calendar",

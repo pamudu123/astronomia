@@ -13,7 +13,7 @@
   },
   "forecast": {
     "rule_set": "forecast_v1",
-    "provisional": false,
+    "provisional": true,
     "month": {
       "year": 2026,
       "month": 12,

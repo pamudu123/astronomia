@@ -187,6 +187,7 @@ export function AvuruduView({ lang, t, year, zone: initialZone, fixed, initial }
           {shown.official ? t.compareTitle : t.ourTitle}
         </h2>
         <p className="soft">{t.compareLead}</p>
+        <p className={styles.small}>{t.provisional}</p>
         <div className={styles.compare}>
           <div className={styles.item}>
             <p className={styles.itemName}>{t.ourDawn}</p>

@@ -21,7 +21,7 @@
    "agree": 14,
    "counted": 20,
    "summary": "More than half of the factors agree, and both essential checks pass.",
-   "provisional": false,
+   "provisional": true,
    "quick_match": false,
    "essential_checks": [
     {
@@ -244,7 +244,7 @@
    "agree": 11,
    "counted": 20,
    "summary": "Both essential checks pass, but fewer than half of the factors agree.",
-   "provisional": false,
+   "provisional": true,
    "quick_match": false,
    "essential_checks": [
     {
@@ -463,7 +463,7 @@
    "agree": 18,
    "counted": 20,
    "summary": "More than half of the factors agree, and both essential checks pass.",
-   "provisional": false,
+   "provisional": true,
    "quick_match": false,
    "essential_checks": [
     {

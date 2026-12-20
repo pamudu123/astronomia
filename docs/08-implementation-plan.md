@@ -92,7 +92,7 @@ Each step is one pull request with tests. "Check" is how the owner can confirm i
 | 3 | **Chart engine** | Ephemeris adapter, lagna, houses, nine planets, nakshatra and pada, navamsha. `/v1/charts`. First golden charts. Birth time boundary warning. | Golden tests pass. A known chart matches an independent source for lagna, Moon star and planet signs. |
 | 4 | **Hadahan pages** | Home, birth details form, result page (free level): key cards, kendara drawing with motion, planets table. Screens: Home, Hadahan form, Hadahan result. | Enter a birth, see the chart. Works on a phone. Language switch changes every label. |
 | 5 | **Dasha** | Vimshottari at three levels in the engine. `/v1/dasha`. Free timeline on the result page. | Dates match a reference for two sample charts. |
-| 6 | **Porondam engine** | YAML rule format, the confirmed factors, Rajju and Vedha as separate checks, quick match by birth star. `/v1/porondam`. | Unit test per factor. Sample couple returns the expected passes and fails. |
+| 6 | **Porondam engine** | YAML rule format, the provisional factors, Rajju and Vedha as separate checks, quick match by birth star. `/v1/porondam`. | Unit test per factor. Sample couple returns the expected passes and fails. |
 | 7 | **Kuja dosha** | Check from lagna, Moon and Venus, and every cancellation rule with the fact it used. `/v1/kuja-dosha`. Rules marked provisional. | Tests for each rule, both applying and not applying. |
 | 8 | **Porondam pages** | Two person form, quick match mode, result page (free level): score ring, checks, factor cards, Kuja comparison. Screens: Porondam form, Porondam result, Mobile porondam. | Enter two births, see the match. Quick match works with stars only. |
 | 9 | **One line reasons** | A reason code for every factor and check, with text in Sinhala and English. Shown on all free results. | Every factor card shows a reason in both languages. No missing text (a test checks all codes). |
@@ -104,12 +104,12 @@ Each step is one pull request with tests. "Check" is how the owner can confirm i
 
 - **Chart engine:** Swiss Ephemeris (built-in Moshier mode, no data files needed), Lahiri ayanamsa, mean node, whole sign houses. Planets checked against astropy's independent ephemeris: within 30 arcseconds (90 for Jupiter and Saturn, where astropy's model is less precise). A birth time check flags a lagna or nakshatra change within 5 or 15 minutes.
 - **Dasha:** vimshottari, three levels, years of 365.25 days.
-- **Kuja dosha:** houses 1, 2, 4, 7, 8, 12 from the lagna, Moon and Venus, plus seven cancellation checks, from `backend/app/data/rules/kuja_v2.yaml` (version 1's four plus three from B. V. Raman's *Muhurtha*; version 1 is kept). Confirmed by a practising astrologer. Porondam factors that do not agree also list the traditional exceptions that soften them (`softening` in the porondam rules), without changing the count.
+- **Kuja dosha:** houses 1, 2, 4, 7, 8, 12 from the lagna, Moon and Venus, plus seven cancellation checks, from `backend/app/data/rules/kuja_v2.yaml` (version 1's four plus three from B. V. Raman's *Muhurtha*; version 1 is kept). The rules are provisional. In porondam v3, exceptions can soften a mismatch. A softened factor earns one point and a softened Rajju clears that essential check.
 - **Labels and reasons:** `backend/app/data/labels/si.yaml` and `en.yaml` hold every name and one line reason. The Sinhala needs a native speaker's review.
 - **Pages:** the birth details form (place search, time zone shown for the date, coordinates option, clock change choice) and the result page (key cards, kendara in rashi and navamsha, planets table, dasha timeline, Kuja card, birth time check).
 - **Endpoints:** `POST /v1/charts`, `POST /v1/hadahan`, `GET /v1/labels/{lang}`.
 - **Golden charts:** 6 charts in `backend/tests/golden/charts.json`, marked `"checked": false` until confirmed.
-- **Confirmed:** the kendara house direction (anticlockwise from the top box). The owner checked it against a paper horoscope on 2026-11-13.
+- **Example checked** for the kendara house direction (anticlockwise from the top box). The owner checked it against a paper horoscope on 2026-11-13.
 
 
 **Done together in one pull request:** steps 6 and 8, and the porondam part of step 9.

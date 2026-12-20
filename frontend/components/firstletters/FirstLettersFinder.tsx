@@ -189,6 +189,7 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
         <h2 id="first-letters-title" className="display">
           {t.searchTitle}
         </h2>
+        <p className={styles.small}>{t.provisional}</p>
         <form className={styles.form} onSubmit={search} noValidate>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>
             <legend className={styles.legend}>{t.range}</legend>

@@ -157,6 +157,7 @@ function RoadView({
             {text.title}
           </h3>
           <p className="soft">{text.lead}</p>
+          <p className="soft">{text.provisional}</p>
           {note}
         </div>
         <p className={styles.age}>

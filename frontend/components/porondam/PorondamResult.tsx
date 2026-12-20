@@ -325,6 +325,7 @@ function PorondamResultPage({
             {t.compareTitle}
           </h2>
           <p className="soft">{t.guide}</p>
+          <p className={styles.small}>{t.provisional}</p>
           {match.same_star_text && <p className={styles.note}>{match.same_star_text}</p>}
           <AiExplain chapters={MATCH_PLACES.result} lang={lang} facts={facts} />
         </div>
@@ -635,12 +636,6 @@ function PorondamResultPage({
             </button>
           )}
         </div>
-      )}
-
-      {match.provisional && (
-        <section className={styles.footRow}>
-          <p className={styles.small}>{t.provisional}</p>
-        </section>
       )}
 
       {request && next && (

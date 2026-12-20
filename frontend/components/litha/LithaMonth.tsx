@@ -79,6 +79,7 @@ export function LithaMonth({ lang, t, month, today, initial }: Props) {
       <Grid lang={lang} t={t} data={current} today={today} />
       <div className={styles.notes}>
         <p>{current.poya_note}</p>
+        <p>{t.provisional}</p>
         <p>{[current.place.name, current.timezone_note].filter(Boolean).join(" · ")}</p>
         <Link href={`/${lang}/nakath`}>{t.dayLink} →</Link>
       </div>

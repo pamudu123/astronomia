@@ -115,6 +115,7 @@ def _two_columns(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any] | None
 def _about(lang: Lang, method: str, rule_sets: list[str], made_on: dt.date) -> list[str]:
     report = labels(lang)["report"]
     return [
+        report["provisional"],
         report["disclaimer"],
         f"{method} {report['rule_sets'].format(rules=', '.join(rule_sets))}",
         report["made_on"].format(date=format_date(made_on, lang)),
@@ -523,8 +524,6 @@ def render_porondam(
         "kuja": kuja,
         "deeper": deeper_section,
         "charts": charts,
-        "about": _about(
-            lang, f"{report['method_porondam']} {report['porondam_provisional']}", rule_sets, today
-        ),
+        "about": _about(lang, report["method_porondam"], rule_sets, today),
     }
     return _render("porondam.html", lang, report["porondam_kind"], context)

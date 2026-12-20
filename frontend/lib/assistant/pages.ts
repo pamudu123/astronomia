@@ -77,6 +77,7 @@ export function chartContext(
     language,
     ...(shared && { shared }),
     result: {
+      provisional: true,
       rising_sign: sign(labels, chart.lagna.sign),
       moon_sign: sign(labels, chart.moon.sign),
       birth_star: labels.nakshatra[chart.moon.nakshatra] ?? chart.moon.nakshatra,
@@ -143,7 +144,7 @@ export function chartReadingContext(
           yoga: table.yoga.name,
           karana: table.karana.name,
           star_groups: Object.fromEntries(Object.entries(table.star).map(([group, label]) => [group, label.name])),
-          provisional: table.provisional,
+          provisional: true,
         },
       }),
       ...(kuja && {
@@ -205,7 +206,7 @@ export function chartExtrasContext(
         saturn_erashtaka: journey.erashtaka.filter(withinRoad).map(span),
         saturn_erashtaka_from_rising_sign: (journey.erashtaka_lagna ?? []).filter(withinRoad).map(span),
         jupiter_returns: journey.guru_returns.filter(withinRoad).map(span),
-        road_provisional: journey.provisional,
+        road_provisional: true,
       }),
       ...(upcoming && {
         planet_changes_ahead: upcoming.changes.map((c) => ({

@@ -1,8 +1,7 @@
 """Vimshottari dasha: the 120 year cycle of planetary periods, from the Moon's nakshatra.
 
 Three levels: maha dasha (main period), antar dasha (sub period) and pratyantar dasha.
-A year is taken as 365.25 days, the usual choice in software, confirmed by a practising
-astrologer.
+Sidera uses a 365.25-day year. This is a provisional choice. Other conventions exist.
 """
 
 from dataclasses import dataclass

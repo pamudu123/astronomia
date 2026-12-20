@@ -287,9 +287,9 @@ report:
   charts: Rashi charts
   about: About this report
   method_hadahan: "Lahiri ayanamsa ({ayanamsa}°), whole sign houses, mean node, Swiss Ephemeris."
-  method_porondam: "Lahiri ayanamsa. Matching uses the Moon of each person. All 20 factors count, Rajju and Vedha too."
+  method_porondam: "Lahiri ayanamsa. The score includes Rajju and Vedha. A star-only match leaves two of the 20 checks out. A full match also uses the rising signs and birth weekdays."
   rule_sets: "Rule sets: {rules}."
-  porondam_provisional: "This report uses all 20 traditional porondam factors."
+  provisional: "Sidera’s rules are provisional. An astrologer has yet to verify them."
   kendara_note: "Houses run from the lagna box at the top."
   guide: "This is a guide to the charts, not a decision. Share it with your family and your astrologer."
   disclaimer: "For guidance and cultural interest. For important decisions, speak with your family and a practising astrologer."

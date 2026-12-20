@@ -221,7 +221,7 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
             </section>
           )}
           <p className={styles.note}>
-            {current.provisional && `${t.provisional} `}
+            {t.provisional}{" "}
             {fill(t.method, { rules: current.rule_set })}
           </p>
         </>

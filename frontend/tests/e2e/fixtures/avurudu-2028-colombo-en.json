@@ -1,6 +1,6 @@
 {
   "rule_set": "avurudu_v1",
-  "provisional": false,
+  "provisional": true,
   "year": 2028,
   "official": false,
   "source": null,
