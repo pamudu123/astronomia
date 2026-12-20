@@ -158,7 +158,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -200,7 +200,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -501,7 +501,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -543,7 +543,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -801,7 +801,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -856,7 +856,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           }
@@ -2126,7 +2126,7 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/HadahanReport"
+                    "$ref": "#/components/schemas/HadahanReport-Input"
                   },
                   {
                     "$ref": "#/components/schemas/PorondamReport"
@@ -2136,7 +2136,7 @@
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
-                    "hadahan": "#/components/schemas/HadahanReport",
+                    "hadahan": "#/components/schemas/HadahanReport-Input",
                     "porondam": "#/components/schemas/PorondamReport"
                   }
                 }
@@ -2381,7 +2381,7 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/HadahanReport"
+                    "$ref": "#/components/schemas/HadahanReport-Input"
                   },
                   {
                     "$ref": "#/components/schemas/PorondamReport"
@@ -2391,7 +2391,7 @@
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
-                    "hadahan": "#/components/schemas/HadahanReport",
+                    "hadahan": "#/components/schemas/HadahanReport-Input",
                     "porondam": "#/components/schemas/PorondamReport"
                   }
                 }
@@ -4458,7 +4458,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -4468,7 +4468,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -4717,7 +4717,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -4727,7 +4727,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -6796,7 +6796,7 @@
             "default": ""
           },
           "birth": {
-            "$ref": "#/components/schemas/HadahanRequest"
+            "$ref": "#/components/schemas/HadahanRequest-Input"
           },
           "reading": {
             "items": {
@@ -6814,7 +6814,7 @@
         ],
         "title": "HadahanPdf"
       },
-      "HadahanReport": {
+      "HadahanReport-Input": {
         "properties": {
           "kind": {
             "type": "string",
@@ -6828,7 +6828,7 @@
             "default": ""
           },
           "birth": {
-            "$ref": "#/components/schemas/HadahanRequest"
+            "$ref": "#/components/schemas/HadahanRequest-Input"
           }
         },
         "type": "object",
@@ -6838,7 +6838,148 @@
         ],
         "title": "HadahanReport"
       },
-      "HadahanRequest": {
+      "HadahanReport-Output": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "hadahan",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Name",
+            "default": ""
+          },
+          "birth": {
+            "$ref": "#/components/schemas/HadahanRequest-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "birth"
+        ],
+        "title": "HadahanReport"
+      },
+      "HadahanRequest-Input": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "time": {
+            "type": "string",
+            "format": "time",
+            "title": "Time"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Id",
+            "description": "A place id from /v1/places"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 90.0,
+                "exclusiveMinimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Needed with latitude and longitude"
+          },
+          "fold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fold"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "si",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "en"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "guardian_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Consent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "time"
+        ],
+        "title": "HadahanRequest"
+      },
+      "HadahanRequest-Output": {
         "properties": {
           "date": {
             "type": "string",
@@ -7369,6 +7510,17 @@
               }
             ],
             "title": "Date"
+          },
+          "guardian_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Consent"
           },
           "nakshatra": {
             "anyOf": [
@@ -9648,6 +9800,17 @@
             ],
             "title": "As Of"
           },
+          "guardian_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Consent"
+          },
           "name": {
             "type": "string",
             "maxLength": 60,
@@ -10712,7 +10875,7 @@
           "request": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Output"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -10722,7 +10885,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Output",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -10911,7 +11074,7 @@
             "default": ""
           },
           "birth": {
-            "$ref": "#/components/schemas/HadahanRequest"
+            "$ref": "#/components/schemas/HadahanRequest-Input"
           },
           "show_names": {
             "type": "boolean",
@@ -12610,7 +12773,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -12620,7 +12783,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -13271,7 +13434,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -13281,7 +13444,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }

@@ -319,6 +319,10 @@ def input_hash(request: dict[str, Any]) -> str:
 
 
 def _new_report(body: HadahanReport | PorondamReport, db: Path) -> NewReport:
+    # A calculation is not permission to store a child's chart. This also runs before
+    # a coupon is spent or a checkout that saves the report can begin.
+    if body.includes_child():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "cannot save a child result")
     request = body.model_dump(mode="json")
     if isinstance(body, HadahanReport):
         snapshot = hadahan_snapshot(body, db)

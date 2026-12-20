@@ -6,7 +6,7 @@ import formStyles from "@/components/hadahan/BirthForm.module.css";
 import type { ChartCheckText } from "@/components/hadahan/ChartPair";
 import { ChartPreview } from "@/components/hadahan/ChartPreview";
 import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
-import type { Labels } from "@/lib/hadahan";
+import { type Labels, isChild } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { NAKSHATRA } from "@/lib/nakshatra";
 import type { QuickInput } from "@/lib/porondam";
@@ -133,7 +133,7 @@ export function PersonCard({
             invalid={needed("place")}
           />
           {/* This person's charts, once the date, time and place are in, to check against their copy. */}
-          <ChartPreview request={toRequest(full)} lang={lang} labels={labels} t={check} />
+          {!isChild(full.date) && <ChartPreview request={toRequest(full)} lang={lang} labels={labels} t={check} />}
         </>
       ) : (
         <div className={formStyles.pair}>

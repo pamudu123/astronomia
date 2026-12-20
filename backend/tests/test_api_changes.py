@@ -118,6 +118,7 @@ def test_upcoming_after_a_change_leaves_it_out(client: TestClient) -> None:
 def test_a_clock_change_time_returns_the_options(client: TestClient) -> None:
     birth = {
         "date": "2025-10-26",
+        "guardian_consent": True,
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

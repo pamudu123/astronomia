@@ -38,7 +38,7 @@ export function useGuardianConsent() {
 type Props = {
   t: Dictionary["guardian"];
   lang: Locale;
-  tool: "babyNames" | "firstLetters";
+  tool: keyof Dictionary["guardian"]["consent"];
   consent: ReturnType<typeof useGuardianConsent>;
 };
 

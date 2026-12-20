@@ -102,7 +102,7 @@ export default async function YearLagnaPage({ params }: Params) {
           <p>{t.provisional}</p>
           <p>{t.method}</p>
         </div>
-        <PersonalYearly t={t} names={names} hadahan={dict.hadahan} lang={lang} year={year} />
+        <PersonalYearly t={t} names={names} hadahan={dict.hadahan} guardian={dict.guardian} lang={lang} year={year} />
         <section className={styles.section} aria-labelledby="lagnas-title">
           <h2 id="lagnas-title" className={`display ${styles.sectionTitle}`}>
             {t.otherLagnas}

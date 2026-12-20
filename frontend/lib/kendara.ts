@@ -1,5 +1,5 @@
 import type { components } from "./api-types";
-import type { Place } from "./hadahan";
+import { type Place, isChild } from "./hadahan";
 import type { Locale } from "./i18n";
 
 /** The request without its language, which fetchKendara adds. */
@@ -104,6 +104,11 @@ const HANDOFF_KEY = "astronomia.kendara.handoff";
 let held: string | null = null;
 
 export function saveHandoff(handoff: Handoff): void {
+  if (isChild(handoff.date)) {
+    // One in-memory handoff to the guardian's chart form only.
+    held = handoff.target === "hadahan" ? JSON.stringify(handoff) : null;
+    return;
+  }
   held = null;
   try {
     sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff));

@@ -294,6 +294,7 @@
       "choose": "Use this time"
     },
     "errors": {
+      "childYear": "This personal year needs a saved full report. Child charts cannot be saved.",
       "missing": "Still needed: {fields}.",
       "failed": "We could not work out the chart. Please try again.",
       "notFound": "That place was not found. Please search again.",
@@ -320,6 +321,7 @@
       "lagnaMark": "Lagna"
     },
     "result": {
+      "child": "This child’s chart is private. You can download it. Saving, sharing and AI are off.",
       "forecastNote": "Sidera chose the themes for each house. This guidance is provisional.",
       "sample": "Your hadahan",
       "titleNamed": "{name}'s birth chart",
@@ -490,6 +492,7 @@
     "metaTitle": "Porondam: marriage matching from two charts · Sidera",
     "metaDescription": "Match two people's porondam from their birth details or birth stars. See each factor with its reason, with Rajju, Vedha and Kuja dosha shown on their own.",
     "form": {
+      "adults": "For a full match, both people must be 18 or older.",
       "eyebrow": "පොරොන්දම්",
       "title": "Match two charts",
       "lead": "Enter both people's birth details.",
@@ -1741,6 +1744,7 @@
   },
   "guardian": {
     "consent": {
+      "hadahan": "I am this child’s parent or legal guardian. I agree to Sidera using these birth details for this calculation.",
       "babyNames": "I am this child's parent or legal guardian and consent to Sidera using these birth details to work out the name letters.",
       "firstLetters": "I am this child's parent or legal guardian and consent to Sidera using these birth details to find first letters ceremony times."
     },

@@ -33,6 +33,7 @@ type View =
 type Props = {
   lang: Locale;
   t: Dictionary["hadahan"];
+  guardian: Dictionary["guardian"];
   share: Dictionary["share"];
   /** Text for the Save button. */
   saveText?: Dictionary["saved"];
@@ -59,6 +60,7 @@ export function HadahanApp(props: Props) {
 function HadahanPage({
   lang,
   t,
+  guardian,
   share,
   saveText,
   yearly,
@@ -210,6 +212,7 @@ function HadahanPage({
 
   return (
     <BirthForm
+      guardian={guardian}
       key={formKey}
       lang={lang}
       t={t}

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { type ReactNode, createContext, useContext, useEffect, useMemo } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import type { PageContext } from "@/lib/assistant/context";
@@ -89,6 +89,23 @@ export function useAssistantVisuals(visuals: PageVisuals | null): void {
     set(visuals);
     return () => set(null);
   }, [set, visuals]);
+}
+
+const ignore = () => undefined;
+
+/** Child results never attach facts, visuals or order IDs to the chat, even on a paid page. */
+export function PrivateResult({ children }: { children: ReactNode }) {
+  return (
+    <ChatReportSetter value={ignore}>
+      <PageContextSetter value={ignore}>
+        <PageVisualsSetter value={ignore}>
+          <AssistantOn value={false}>
+            <ExplainText value={null}>{children}</ExplainText>
+          </AssistantOn>
+        </PageVisualsSetter>
+      </PageContextSetter>
+    </ChatReportSetter>
+  );
 }
 
 /** For server pages: shares a summary the page built while rendering. */

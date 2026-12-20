@@ -73,7 +73,7 @@ export default async function ChangeHubPage({ params }: Params) {
         </h2>
         <LagnaGrid t={t} change={change} lang={lang} />
       </section>
-      <PersonalChange t={t} hadahan={dict.hadahan} lang={lang} changeId={change.id} />
+      <PersonalChange t={t} hadahan={dict.hadahan} guardian={dict.guardian} lang={lang} changeId={change.id} />
       <div className={styles.note}>
         <p>{t.rashiNoteAll}</p>
         <p>{t.provisional}</p>

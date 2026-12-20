@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.birth import BirthInput, resolve_birth
 from app.api.charts import EPHEMERIS, KujaOut, kuja_out
 from app.api.deps import PlacesDb
+from app.api.guardian import is_child
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
 from app.engine import couple
@@ -44,6 +45,12 @@ class PorondamRequest(BaseModel):
     bride: FullPerson | QuickPerson
     groom: FullPerson | QuickPerson
     lang: Lang = "en"
+
+    def includes_child(self) -> bool:
+        return any(
+            isinstance(person, FullPerson) and is_child(person.date)
+            for person in (self.bride, self.groom)
+        )
 
 
 class PlacementOut(BaseModel):
@@ -144,7 +151,7 @@ def _factor_out(result: FactorResult, lang: Lang) -> FactorOut:
 
 
 def _person(
-    person: FullPerson | QuickPerson, db: Path, role: Role
+    person: FullPerson | QuickPerson, db: Path, role: Role, *, first_letters_consent: bool = False
 ) -> tuple[Point, Chart | None, PersonOut, int | None] | PorondamResponse:
     """The Moon, the chart, what the page shows, and the birth weekday (0 = Monday).
 
@@ -163,7 +170,7 @@ def _person(
             offset_label=None,
         )
         return moon, None, out, None
-    birth = resolve_birth(person, db)
+    birth = resolve_birth(person, db, first_letters_consent=first_letters_consent)
     if birth.utc is None:
         return PorondamResponse(status=birth.time.status, waiting_for=role, time=birth.time)
     chart = compute_chart(EPHEMERIS, birth.utc, birth.latitude, birth.longitude)

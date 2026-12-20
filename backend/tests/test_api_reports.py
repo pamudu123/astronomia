@@ -229,6 +229,7 @@ def test_unknown_place(client: TestClient) -> None:
 
 def test_a_clock_change_time_must_be_chosen_first(client: TestClient) -> None:
     london: dict[str, Any] = {
+        "guardian_consent": True,
         "place_id": None,
         "latitude": 51.5,
         "longitude": -0.12,

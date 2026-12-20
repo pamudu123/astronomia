@@ -13,6 +13,7 @@ from fastapi import APIRouter, Body, Header, HTTPException, Path, Query, Respons
 from pydantic import BaseModel
 
 from app.api.deps import PlacesDb, Shares
+from app.api.guardian import is_child
 from app.api.porondam import PorondamResponse
 from app.api.report_requests import HadahanReport, PorondamReport
 from app.api.snapshots import (
@@ -75,6 +76,8 @@ def create_share(
 ) -> ShareCreated:
     """Keep a snapshot of a hadahan or a match and return its link code."""
     response.headers.update(PRIVATE)
+    if body.includes_child():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "cannot share a child result")
     hide_names, hide_birth = not body.show_names, not body.show_birth
     if isinstance(body, ShareHadahan):
         snapshot = hadahan_snapshot(body, db, hide_names, hide_birth)
@@ -98,6 +101,13 @@ def open_share(
     if found is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, GONE, headers=PRIVATE)
     payload = found.payload
+    # Do not republish an identifiable child's chart from an older link.
+    if (
+        found.kind == "hadahan"
+        and payload.get("date")
+        and is_child(dt.date.fromisoformat(payload["date"]))
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, GONE, headers=PRIVATE)
     out = ShareOut(
         kind="hadahan" if found.kind == "hadahan" else "porondam",
         created_at=found.created_at,

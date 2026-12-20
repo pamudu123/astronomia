@@ -24,12 +24,13 @@ import {
   fill,
   formatDate,
   formatDegree,
+  isChild,
 } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 
 import { ChartDiagram } from "@/components/assistant/ChapterDiagram";
 import { AiExplain, FullReading, TopicChips } from "@/components/assistant/Explain";
-import { useAssistantContext, useAssistantVisuals } from "@/components/assistant/PageContext";
+import { PrivateResult, useAssistantContext, useAssistantVisuals } from "@/components/assistant/PageContext";
 import { useReading } from "@/components/assistant/useReading";
 import {
   CHART_EXTRA,
@@ -94,15 +95,17 @@ const GUIDE_FOCUS: ((moonHouse: number) => { houses: number[]; planet?: string }
  */
 export function HadahanResult(props: Props) {
   const { lang, request, name } = props;
-  return (
+  const child = isChild(request?.date ?? props.date);
+  const result = (
     <ReportScope
       report={request ? { kind: "hadahan", name, birth: { ...request, lang } } : null}
       kind="hadahan"
       kuja={props.result.kuja?.present ?? false}
     >
-      <HadahanResultPage {...props} />
+      <HadahanResultPage {...props} child={child} />
     </ReportScope>
   );
+  return child ? <PrivateResult>{result}</PrivateResult> : result;
 }
 
 function HadahanResultPage({
@@ -124,7 +127,8 @@ function HadahanResultPage({
   next,
   remember,
   savedTimes,
-}: Props) {
+  child,
+}: Props & { child: boolean }) {
   const [mode, setMode] = useState<"rashi" | "navamsha">("rashi");
   // What the AI assistant sees: this result, with no birth details.
   useAssistantContext(chartContext(result, labels, lang, !request));
@@ -147,7 +151,7 @@ function HadahanResultPage({
   // sections below fetch the same data; the requests are shared (lib/journey, lib/changes).
   const [extras, setExtras] = useState<{ journey: Journey | null; upcoming: Upcoming | null } | null>(null);
   useEffect(() => {
-    if (!request) return;
+    if (!request || child) return;
     let live = true;
     void Promise.allSettled([fetchJourney(request, lang), fetchUpcomingChanges(request, lang)]).then(
       ([journey, upcoming]) => {
@@ -161,7 +165,7 @@ function HadahanResultPage({
     return () => {
       live = false;
     };
-  }, [request, lang]);
+  }, [request, lang, child]);
   // On a shared chart there is no birth to ask with: those chapters use the chart alone.
   const extraFacts = useMemo(() => {
     if (!request) return undefined;
@@ -230,6 +234,7 @@ function HadahanResultPage({
             <VersionBadge />
           </span>
           <h1 className={`display ${styles.title}`}>{title}</h1>
+          {child && request && <p className={styles.pageNote}>{t.child}</p>}
           <p className={styles.pageNote} data-card="note">{t.pageNote}</p>
         </div>
       </section>
@@ -289,14 +294,14 @@ function HadahanResultPage({
       {request && (
         <div className={`rise ${styles.actionsRow}`}>
           <div className={styles.actions}>
-            <GetFullReport lang={lang} />
+            {!child && <GetFullReport lang={lang} />}
             <ReportButton
               request={{ kind: "hadahan", name, birth: { ...request, lang } }}
               reading={forPdf}
                 aiNotice={aiNotice}
               t={t}
             />
-            {saveText && (
+            {!child && saveText && (
               <SaveGate>
                 <SaveButton
                   key={JSON.stringify(request) + name}
@@ -306,7 +311,7 @@ function HadahanResultPage({
                 />
               </SaveGate>
             )}
-            {share && (
+            {!child && share && (
               <ShareButton
                 lang={lang}
                 t={share}
@@ -506,7 +511,7 @@ function HadahanResultPage({
           <SavedTime times={savedTimes} part="live" />
           <Forecast lang={lang} t={t} labels={labels} request={request} />
           <UpcomingChanges lang={lang} t={t} request={request} />
-          {yearly && <YearlyLink t={yearly} lang={lang} lagna={lagna.sign} lagnaName={sign(lagna.sign).name} />}
+          {!child && yearly && <YearlyLink t={yearly} lang={lang} lagna={lagna.sign} lagnaName={sign(lagna.sign).name} />}
         </section>
       )}
 
@@ -525,7 +530,7 @@ function HadahanResultPage({
             {kuja.present && <p className="soft">{fill(t.kujaStrength, { count: kuja.strength })}</p>}
             <KujaDials kuja={kuja} labels={labels} t={t} />
             {kuja.present && (
-              <PaidOnly feature="full_detail" locked={<DetailLocked lang={lang} />}>
+              <PaidOnly feature="full_detail" locked={child ? null : <DetailLocked lang={lang} />}>
                 <h3 className={styles.subTitle}>{t.kujaChecks}</h3>
                 <ul className={styles.checks}>
                   {kuja.cancellations.map((check) => (
@@ -562,7 +567,7 @@ function HadahanResultPage({
       </section>
 
       {/* Getting the full report, then the reading it unlocks. */}
-      {request && <FullReport lang={lang} />}
+      {!child && request && <FullReport lang={lang} />}
 
       {/* The long chapter reading comes last, so the chart itself is what shows first. */}
       <FullReading
@@ -595,7 +600,7 @@ function HadahanResultPage({
         </div>
       )}
 
-      {request && next && (
+      {!child && request && next && (
         <NextSteps
           title={next.title}
           steps={[

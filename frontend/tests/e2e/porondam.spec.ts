@@ -1024,3 +1024,27 @@ test("a match saved before the navamsha was sent shows the rashi charts only", a
   await expect(both.getByRole("img", { name: /Rashi chart/ })).toHaveCount(2);
   await expect(both.getByRole("img", { name: /Navamsha chart/ })).toHaveCount(0);
 });
+
+test("a minor's date cannot be previewed, matched or kept on this device", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-full-en.json");
+  const sent: string[] = [];
+  page.on("request", (req) => {
+    if (req.postData()?.includes("2017-04-19")) sent.push(req.url());
+  });
+  await page.goto("/en/porondam");
+  for (const role of ["Bride", "Groom"]) {
+    const card = page.getByRole("group", { name: role });
+    await card.getByLabel("Date of birth").fill(role === "Bride" ? "2017-04-19" : "1992-08-03");
+    await card.getByLabel("Time of birth").fill("10:00");
+    await card.getByRole("combobox").fill("kandy");
+    await card.getByRole("option").first().click();
+  }
+  await page.locator("#match-consent").check();
+  await page.getByRole("button", { name: "Match the charts" }).click();
+  const date = page.getByRole("group", { name: "Bride" }).getByLabel("Date of birth");
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText(/both people must be 18/i)).toBeVisible();
+  expect(sent).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("2017-04-19");
+});

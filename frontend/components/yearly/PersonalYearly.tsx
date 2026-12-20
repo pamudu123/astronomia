@@ -26,6 +26,7 @@ type Props = {
   t: Dictionary["yearly"];
   names: Pick<Dictionary["changes"], "planet" | "house">;
   hadahan: Dictionary["hadahan"];
+  guardian: Dictionary["guardian"];
   lang: Locale;
   year: number;
   /** Other words for the question, where the page asks it first (the list of lagnas). */
@@ -33,7 +34,7 @@ type Props = {
 };
 
 /** "Your own 2027": the year counted from the visitor's lagna and Moon sign. */
-export function PersonalYearly({ t, names, hadahan, lang, year, ask }: Props) {
+export function PersonalYearly({ t, names, hadahan, guardian, lang, year, ask }: Props) {
   const p = t.personal;
   const hydrated = useHydrated();
   const [showForm, setShowForm] = useState(false);
@@ -46,7 +47,8 @@ export function PersonalYearly({ t, names, hadahan, lang, year, ask }: Props) {
   // The chart asked about, when its full hadahan report is not bought yet (the server's 402).
   const [locked, setLocked] = useState<{ request: BirthRequest; name: string } | null>(null);
   // What the AI assistant sees: this result, with no birth details.
-  const context = result ? personalYearContext(result, lang) : null;
+  const [child, setChild] = useState(false);
+  const context = result && !child ? personalYearContext(result, lang) : null;
   useAssistantContext(context);
   const [clock, setClock] = useState(false);
   // A hadahan made earlier in this tab saves typing. Read only after hydration.
@@ -62,6 +64,7 @@ export function PersonalYearly({ t, names, hadahan, lang, year, ask }: Props) {
     try {
       const answer = await fetchPersonalYear(year, request, lang, name);
       if (answer.status === "ok") {
+        setChild(Boolean(request.guardian_consent));
         setResult(answer);
         setShowForm(false);
       } else {
@@ -69,8 +72,12 @@ export function PersonalYearly({ t, names, hadahan, lang, year, ask }: Props) {
       }
     } catch (failure) {
       if ((failure as { status?: number }).status === 402) {
-        setLocked({ request, name });
-        setShowForm(false);
+        if (request.guardian_consent) {
+          setError(hadahan.errors.childYear);
+        } else {
+          setLocked({ request, name });
+          setShowForm(false);
+        }
       } else {
         setError(hadahan.errors.failed);
       }
@@ -166,6 +173,7 @@ export function PersonalYearly({ t, names, hadahan, lang, year, ask }: Props) {
       )}
       {showForm && (
         <BirthForm
+          guardian={guardian}
           lang={lang}
           t={hadahan}
           initial={form}

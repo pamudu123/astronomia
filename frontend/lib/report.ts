@@ -2,7 +2,7 @@ import type { components } from "./api-types";
 import { accountHeaders } from "./paid";
 
 export type ReportRequest =
-  | components["schemas"]["HadahanReport"]
+  | components["schemas"]["HadahanReport-Input"]
   | components["schemas"]["PorondamReport"];
 
 /** What the PDF takes: a report request, plus the AI chapters already read (docs/17). */

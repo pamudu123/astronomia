@@ -156,7 +156,7 @@ def test_a_place_abroad_by_coordinates(client: TestClient) -> None:
 
 def test_a_clock_change_birth_asks_which_one(client: TestClient) -> None:
     groom = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

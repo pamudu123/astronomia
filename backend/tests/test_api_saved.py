@@ -392,7 +392,7 @@ def test_new_guests_are_rate_limited(client: TestClient) -> None:
 
 def test_an_unresolved_clock_change_is_refused(me: TestClient) -> None:
     london = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

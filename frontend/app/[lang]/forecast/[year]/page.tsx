@@ -52,7 +52,7 @@ export default async function YearIndexPage({ params }: Params) {
             <Link href={`/${lang}/changes`}>{t.changesLink}</Link>
           </div>
         </div>
-        <YourYear t={t} names={names} hadahan={dict.hadahan} lang={lang} year={Number(year)} />
+        <YourYear t={t} names={names} hadahan={dict.hadahan} guardian={dict.guardian} lang={lang} year={Number(year)} />
         <h2 className={`display ${styles.sectionTitle}`}>{t.chooseLagna}</h2>
         <ul className={styles.lagnas}>
           {RASHI.map((rashi) => (

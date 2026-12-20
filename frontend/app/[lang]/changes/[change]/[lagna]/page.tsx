@@ -107,7 +107,7 @@ export default async function ChangeLagnaPage({ params }: Params) {
         <p>{t.provisional}</p>
         <p>{t.method}</p>
       </div>
-      <PersonalChange t={t} hadahan={dict.hadahan} lang={lang} changeId={change.id} current={lagna.key} />
+      <PersonalChange t={t} hadahan={dict.hadahan} guardian={dict.guardian} lang={lang} changeId={change.id} current={lagna.key} />
       <section className={styles.section} aria-labelledby="lagnas-title">
         <h2 id="lagnas-title" className={`display ${styles.sectionTitle}`}>
           {t.otherLagnas}

@@ -1,5 +1,5 @@
 import type { components } from "./api-types";
-import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, loadSession, saveSession } from "./hadahan";
+import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, isChild, loadSession, saveSession } from "./hadahan";
 import type { Locale } from "./i18n";
 
 export type Porondam = components["schemas"]["PorondamResponse"];
@@ -45,11 +45,18 @@ export const PORONDAM_KEY = "astronomia.porondam";
 export type MatchDraft = MatchForm & { link: string };
 const DRAFT_KEY = "astronomia.porondam.draft";
 
-export const saveMatchDraft = (draft: MatchDraft | null) => saveSession(DRAFT_KEY, draft);
+export function includesChild(people: PorondamRequest | MatchForm["full"]): boolean {
+  return [people.bride, people.groom].some((person) => person && "date" in person && isChild(person.date));
+}
+
+export const saveMatchDraft = (draft: MatchDraft | null) =>
+  saveSession(DRAFT_KEY, draft && includesChild(draft.full) ? null : draft);
 
 export function loadMatchDraft(): MatchDraft | null {
   const draft = loadSession<MatchDraft>(DRAFT_KEY);
-  return draft?.full?.bride && draft.full.groom && draft.quick?.bride && draft.quick.groom ? draft : null;
+  return draft?.full?.bride && draft.full.groom && draft.quick?.bride && draft.quick.groom && !includesChild(draft.full)
+    ? draft
+    : null;
 }
 
 const EMPTY_QUICK: QuickInput = { name: "", nakshatra: "", pada: 1 };

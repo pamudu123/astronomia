@@ -84,7 +84,7 @@ def test_mixed_match(client: TestClient) -> None:
 
 def test_ambiguous_time_says_whose(client: TestClient) -> None:
     groom = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,
@@ -209,7 +209,7 @@ def test_timeline_for_a_mixed_couple(client: TestClient) -> None:
 
 def test_timeline_with_an_unclear_clock_time_says_whose(client: TestClient) -> None:
     groom = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

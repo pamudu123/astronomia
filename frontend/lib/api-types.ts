@@ -1601,7 +1601,7 @@ export interface components {
         /** ChaptersIn */
         ChaptersIn: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /**
              * Language
              * @enum {string}
@@ -1685,7 +1685,7 @@ export interface components {
         /** Checkout */
         Checkout: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /** Code */
             code?: string | null;
         };
@@ -2372,12 +2372,12 @@ export interface components {
              * @default
              */
             name: string;
-            birth: components["schemas"]["HadahanRequest"];
+            birth: components["schemas"]["HadahanRequest-Input"];
             /** Reading */
             reading?: components["schemas"]["ReadingChapter"][];
         };
         /** HadahanReport */
-        HadahanReport: {
+        "HadahanReport-Input": {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -2388,10 +2388,63 @@ export interface components {
              * @default
              */
             name: string;
-            birth: components["schemas"]["HadahanRequest"];
+            birth: components["schemas"]["HadahanRequest-Input"];
+        };
+        /** HadahanReport */
+        "HadahanReport-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "hadahan";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            birth: components["schemas"]["HadahanRequest-Output"];
         };
         /** HadahanRequest */
-        HadahanRequest: {
+        "HadahanRequest-Input": {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Time
+             * Format: time
+             */
+            time: string;
+            /**
+             * Place Id
+             * @description A place id from /v1/places
+             */
+            place_id?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Timezone
+             * @description Needed with latitude and longitude
+             */
+            timezone?: string | null;
+            /** Fold */
+            fold?: (0 | 1) | null;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "si" | "en";
+            /** As Of */
+            as_of?: string | null;
+            /** Guardian Consent */
+            guardian_consent?: boolean | null;
+        };
+        /** HadahanRequest */
+        "HadahanRequest-Output": {
             /**
              * Date
              * Format: date
@@ -2558,6 +2611,8 @@ export interface components {
             year_to?: number | null;
             /** Date */
             date?: string | null;
+            /** Guardian Consent */
+            guardian_consent?: boolean | null;
             /** Nakshatra */
             nakshatra?: string | null;
             /** Place Id */
@@ -3362,6 +3417,8 @@ export interface components {
             lang: "si" | "en";
             /** As Of */
             as_of?: string | null;
+            /** Guardian Consent */
+            guardian_consent?: boolean | null;
             /**
              * Name
              * @default
@@ -3770,7 +3827,7 @@ export interface components {
             hadahan?: components["schemas"]["HadahanCard"] | null;
             porondam?: components["schemas"]["PorondamCard"] | null;
             /** Request */
-            request: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            request: components["schemas"]["HadahanReport-Output"] | components["schemas"]["PorondamReport"];
             hadahan_result?: components["schemas"]["SnapshotHadahan"] | null;
             porondam_result?: components["schemas"]["PorondamResponse"] | null;
         };
@@ -3843,7 +3900,7 @@ export interface components {
              * @default
              */
             name: string;
-            birth: components["schemas"]["HadahanRequest"];
+            birth: components["schemas"]["HadahanRequest-Input"];
             /**
              * Show Names
              * @default false
@@ -4473,7 +4530,7 @@ export interface components {
         /** Unlock */
         Unlock: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /** Code */
             code: string;
         };
@@ -4678,7 +4735,7 @@ export interface components {
         /** KeepIn */
         app__api__chapters__KeepIn: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /**
              * Language
              * @enum {string}
@@ -4903,7 +4960,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -4936,7 +4993,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5136,7 +5193,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5169,7 +5226,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5333,7 +5390,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5368,7 +5425,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -6100,7 +6157,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+                "application/json": components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             };
         };
         responses: {
@@ -6275,7 +6332,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+                "application/json": components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             };
         };
         responses: {

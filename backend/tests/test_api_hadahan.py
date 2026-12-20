@@ -41,6 +41,7 @@ def test_ambiguous_time_returns_options_not_a_chart(client: TestClient) -> None:
         "/v1/hadahan",
         json={
             "date": "2025-10-26",
+            "guardian_consent": True,
             "time": "01:30",
             "latitude": 51.5,
             "longitude": -0.12,

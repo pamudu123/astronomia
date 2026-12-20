@@ -171,7 +171,7 @@ def first_letters(body: FirstLettersRequest, db: PlacesDb, _: Access) -> FirstLe
     """Good dates and times for a child's first letters, from the child's birth star."""
     if body.has_birth_details:
         record_consent("first_letters", body.lang)
-    found = _person(body.child, db, "bride")
+    found = _person(body.child, db, "bride", first_letters_consent=body.guardian_consent)
     if isinstance(found, PorondamResponse):
         return FirstLettersResponse(status=found.status, time=found.time)
     moon = found[0]
@@ -189,7 +189,7 @@ def first_letters(body: FirstLettersRequest, db: PlacesDb, _: Access) -> FirstLe
         born_on = birth
         if isinstance(body.child, FullPerson):
             # The date at the ceremony, which can be a day ahead of the date at the birth place.
-            utc = resolve_birth(body.child, db).utc
+            utc = resolve_birth(body.child, db, first_letters_consent=body.guardian_consent).utc
             if utc is not None:
                 born_on = max(birth, utc.astimezone(zone).date())
         if born_on >= last:

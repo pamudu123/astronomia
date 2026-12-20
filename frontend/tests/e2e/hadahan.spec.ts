@@ -655,3 +655,36 @@ test("a kept chart whose details are refused goes back to the form", async ({ pa
   await expect(page.getByLabel("Date of birth")).toHaveValue("1995-04-19");
   expect(await page.evaluate(() => sessionStorage.getItem("astronomia.hadahan"))).toBeNull();
 });
+
+test("a child's chart stays private before and after guardian consent", async ({ page }) => {
+  const requests = await mockBackend(page, "en");
+  const sent: string[] = [];
+  page.on("request", (req) => {
+    if (req.postData()?.includes("2017-04-19")) sent.push(req.url());
+  });
+  await page.goto("/en/hadahan");
+  await page.getByLabel("Date of birth").fill("2017-04-19");
+  await page.getByLabel("Time of birth").fill("14:35");
+  await page.getByRole("combobox").fill("kandy");
+  await page.getByRole("option").first().click();
+  const submit = page.getByRole("button", { name: "Show my hadahan" });
+  await submit.click();
+  const consent = page.locator("[data-guardian-consent] input");
+  await expect(consent).toBeFocused();
+  expect(sent).toEqual([]);
+  await consent.check();
+  await page.getByLabel("Date of birth").fill("2017-04-20");
+  await expect(consent).not.toBeChecked();
+  await page.getByLabel("Date of birth").fill("2017-04-19");
+  await consent.check();
+  await submit.click();
+  await expect(page.locator('[data-card="lagna"]')).toBeVisible();
+  expect(JSON.parse(requests[0])).toMatchObject({ guardian_consent: true });
+  await expect(page.getByRole("button", { name: /^(Save|Share|Remember my chart|Buy this report)$/ })).toHaveCount(0);
+  await expect(page.locator('[data-card="full-reading"]')).toHaveCount(0);
+  await expect(page.getByText(/This child’s chart/)).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("2017-04-19");
+  await page.reload();
+  await expect(page.getByLabel("Date of birth")).toHaveValue("");
+  expect(requests).toHaveLength(1);
+});

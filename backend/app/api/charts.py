@@ -5,11 +5,12 @@ import pathlib
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Path
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Path, status
+from pydantic import BaseModel, Field, StrictBool
 
 from app.api.birth import BirthInput, ResolvedBirth, resolve_birth
 from app.api.deps import PlacesDb
+from app.api.guardian import MISSING, is_child, record_consent
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
 from app.engine.birthtable import BirthTable, birth_table
@@ -159,6 +160,12 @@ class HadahanResponse(ChartResponse):
 class HadahanRequest(BirthInput):
     lang: Lang = "en"
     as_of: Instant | None = None  # "now" for the current dasha; for tests
+    # Consent lasts for this calculation only. Never persist it or change an order key.
+    guardian_consent: StrictBool | None = Field(default=None, exclude=True)
+
+    def check_permission(self) -> None:
+        if is_child(self.date) and not self.guardian_consent:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, MISSING)
 
 
 # ---------- building responses ----------
@@ -326,6 +333,8 @@ def build_hadahan(body: HadahanRequest, db: pathlib.Path) -> HadahanBuild:
 @router.post("/v1/hadahan", response_model=HadahanResponse)
 def hadahan(body: HadahanRequest, db: PlacesDb) -> HadahanResponse:
     """The full birth chart page: chart, vimshottari dasha and Kuja dosha."""
+    if is_child(body.date) and body.guardian_consent:
+        record_consent("hadahan", body.lang)
     return build_hadahan(body, db).response
 
 

@@ -220,6 +220,7 @@ export function fetchUpcomingChanges(request: BirthRequest, lang: Locale): Promi
   const known = upcoming.get(key);
   if (known) return known;
   const pending = post<Upcoming>("/v1/changes/personal", request, lang);
+  if (request.guardian_consent) return pending;
   upcoming.set(key, pending);
   pending.catch(() => upcoming.delete(key)); // a failed request can be tried again
   return pending;

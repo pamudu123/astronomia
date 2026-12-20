@@ -8,6 +8,7 @@ from typing import Literal, Self
 from fastapi import HTTPException, status
 from pydantic import BaseModel, Field, model_validator
 
+from app.api.guardian import require_adult
 from app.api.timeresolve import TimeResolveResponse, to_response
 from app.engine.timeconv import TimeConversionError, TimeStatus, resolve_local_time
 from app.geo.search import Place, get_place
@@ -23,6 +24,10 @@ class BirthInput(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     timezone: str | None = Field(default=None, description="Needed with latitude and longitude")
     fold: Literal[0, 1] | None = None
+
+    def check_permission(self) -> None:
+        # A full match requires two adults. Charts override this for guardians.
+        require_adult(self.date)
 
     @model_validator(mode="after")
     def one_location(self) -> Self:
@@ -43,7 +48,11 @@ class ResolvedBirth:
     place: Place | None = None  # None when coordinates were given
 
 
-def resolve_birth(body: BirthInput, places_db: Path) -> ResolvedBirth:
+def resolve_birth(
+    body: BirthInput, places_db: Path, *, first_letters_consent: bool = False
+) -> ResolvedBirth:
+    if not first_letters_consent:
+        body.check_permission()
     latitude, longitude, timezone = body.latitude, body.longitude, body.timezone
     place = None
     if body.place_id is not None:

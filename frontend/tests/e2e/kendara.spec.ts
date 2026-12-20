@@ -185,3 +185,18 @@ test("with no shared star, there is no star box", async ({ page }) => {
   await mockForUse(page);
   await expect(page.locator("[data-shared-star]")).toHaveCount(0);
 });
+
+test("a known child birth needs consent before searching a drawing", async ({ page }) => {
+  const sent = await mockBackend(page, "en", "kendara-en.json");
+  await drawNimali(page, "en");
+  await page.locator("#known-date").fill("2017-04-19");
+  const submit = page.getByRole("button", { name: "Find the births" });
+  await submit.click();
+  const consent = page.locator("[data-guardian-consent] input");
+  await expect(consent).toBeFocused();
+  expect(sent).toHaveLength(0);
+  await consent.check();
+  await submit.click();
+  await expect(page.locator("[data-match]")).toHaveCount(3);
+  expect(JSON.parse(sent[0])).toMatchObject({ date: "2017-04-19", guardian_consent: true });
+});

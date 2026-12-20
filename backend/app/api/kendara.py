@@ -5,10 +5,11 @@ import zoneinfo
 from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 from app.api.charts import EPHEMERIS
 from app.api.deps import PlacesDb
+from app.api.guardian import MISSING, is_child, record_consent
 from app.api.instant import Instant
 from app.api.panchanga import LocalTimeOut, offset_label, time_out
 from app.engine.zodiac import NAKSHATRA, RASHI, Body
@@ -61,6 +62,7 @@ class KendaraRequest(BaseModel):
     year_from: int | None = Field(default=None, ge=1900, le=2100)
     year_to: int | None = Field(default=None, ge=1900, le=2100)
     date: dt.date | None = None  # a known birth date, with no time
+    guardian_consent: StrictBool | None = None
     nakshatra: str | None = None  # the birth star, when the paper shows it
     # The birth place: it sets the lagna. Colombo when not given.
     place_id: int | None = None
@@ -215,6 +217,13 @@ def kendara_search(body: KendaraRequest, db: PlacesDb, _access: Access) -> Kenda
     """The births between 1900 and now that fit a kendara drawn on paper. The drawing travels
     in the body and is not stored."""
     lang = body.lang
+    # A drawing alone need not be for a child. A known date, or a range entirely
+    # within the last 18 years, can tell us that it is.
+    earliest = body.date or (dt.date(body.year_from, 1, 1) if body.year_from else None)
+    if earliest and is_child(earliest):
+        if not body.guardian_consent:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, MISSING)
+        record_consent("kendara", lang)
     latitude, longitude, timezone, place_id, place_name = _place(body, db, lang)
     zone = zoneinfo.ZoneInfo(timezone)
     start, end = _bounds(body, zone)

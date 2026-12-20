@@ -193,7 +193,7 @@ export function onSavedChange(callback: () => void): () => void {
 // A saved request comes back as the API describes it, with nulls where the forms leave a
 // field out. These give the forms' own shapes back, for the PDF and Share buttons.
 
-type ApiBirth = components["schemas"]["HadahanRequest"];
+type ApiBirth = components["schemas"]["HadahanRequest-Output"];
 type ApiMatch = components["schemas"]["PorondamRequest"];
 
 /** Leaves out empty fields and the language, which the page adds itself. */

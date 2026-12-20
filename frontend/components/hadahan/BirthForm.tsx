@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { ArrowRight } from "@/components/Icons";
 import {
   type BirthRequest,
@@ -11,6 +12,7 @@ import {
   type FormValues,
   type Labels,
   fill,
+  isChild,
   resolveTime,
   todayIn,
 } from "@/lib/hadahan";
@@ -54,6 +56,8 @@ type Props = {
   notice?: string;
   /** Called as the values change, so a page can keep a draft. */
   onChange?: (values: FormValues) => void;
+  /** The two dedicated child tools already collect consent outside this form. */
+  guardian?: Dictionary["guardian"];
   /** False where no name is needed (the child tools). */
   askName?: boolean;
   /** False keeps the birth details in the browser until submitted: no time zone lookup. */
@@ -154,7 +158,8 @@ export function BirthForm({
   notice,
   onChange,
   askName = true,
-  lookUpTime = true,
+  guardian,
+  lookUpTime: lookupEnabled = true,
   preview,
 }: Props) {
   const hydrated = useHydrated();
@@ -192,7 +197,11 @@ export function BirthForm({
   const [checked, setChecked] = useState(false);
   const f = t.form;
 
-  const request = toRequest(values);
+  const consent = useGuardianConsent();
+  const child = Boolean(guardian && isChild(values.date));
+  const lookUpTime = lookupEnabled && (!child || consent.given);
+  const raw = toRequest(values);
+  const request = raw && child && consent.given ? { ...raw, guardian_consent: true as const } : raw;
   const problems = checked ? fieldProblems(values) : [];
   const missing = checked ? missingFields(values) : [];
   const invalid = (field: MissingField | FieldProblem) =>
@@ -218,30 +227,33 @@ export function BirthForm({
     onChange?.(values);
   }, [values, onChange]);
 
-  const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
+  const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
+    if (key === "date" && value !== values.date) consent.reset();
     setValues((current) => {
       const next = { ...current, [key]: value };
       if (WHEN_AND_WHERE.has(key)) delete next.fold;
       return next;
     });
+  };
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy || unknownTime) return;
     setChecked(true);
     const wrong = [...missingFields(values), ...fieldProblems(values)];
-    const ready = toRequest(values);
+    const ready = request;
     if (wrong.length > 0 || !ready) {
       // Take the visitor to the first field to fix; its message is read with it.
       if (wrong.length > 0) document.getElementById(fieldIds[wrong[0]])?.focus();
       return;
     }
+    if (child && !consent.check()) return;
     const placeText = values.manual
       ? `${values.latitude}, ${values.longitude}`
       : values.place
         ? placeLabel(values.place, lang)
         : "";
-    onSubmit(ready, values, placeText);
+    onSubmit(ready, child ? { ...values, name: "" } : values, placeText);
   }
 
   const Heading = embedded ? "h2" : "h1";
@@ -253,7 +265,7 @@ export function BirthForm({
           </p>
         )}
 
-        {askName && (
+        {askName && !child && (
           <div className={styles.field}>
             <label htmlFor={ids.name} className={styles.label}>
               {f.name}
@@ -306,6 +318,9 @@ export function BirthForm({
           </div>
         </div>
 
+        {guardian && child && (
+          <GuardianConsent t={guardian} lang={lang} tool="hadahan" consent={consent} />
+        )}
         <label className={embedded ? styles.check : `${styles.check} ${styles.checkQuiet}`}>
           <input
             type="checkbox"
@@ -396,7 +411,7 @@ export function BirthForm({
 
         <div className={styles.placeFooter}>
           <span className="soft" aria-live="polite">
-            {request && offset ? fill(f.timezoneOnDate, { offset }) : ""}
+            {lookUpTime && request && offset ? fill(f.timezoneOnDate, { offset }) : ""}
           </span>
           <button
             type="button"

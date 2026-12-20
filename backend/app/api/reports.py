@@ -94,7 +94,9 @@ def report_pdf(
     access = report_access(orders, user, body.kind, report_hash, settings.paid_reports)
     full = access.allows("full_pdf")
     lang = body.birth.lang if isinstance(body, HadahanPdf) else body.match.lang
-    if access.order_id and settings.chat_key:
+    if body.includes_child():
+        chapters: list[Chapter] = []
+    elif access.order_id and settings.chat_key:
         # A paid report: what the server keeps, never what the browser sent.
         chapters = _kept_reading(kept_chapters.kept(access.order_id, lang), lang)
     else:

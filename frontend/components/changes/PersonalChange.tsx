@@ -24,6 +24,7 @@ import { type ChangesText, lagnaName } from "./text";
 type Props = {
   t: ChangesText;
   hadahan: Dictionary["hadahan"];
+  guardian: Dictionary["guardian"];
   lang: Locale;
   changeId: string;
   /** The lagna of the page it sits on, if any. */
@@ -31,7 +32,7 @@ type Props = {
 };
 
 /** "Your own version": the change counted from the visitor's lagna and Moon sign. */
-export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
+export function PersonalChange({ t, hadahan, guardian, lang, changeId, current }: Props) {
   const p = t.personal;
   const hydrated = useHydrated();
   const [showForm, setShowForm] = useState(false);
@@ -42,7 +43,8 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Data | null>(null);
   // What the AI assistant sees: this result, with no birth details.
-  const context = result ? personalChangeContext(result, lang) : null;
+  const [child, setChild] = useState(false);
+  const context = result && !child ? personalChangeContext(result, lang) : null;
   useAssistantContext(context);
   const [clock, setClock] = useState(false);
 
@@ -57,6 +59,7 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
     try {
       const answer = await fetchPersonalChange(changeId, request, lang);
       if (answer.status === "ok") {
+        setChild(Boolean(request.guardian_consent));
         setResult(answer);
         setShowForm(false);
       } else {
@@ -141,6 +144,7 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
       )}
       {showForm && (
         <BirthForm
+          guardian={guardian}
           lang={lang}
           t={hadahan}
           initial={form}

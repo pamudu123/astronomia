@@ -16,6 +16,7 @@ type Props = {
   t: Dictionary["yearly"];
   names: Pick<Dictionary["changes"], "planet" | "house">;
   hadahan: Dictionary["hadahan"];
+  guardian: Dictionary["guardian"];
   lang: Locale;
   year: number;
 };
@@ -24,7 +25,7 @@ type Props = {
  * The first thing on the list of lagnas: straight to the year of the chart kept in this browser,
  * or, with no chart, a way to find it for someone who does not know their lagna.
  */
-export function YourYear({ t, names, hadahan, lang, year }: Props) {
+export function YourYear({ t, names, hadahan, guardian, lang, year }: Props) {
   const hydrated = useHydrated();
   const saved = hydrated ? loadResult() : null;
   const sign = saved?.result.chart?.lagna.sign;
@@ -36,6 +37,7 @@ export function YourYear({ t, names, hadahan, lang, year }: Props) {
         t={t}
         names={names}
         hadahan={hadahan}
+        guardian={guardian}
         lang={lang}
         year={year}
         ask={{ title: t.askTitle, lead: t.askLead }}

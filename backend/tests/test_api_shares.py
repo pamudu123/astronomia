@@ -299,7 +299,7 @@ def test_unknown_and_malformed_codes(client: TestClient) -> None:
 
 def test_an_unresolved_clock_change_cannot_be_shared(client: TestClient) -> None:
     london = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

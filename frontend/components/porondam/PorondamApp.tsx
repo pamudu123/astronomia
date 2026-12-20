@@ -12,7 +12,7 @@ import {
 } from "@/components/hadahan/BirthForm";
 import formStyles from "@/components/hadahan/BirthForm.module.css";
 import { ArrowRight } from "@/components/Icons";
-import { fill, loadSession, saveSession } from "@/lib/hadahan";
+import { fill, isChild, loadSession, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { holdInView } from "@/lib/holdInView";
 import { useHydrated } from "@/lib/useHydrated";
@@ -28,6 +28,7 @@ import {
   type Role,
   type SavedMatch,
   fetchPorondam,
+  includesChild,
   keepsMatch,
   linkOf,
   loadMatchDraft,
@@ -166,7 +167,7 @@ function PorondamForm({
   useEffect(() => {
     if (fresh) return;
     const saved = loadSession<SavedMatch>(PORONDAM_KEY);
-    if (!saved || !keepsMatch(saved, link)) return;
+    if (!saved?.request || !keepsMatch(saved, link) || includesChild(saved.request)) return;
     fetchPorondam(saved.request, lang)
       .then((result) => {
         if (result.status === "ok")
@@ -184,6 +185,7 @@ function PorondamForm({
     mode === "quick" ? (quick[role].nakshatra ? [] : ["star"]) : missingFields(full[role]);
   const fieldName = (field: PersonField) => (field === "star" ? t.form.star : dict.hadahan.form[field]);
   const future = (role: Role) => mode === "full" && fieldProblems(full[role]).includes("date");
+  const minor = (role: Role) => mode === "full" && isChild(full[role].date);
   const needsConsent = mode === "full" && !agreed;
   const stillNeeded = checked ? ROLES.filter((role) => missing(role).length > 0) : [];
 
@@ -215,7 +217,10 @@ function PorondamForm({
     try {
       const result = await fetchPorondam(request, lang);
       if (result.status === "ok") {
-        const saved: SavedMatch = { request, result, link, lang, form };
+        const saved: SavedMatch = {
+          request, result, link, lang,
+          form: includesChild(form.full) ? { ...form, full: EMPTY_MATCH.full } : form,
+        };
         saveSession(PORONDAM_KEY, saved);
         saveMatchDraft(null);
         setView({ kind: "result", saved });
@@ -236,7 +241,7 @@ function PorondamForm({
     const bride = person("bride");
     const groom = person("groom");
     setChecked(true);
-    const late = ROLES.find(future);
+    const late = ROLES.find((role) => future(role) || minor(role));
     if (!bride || !groom || late || needsConsent) {
       setError(null);
       // Take the visitor to the first detail still needed, or wrong, then to the confirmation.
@@ -398,7 +403,7 @@ function PorondamForm({
                   h={dict.hadahan.form}
                   check={dict.hadahan.chartCheck}
                   missing={checked ? missing(role) : []}
-                  dateError={checked && future(role) ? dict.hadahan.errors.date : undefined}
+                  dateError={checked && future(role) ? dict.hadahan.errors.date : minor(role) && !future(role) ? f.adults : undefined}
                   onFull={(update) =>
                     setForm((current) => ({
                       ...current,

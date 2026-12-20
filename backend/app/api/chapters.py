@@ -58,6 +58,8 @@ class KeptOut(BaseModel):
 def _order(orders: OrderStore, session: CurrentSession, body: ChaptersIn) -> Order | None:
     if session.found is None:
         return None
+    if body.report.includes_child():
+        return None
     report_hash = input_hash(body.report.model_dump(mode="json"))
     return orders.paid_order(session.found.user.id, body.report.kind, report_hash)
 
