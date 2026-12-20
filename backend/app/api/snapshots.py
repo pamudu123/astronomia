@@ -8,16 +8,25 @@ itself (place id, coordinates, time zone).
 """
 
 import datetime as dt
+from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel
 
-from app.api.charts import ChartOut, DashaOut, HadahanResponse, build_hadahan
+from app.api.charts import (
+    BirthTableOut,
+    HadahanResponse,
+    KujaOut,
+    PeriodOut,
+    TimeCheckOut,
+    build_hadahan,
+)
 from app.api.porondam import PorondamResponse, build_porondam
 from app.api.report_requests import NEEDS_CHOICE, HadahanReport, PorondamReport
 from app.api.timeresolve import TimeResolveResponse
+from app.engine.zodiac import Body
 from app.explain.labels import Lang
 from app.reports.format import coordinates_line, format_time, place_line
 
@@ -34,25 +43,59 @@ class SnapshotHadahan(BaseModel):
     result: HadahanResponse
 
 
-class SharedChart(ChartOut):
-    """A shared chart. The birth moment and place are None when birth details are hidden."""
+# Explicit public fields so a new private chart field cannot appear on links by accident.
+class SharedPoint(BaseModel):
+    longitude: float | None
+    degree: float | None
+    sign: str
+    sign_number: int
+    nakshatra: str
+    nakshatra_number: int
+    pada: int
+    navamsha_sign: str
 
-    utc: dt.datetime | None  # type: ignore[assignment]
-    latitude: float | None  # type: ignore[assignment]
-    longitude: float | None  # type: ignore[assignment]
+
+class SharedPlanet(SharedPoint):
+    body: Body
+    house: int
+    navamsha_house: int
+    retrograde: bool
 
 
-class SharedDasha(DashaOut):
-    balance_years: float | None  # type: ignore[assignment]  # None when birth is hidden
+class SharedMethod(BaseModel):
+    ayanamsa: str
+    ayanamsa_degrees: float | None
+    node: str
+    house_system: str
+    ephemeris: str
 
 
-class SharedHadahanResult(HadahanResponse):
-    """A shared hadahan result. With birth details hidden there is no time block (date, clock
-    time, time zone), no birth moment or place in the chart, and no dasha balance."""
+class SharedChart(BaseModel):
+    utc: dt.datetime | None
+    latitude: float | None
+    longitude: float | None
+    lagna: SharedPoint
+    moon: SharedPoint
+    planets: list[SharedPlanet]
+    time_check: TimeCheckOut
+    method: SharedMethod
 
-    time: TimeResolveResponse | None  # type: ignore[assignment]
+
+class SharedDasha(BaseModel):
+    system: Literal["vimshottari"] = "vimshottari"
+    balance_years: float | None
+    periods: list[PeriodOut]
+    current: list[PeriodOut]
+    current_lords: list[Body] = []
+
+
+class SharedHadahanResult(BaseModel):
+    status: str
+    time: TimeResolveResponse | None
     chart: SharedChart | None
     dasha: SharedDasha | None
+    kuja: KujaOut | None
+    birth_table: BirthTableOut | None = None
 
 
 class SharedHadahan(BaseModel):
@@ -69,10 +112,18 @@ class SharedHadahan(BaseModel):
 # time, time zone or place, at the top of the snapshot and inside the result.
 def _hide_hadahan_birth(result: dict[str, Any]) -> None:
     result["time"] = None
-    if result.get("chart"):
-        result["chart"].update(utc=None, latitude=None, longitude=None)
-    if result.get("dasha"):
-        result["dasha"]["balance_years"] = None
+    result["birth_table"] = None
+    # Planet positions date a chart. The Moon's precise position and the first
+    # period boundary together reveal the birth instant even without the balance.
+    if chart := result.get("chart"):
+        chart.update(utc=None, latitude=None, longitude=None)
+        chart["method"]["ayanamsa_degrees"] = None
+        for point in (chart["lagna"], chart["moon"], *chart["planets"]):
+            point.update(longitude=None, degree=None)
+    if dasha := result.get("dasha"):
+        if dasha.get("current"):
+            dasha["current_lords"] = [p["lord"] for p in dasha["current"]]
+        dasha.update(balance_years=None, periods=[], current=[])
 
 
 def _hide_porondam_birth(result: dict[str, Any]) -> None:
@@ -139,13 +190,19 @@ def open_hadahan(snapshot: dict[str, Any], lang: Lang) -> SnapshotHadahan:
 
 
 def open_shared_hadahan(snapshot: dict[str, Any], lang: Lang) -> SharedHadahan:
-    place = snapshot["place"]
+    hidden = snapshot.get("birth_hidden", False)
+    place = None if hidden else snapshot["place"]
+    result = snapshot["result"][lang]
+    if hidden:
+        # Protect older links as well, without editing the stored report.
+        result = deepcopy(result)
+        _hide_hadahan_birth(result)
     return SharedHadahan(
-        name=snapshot["name"],
-        date=snapshot["date"],
-        time=snapshot["time"],
+        name="" if snapshot.get("names_hidden") else snapshot["name"],
+        date=None if hidden else snapshot["date"],
+        time=None if hidden else snapshot["time"],
         place=place[lang] if place else None,
-        result=SharedHadahanResult.model_validate(snapshot["result"][lang]),
+        result=SharedHadahanResult.model_validate(result),
     )
 
 

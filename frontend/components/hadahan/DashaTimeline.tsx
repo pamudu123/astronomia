@@ -7,7 +7,9 @@ import type { Locale } from "@/lib/i18n";
 
 import styles from "./HadahanResult.module.css";
 
-type Text = { dasha: string; dashaLead: string; dashaNow: string; dashaSub: string };
+type Text = {
+  dasha: string; dashaLead: string; dashaNow: string; dashaSub: string; dashaHidden: string; dashaShared: string;
+};
 
 /**
  * `explain` is the AI explain button for the life periods (docs/17, place 3), when the AI is on.
@@ -34,6 +36,17 @@ export function DashaTimeline({
   const name = (lord: string) => labels.planet[lord].name;
   const years = (start: string, end: string) =>
     (new Date(end).getTime() - new Date(start).getTime()) / (365.25 * 86400000);
+
+  if (!currentMain) {
+    const [first, second] = ("current_lords" in dasha && dasha.current_lords) || [];
+    return (
+      <section className={styles.panel} aria-labelledby="dasha-title">
+        <h3 id="dasha-title" className={`display ${styles.cardTitle}`}>{t.dasha}</h3>
+        {first && second && <p>{fill(t.dashaShared, { main: name(first), sub: name(second) })}</p>}
+        <p className="soft">{t.dashaHidden}</p>
+      </section>
+    );
+  }
 
   return (
     <section className={`rise ${styles.panel}`} aria-labelledby="dasha-title">

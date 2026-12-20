@@ -321,6 +321,12 @@ function HadahanResultPage({
                 names={name}
                 birth={birthLine}
                 fields={[
+                  share.fieldChartHidden,
+                  share.fieldTimeCheck,
+                  ...(result.dasha ? [share.fieldDashaHidden] : []),
+                  share.fieldKuja,
+                ]}
+                withBirth={[
                   share.fieldChart,
                   share.fieldTimeCheck,
                   ...(result.dasha ? [share.fieldDasha] : []),
@@ -431,7 +437,7 @@ function HadahanResultPage({
                   <tr>
                     <th scope="col">{t.planet}</th>
                     <th scope="col">{t.sign}</th>
-                    <th scope="col">{t.degree}</th>
+                    {chart.lagna.degree !== null && <th scope="col">{t.degree}</th>}
                     <th scope="col">{t.house}</th>
                     <th scope="col">{t.star}</th>
                   </tr>
@@ -442,13 +448,13 @@ function HadahanResultPage({
                       <th scope="row" className={planet.body === "mars" && kuja.present ? styles.mars : undefined}>
                         {labels.planet[planet.body].name}
                       </th>
-                      <td>{sign(planet.sign).name}</td>
                       <td className={styles.nowrap}>
-                        {formatDegree(planet.degree)}
+                        {sign(planet.sign).name}
                         {planet.retrograde && planet.body !== "rahu" && planet.body !== "ketu" && (
                           <span className={styles.pill}>{t.retrograde}</span>
                         )}
                       </td>
+                      {planet.degree !== null && <td className={styles.nowrap}>{formatDegree(planet.degree)}</td>}
                       <td>{planet.house}</td>
                       <td>
                         {labels.nakshatra[planet.nakshatra]} {planet.pada}

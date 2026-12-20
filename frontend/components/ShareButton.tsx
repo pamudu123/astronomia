@@ -34,8 +34,9 @@ type Props = {
   /** The birth date, time and place as the shared page shows them. Left out where the shared
    *  page never shows them (a match): the list then says they are not included. */
   birth?: string;
-  /** Everything else the shared page always shows, one line each. */
+  /** What is visible by default, and the list if the sender opts into birth details. */
   fields: string[];
+  withBirth?: string[];
 };
 
 type Step =
@@ -158,10 +159,11 @@ export function ShareButton(props: Props) {
             </div>
           </dl>
           <ul className={styles.alwaysList}>
-            {fields.map((field) => (
+            {(showBirth && props.withBirth ? props.withBirth : fields).map((field) => (
               <li key={field}>{field}</li>
             ))}
           </ul>
+          {!showBirth && <p className={styles.fieldsLead}>{t.inference}</p>}
           {choosing && (
             <div className={styles.switches}>
               {hasNames && (

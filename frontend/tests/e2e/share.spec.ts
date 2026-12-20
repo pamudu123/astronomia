@@ -74,7 +74,9 @@ test("a hadahan is shared only after Create link, and the link holds no birth de
   await expect(fields).toContainText(FIELDS_LEAD);
   await expect(fields.locator('[data-share-field="names"]')).toHaveText("NameHidden");
   await expect(fields.locator('[data-share-field="birth"]')).toHaveText("Birth date, time and placeHidden");
-  await expect(fields).toContainText("Life periods (dasha) with their dates");
+  await expect(fields).toContainText("Current life periods (dasha) without dates");
+  await expect(fields).toContainText("may help someone estimate");
+  await expect(fields).not.toContainText("house and degree");
   await expect(fields).toContainText("The kuja dosha (Mars) check");
   await expect(fields).not.toContainText("Nimali");
   await expect(fields).not.toContainText("1995");
@@ -121,6 +123,8 @@ test("the sender can choose to show names and birth details, and sees them first
   await expect(fields.locator('[data-share-field="birth"]')).toContainText("Hidden");
 
   await dialog.getByLabel("Show birth date, time and place").check();
+  await expect(fields).toContainText("Life periods (dasha) with their dates");
+  await expect(fields).toContainText("house and degree");
   const birth = fields.locator('[data-share-field="birth"]');
   await expect(birth).toContainText("19 April 1995");
   await expect(birth).toContainText("14:35");
@@ -208,6 +212,14 @@ test("a shared hadahan with hidden details shows no name, date, time or place", 
   shared.hadahan.result.time = null;
   Object.assign(shared.hadahan.result.chart, { utc: null, latitude: null, longitude: null });
   shared.hadahan.result.dasha.balance_years = null;
+  const { chart, dasha } = shared.hadahan.result;
+  for (const point of [chart.lagna, chart.moon, ...chart.planets]) {
+    point.degree = point.longitude = null;
+  }
+  chart.method.ayanamsa_degrees = null;
+  shared.hadahan.result.birth_table = null;
+  dasha.current_lords = dasha.current.map((p: { lord: string }) => p.lord);
+  dasha.current = dasha.periods = [];
   await page.route("**/api/v1/labels/*", (route) => route.fulfill(json("labels-en.json")));
   await page.route(`**/api/v1/shares/${CODE}?lang=en`, (route) =>
     route.fulfill({ contentType: "application/json", body: JSON.stringify(shared) }),
@@ -216,6 +228,9 @@ test("a shared hadahan with hidden details shows no name, date, time or place", 
   await expect(page.locator('[data-card="lagna"]')).toContainText("Simha");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A hadahan");
   await expect(page.locator('[data-card="details"]')).toHaveCount(0);
+  await expect(page.locator("#periods")).toContainText("Period dates are hidden");
+  await expect(page.locator("main table")).not.toContainText("°");
+  await expect(page.locator("main")).not.toContainText("NaN");
   const text = await page.locator("main").innerText();
   for (const hidden of ["Nimali", "1995", "14:35", "Kandy"]) expect(text).not.toContain(hidden);
 });

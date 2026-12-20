@@ -11055,14 +11055,14 @@
             "title": "Longitude"
           },
           "lagna": {
-            "$ref": "#/components/schemas/PointOut"
+            "$ref": "#/components/schemas/SharedPoint"
           },
           "moon": {
-            "$ref": "#/components/schemas/PointOut"
+            "$ref": "#/components/schemas/SharedPoint"
           },
           "planets": {
             "items": {
-              "$ref": "#/components/schemas/PlanetOut"
+              "$ref": "#/components/schemas/SharedPlanet"
             },
             "type": "array",
             "title": "Planets"
@@ -11071,7 +11071,7 @@
             "$ref": "#/components/schemas/TimeCheckOut"
           },
           "method": {
-            "$ref": "#/components/schemas/MethodOut"
+            "$ref": "#/components/schemas/SharedMethod"
           }
         },
         "type": "object",
@@ -11085,8 +11085,7 @@
           "time_check",
           "method"
         ],
-        "title": "SharedChart",
-        "description": "A shared chart. The birth moment and place are None when birth details are hidden."
+        "title": "SharedChart"
       },
       "SharedDasha": {
         "properties": {
@@ -11120,6 +11119,14 @@
             },
             "type": "array",
             "title": "Current"
+          },
+          "current_lords": {
+            "items": {
+              "$ref": "#/components/schemas/Body"
+            },
+            "type": "array",
+            "title": "Current Lords",
+            "default": []
           }
         },
         "type": "object",
@@ -11250,8 +11257,190 @@
           "dasha",
           "kuja"
         ],
-        "title": "SharedHadahanResult",
-        "description": "A shared hadahan result. With birth details hidden there is no time block (date, clock\ntime, time zone), no birth moment or place in the chart, and no dasha balance."
+        "title": "SharedHadahanResult"
+      },
+      "SharedMethod": {
+        "properties": {
+          "ayanamsa": {
+            "type": "string",
+            "title": "Ayanamsa"
+          },
+          "ayanamsa_degrees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ayanamsa Degrees"
+          },
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "house_system": {
+            "type": "string",
+            "title": "House System"
+          },
+          "ephemeris": {
+            "type": "string",
+            "title": "Ephemeris"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ayanamsa",
+          "ayanamsa_degrees",
+          "node",
+          "house_system",
+          "ephemeris"
+        ],
+        "title": "SharedMethod"
+      },
+      "SharedPlanet": {
+        "properties": {
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "sign": {
+            "type": "string",
+            "title": "Sign"
+          },
+          "sign_number": {
+            "type": "integer",
+            "title": "Sign Number"
+          },
+          "nakshatra": {
+            "type": "string",
+            "title": "Nakshatra"
+          },
+          "nakshatra_number": {
+            "type": "integer",
+            "title": "Nakshatra Number"
+          },
+          "pada": {
+            "type": "integer",
+            "title": "Pada"
+          },
+          "navamsha_sign": {
+            "type": "string",
+            "title": "Navamsha Sign"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "house": {
+            "type": "integer",
+            "title": "House"
+          },
+          "navamsha_house": {
+            "type": "integer",
+            "title": "Navamsha House"
+          },
+          "retrograde": {
+            "type": "boolean",
+            "title": "Retrograde"
+          }
+        },
+        "type": "object",
+        "required": [
+          "longitude",
+          "degree",
+          "sign",
+          "sign_number",
+          "nakshatra",
+          "nakshatra_number",
+          "pada",
+          "navamsha_sign",
+          "body",
+          "house",
+          "navamsha_house",
+          "retrograde"
+        ],
+        "title": "SharedPlanet"
+      },
+      "SharedPoint": {
+        "properties": {
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "sign": {
+            "type": "string",
+            "title": "Sign"
+          },
+          "sign_number": {
+            "type": "integer",
+            "title": "Sign Number"
+          },
+          "nakshatra": {
+            "type": "string",
+            "title": "Nakshatra"
+          },
+          "nakshatra_number": {
+            "type": "integer",
+            "title": "Nakshatra Number"
+          },
+          "pada": {
+            "type": "integer",
+            "title": "Pada"
+          },
+          "navamsha_sign": {
+            "type": "string",
+            "title": "Navamsha Sign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "longitude",
+          "degree",
+          "sign",
+          "sign_number",
+          "nakshatra",
+          "nakshatra_number",
+          "pada",
+          "navamsha_sign"
+        ],
+        "title": "SharedPoint"
       },
       "Side": {
         "properties": {

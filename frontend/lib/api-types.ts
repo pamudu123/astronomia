@@ -3898,10 +3898,7 @@ export interface components {
              */
             show_birth: boolean;
         };
-        /**
-         * SharedChart
-         * @description A shared chart. The birth moment and place are None when birth details are hidden.
-         */
+        /** SharedChart */
         SharedChart: {
             /** Utc */
             utc: string | null;
@@ -3909,12 +3906,12 @@ export interface components {
             latitude: number | null;
             /** Longitude */
             longitude: number | null;
-            lagna: components["schemas"]["PointOut"];
-            moon: components["schemas"]["PointOut"];
+            lagna: components["schemas"]["SharedPoint"];
+            moon: components["schemas"]["SharedPoint"];
             /** Planets */
-            planets: components["schemas"]["PlanetOut"][];
+            planets: components["schemas"]["SharedPlanet"][];
             time_check: components["schemas"]["TimeCheckOut"];
-            method: components["schemas"]["MethodOut"];
+            method: components["schemas"]["SharedMethod"];
         };
         /** SharedDasha */
         SharedDasha: {
@@ -3930,6 +3927,11 @@ export interface components {
             periods: components["schemas"]["app__api__charts__PeriodOut"][];
             /** Current */
             current: components["schemas"]["app__api__charts__PeriodOut"][];
+            /**
+             * Current Lords
+             * @default []
+             */
+            current_lords: components["schemas"]["Body"][];
         };
         /**
          * SharedHadahan
@@ -3946,11 +3948,7 @@ export interface components {
             place: string | null;
             result: components["schemas"]["SharedHadahanResult"];
         };
-        /**
-         * SharedHadahanResult
-         * @description A shared hadahan result. With birth details hidden there is no time block (date, clock
-         *     time, time zone), no birth moment or place in the chart, and no dasha balance.
-         */
+        /** SharedHadahanResult */
         SharedHadahanResult: {
             /** Status */
             status: string;
@@ -3959,6 +3957,64 @@ export interface components {
             dasha: components["schemas"]["SharedDasha"] | null;
             kuja: components["schemas"]["KujaOut"] | null;
             birth_table?: components["schemas"]["BirthTableOut"] | null;
+        };
+        /** SharedMethod */
+        SharedMethod: {
+            /** Ayanamsa */
+            ayanamsa: string;
+            /** Ayanamsa Degrees */
+            ayanamsa_degrees: number | null;
+            /** Node */
+            node: string;
+            /** House System */
+            house_system: string;
+            /** Ephemeris */
+            ephemeris: string;
+        };
+        /** SharedPlanet */
+        SharedPlanet: {
+            /** Longitude */
+            longitude: number | null;
+            /** Degree */
+            degree: number | null;
+            /** Sign */
+            sign: string;
+            /** Sign Number */
+            sign_number: number;
+            /** Nakshatra */
+            nakshatra: string;
+            /** Nakshatra Number */
+            nakshatra_number: number;
+            /** Pada */
+            pada: number;
+            /** Navamsha Sign */
+            navamsha_sign: string;
+            body: components["schemas"]["Body"];
+            /** House */
+            house: number;
+            /** Navamsha House */
+            navamsha_house: number;
+            /** Retrograde */
+            retrograde: boolean;
+        };
+        /** SharedPoint */
+        SharedPoint: {
+            /** Longitude */
+            longitude: number | null;
+            /** Degree */
+            degree: number | null;
+            /** Sign */
+            sign: string;
+            /** Sign Number */
+            sign_number: number;
+            /** Nakshatra */
+            nakshatra: string;
+            /** Nakshatra Number */
+            nakshatra_number: number;
+            /** Pada */
+            pada: number;
+            /** Navamsha Sign */
+            navamsha_sign: string;
         };
         /**
          * Side

@@ -347,6 +347,8 @@
       "retrograde": "Retrograde",
       "dasha": "Dasha timeline",
       "dashaLead": "The gold period is the one running now.",
+      "dashaHidden": "Period dates are hidden to protect the birth details.",
+      "dashaShared": "When shared, the main period was {main} and the sub-period was {sub}.",
       "dashaNow": "Now: {main} main period, {sub} sub period.",
       "dashaSub": "Sub periods of the {main} main period",
       "road": {
@@ -738,6 +740,9 @@
     "hidden": "Hidden",
     "notIncluded": "Not included",
     "fieldChart": "The chart: lagna, rashi, birth star, and each planet's sign, house and degree",
+    "fieldChartHidden": "Rising sign, Moon sign, birth star and planet placements without exact degrees",
+    "fieldDashaHidden": "Current life periods (dasha) without dates",
+    "inference": "Even with birth details hidden, the positions in a chart may help someone estimate a birth date. Share only with people you trust.",
     "fieldTimeCheck": "How much the chart depends on the exact birth time",
     "fieldDasha": "Life periods (dasha) with their dates",
     "fieldKuja": "The kuja dosha (Mars) check",

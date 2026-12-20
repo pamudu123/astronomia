@@ -67,6 +67,7 @@ export function chartContext(
   const { chart, dasha, kuja } = result;
   if (!chart) return { page: "chart", language, ...(shared && { shared }) };
   const current = dasha?.current ?? [];
+  const hiddenLords = dasha && "current_lords" in dasha ? dasha.current_lords : undefined;
   const now = current[0];
   // The period after the current one; none if the current one isn't found in the list.
   const index = now && dasha ? dasha.periods.findIndex((p) => p.start === now.start) : -1;
@@ -100,7 +101,9 @@ export function chartContext(
             ...(current[1] && { sub_period: planet(labels, current[1].lord), sub_until: current[1].end }),
             ...(next && { next: planet(labels, next.lord), next_from: next.start }),
           }
-        : null,
+        : hiddenLords?.length
+          ? { at_sharing: hiddenLords.map((key) => planet(labels, key)), dates_hidden: true }
+          : null,
       // The sub-periods of the running period and the periods after it, for "what's ahead".
       life_period_timeline: dasha ? periodTimeline(dasha, labels) : null,
       mars_check: kuja ? { present: kuja.present, reduced: kuja.reduced } : null,
