@@ -1,0 +1,43 @@
+# Sidera review · 21 December 2026
+
+## Summary
+
+First pass, recorded before fixes on `codex/sidera-audit-2026-12-21`. I used the tip of remote main, `65bc7ea`, Sri Lankan local dates and artificial examples. All account and payment work used local test stores and stand-ins. A calculation matching published arithmetic does not establish that a prediction is true.
+
+The biggest risks were an old guest session able to move a linked account's paid reports, birth details recoverable from a hidden share, and unearned claims of professional approval. An impressive match total could obscure a failed essential check.
+
+## Findings recorded before editing the application
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P01 | Critical | After linking, the earlier guest could read the paid report and merge it into a different account. The original then got 404 and the other account got 200. The test admin received a deletion request. A separate user without that session got 404. | Fix the account check everywhere and protect the merge itself. |
+| P02 | Critical | A hidden chart share still included precise angles and period timestamps. The synthetic birth instant could be inferred within nine seconds. | Withhold precision when hidden, including existing links. Explain what can still be inferred. |
+| P03 | Critical | A chart dated 2017 could be saved and shared with no guardian check. The ordinary reading also offered AI. | Make child protection consistent with the published limits. Leave broader policy to the owner. |
+| C01 | Critical | The change in `2cccb7f` asserted practitioner approval without a review record. The rule files, response flags, reading text and documentation disagree with the actual review status. | Restore provisional language in both languages and across outputs. |
+| P04 | High | The local SQLite store returned paid access after deleting the account and presenting the same token again. | Match PostgreSQL ownership semantics. Keep sales records. |
+| P05 | High | With paid reports enabled a free hadahan response gave all seven Kuja conditions. Wedding and personal year requests lacked the account header used for the paid check. | Exercise the boundary directly and fix delivery of the existing entitlements. |
+| P06 | High | A paid explanation request carries browser-supplied facts separately from the report identity. A kept chapter can outlive the page. | Verify with altered facts and controlled input, then bind the reading to the right report. |
+| R01 | High | The star directory groups quarters by sign. Its scores disagree with detail on 144 ordered pairs in each role. One row advertises 14 when the same quarter gets 12. | Show the actual quarter and any essential exception. Keep individual scores. |
+| R02 | High | Adjacent calendar spans were apart or overlapping on 125 comparisons across the sample. 121 transitions missed the first minute of the new value. Exact quarter calculations also differed at 16 edges. | Use one boundary convention and version changed rules. |
+| R03 | High | Eight day plan windows crossed Rahu in 45 sample days. In 61 windows the rising sign at the end did not match. A selected January window reported one yoga across a change. | Bound the windows to the relevant minutes. Check related searches. |
+| R04 | Medium | On 19 April 1995 at 06:00 in Kandy, a quarter-only change was called stable. A rising-sign warning can hide a simultaneous Moon change. | Reproduce at real boundaries. Keep timing uncertainty visible on both charts and matches. |
+| B01 | Medium | Very large place ids and a forecast near the end of year 9999 returned 500. A clock time with its own offset was accepted as local time. | Check limits before conversion and use consistent errors. |
+| B02 | Medium | A simulated incomplete 200 response to the chat allowance check replaced the whole page with a reload screen. | Keep the page usable. Check timeouts and retries. |
+| U01 | High | Several actions precede the answer on a phone. 1,410 of 10,000 full examples scored over half despite a failed essential check, some as high as 19. A quick match silently loses up to three points. | Lead with the essentials, give the denominator and explain exceptions and unchecked items. |
+| U02 | Medium | Birth details and controls precede the chart. Terms, Mars reductions, timing and interpretation are hard to separate. Life-road weights are editorial. | Put the answer, meaning and next step first, then detail. |
+| U03 | Medium | The closed chat panel contains focusable controls. The launcher covers parts of the drawing, and closed reading prompts point to absent elements. Phone tables lack keyboard access. | Repair focus, targets, overlap and reading order. |
+| U04 | Low | Some small gold, coral and muted text falls below 4.5 to 1 in light mode. | Use existing colours with adequate contrast and check dark mode. |
+| U05 | Medium | The checkout advertises roughly 25 pages. One paid report had eight without readings and 24 with sample text, and a full match reached 35. The short last page is an illustrated back cover. | Check claims about what is included. Keep the cover. |
+| K01 | Critical | The Rajju direction exception alone removes the last essential failure in 672 sampled full matches. Published traditions differ on whether it clears the concern. | Keep for owner. Explain its effect prominently. |
+| K02 | High | 9,891 full matches out of 10,000 score above half. The denominator, full points for medium and exceptions, and essential set are deliberate. | Keep for owner. Give the score context. |
+| K03 | High | In 1,901 charts only rising-sign reasons reduced a result also counted from the Moon or Venus. | Keep the rule pending evidence for applying the conditions independently. |
+| K04 | Medium | Sources differ or are missing for several star tables, weekdays, letter choices, wedding rules and forecast interpretations. | Record each difference and a practical decision. |
+
+I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
+
+## Baseline
+
+- Backend lint, formatting, mypy and 1,318 tests passed. Six warnings concerned historical Earth rotation data. The PostgreSQL tests used a new, disposable local cluster.
+- Agent lint, formatting, mypy and 134 tests passed. There were 58 serialization warnings.
+- Frontend lint, types, 431 unit tests and both production builds passed. The first Playwright run with a live local API had 504 passes, ten fixture failures and four project-specific skips. The failing cases assume the server-side API is absent. With that setup, 514 passed in 8.6 minutes and the four desktop-only or phone-only exclusions ran in their intended project.
+- Browser review covered 35 routes plus nine result variants at 390 × 844 and 1440 × 900 in English and Sinhala, light and dark. Separate response-state and PDF checks supplement the 352 visits.
