@@ -33,6 +33,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 | K03 | High | In 1,901 charts only rising-sign reasons reduced a result also counted from the Moon or Venus. | Keep the rule pending evidence for applying the conditions independently. |
 | K04 | Medium | Sources differ or are missing for several star tables, weekdays, letter choices, wedding rules and forecast interpretations. | Record each difference and a practical decision. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B03 | High | The deletion screen says nothing is kept. The same page warns that separate links survive. A test purchase also leaves a sales record. | Say what was removed and what can remain. Do not erase anything. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
