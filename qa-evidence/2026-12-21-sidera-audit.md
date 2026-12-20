@@ -37,6 +37,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B03 | High | The deletion screen says nothing is kept. The same page warns that separate links survive. A test purchase also leaves a sales record. | Say what was removed and what can remain. Do not erase anything. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B04 | High | Kandy 19 April 1995 at 23:55 shows Jyeshtha above the form and Mula in the actual preview. The decoration uses a rough orbit at Colombo noon even after the precise birth is known. | Keep the phase illustration and use only the preview's star. |
+| B05 | Medium | While the second lookup is pending, a change from 19 April 1995 to 19 August 1996 keeps UTC+05:30 under the Kandy form. It should be UTC+06:30. | Bind the displayed offset and star to the current inputs and handle a slow response. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
