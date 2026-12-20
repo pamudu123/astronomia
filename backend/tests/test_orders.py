@@ -411,6 +411,7 @@ def test_a_guests_orders_move(store: OrderStore, new_user: NewUser) -> None:
     assert store.paid_order(google, "hadahan", "h1") is not None
     assert store.paid_order(google, "porondam", "match") is not None
     assert store.paid_count(google) == 3
+    assert store.paid_count(guest) == 0  # the duplicate stays a sale, never a second login
     assert store.misses_last_hour(google) == 1
     assert store.move_user(guest, google) == 0
     assert store.move_user(google, google) == 0

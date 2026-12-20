@@ -55,6 +55,19 @@ def test_linked_account_rejects_its_former_guest(
     assert not access(stranger)["paid"]
 
 
+def test_deleting_an_account_dissociates_sales_and_old_sessions(
+    client: TestClient, orders: OrderStore
+) -> None:
+    paid_reports(client)
+    orders.create_coupon("demo", 100)
+    buyer = browser(client, anonymous=False)
+    receipt = unlock(buyer, "demo").json()
+    assert access(buyer)["paid"]
+    assert buyer.delete("/v1/me").status_code == 204
+    assert not access(buyer)["paid"]
+    assert buyer.get("/v1/saved/" + receipt["saved"]["id"]).status_code == 404
+
+
 def test_repeated_merge_does_not_delete_a_user_twice(client: TestClient, admin: FakeAdmin) -> None:
     guest, google = str(uuid.uuid4()), str(uuid.uuid4())
     assert browser(client, guest).post("/v1/saved", json=hadahan()).status_code == 201

@@ -625,16 +625,24 @@ class OrderStore:
                 (to_user, from_user, to_user),
             )
             moved = int(cursor.rowcount)
+            # Both accounts may have paid for the same report. Keep the sale
+            # but never leave a duplicate entitlement on the old guest id.
+            self._detach_sales(db, from_user)
             for table in ("{payments}", "{coupon_misses}"):
                 self._run(
                     db, f"UPDATE {table} SET user_id = ? WHERE user_id = ?", (to_user, from_user)
                 )
         return moved
 
+    def _detach_sales(self, db: Any, user_id: str) -> None:
+        self._run(db, "UPDATE {orders} SET user_id = NULL WHERE user_id = ?", (user_id,))
+
     def forget_payments(self, user_id: str) -> None:
         """For a deleted account. Its orders stay (sales records), its payments do not.
         PostgreSQL also does this through the foreign key."""
         with self._connect() as db:
+            # Local stores have no foreign key to the separate accounts file.
+            self._detach_sales(db, user_id)
             self._run(db, "DELETE FROM {payments} WHERE user_id = ?", (user_id,))
 
     # Wrong guesses
