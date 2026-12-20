@@ -13,8 +13,8 @@ type Props = {
   /** The date typed so far, YYYY-MM-DD, or empty. */
   date: string;
   t: Dictionary["hadahan"]["form"];
-  /** The 27 stars under the Moon, the birth star lit: once the details are in. */
-  stars?: boolean;
+  /** Only a resolved preview has a birth star. Never label a noon estimate as the result. */
+  star?: string;
 };
 
 /** The 27 stars on a shallow curve under the Moon, in the order the Moon passes them. */
@@ -34,10 +34,12 @@ const STARS = NAKSHATRA.map((_, index) => {
  * phase once a date is given. Once the details are in it moves above the form with the 27 stars
  * under it and the birth star lit.
  */
-export function BirthMoon({ lang, date, t, stars = false }: Props) {
+export function BirthMoon({ lang, date, t, star }: Props) {
   const moon = moonOnDate(date);
   const phase = moon ? t.moonPhases[moon.phase] : "";
-  const lit = stars && moon ? moon.star : null;
+  const index = star ? NAKSHATRA.findIndex((item) => item.key === star) : -1;
+  const lit = index >= 0 ? index : null;
+  const stars = lit !== null;
 
   return (
     <figure className={stars ? `${styles.figure} ${styles.withStars}` : styles.figure} data-birth-moon={moon ? moon.phase : "none"}>

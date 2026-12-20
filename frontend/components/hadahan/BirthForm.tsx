@@ -192,7 +192,8 @@ export function BirthForm({
   };
   const [values, setValues] = useState<FormValues>(initial);
   const [unknownTime, setUnknownTime] = useState(false);
-  const [offset, setOffset] = useState<string | null>(null);
+  const [zoneInfo, setZoneInfo] = useState<{ key: string; offset: string | null } | null>(null);
+  const [moon, setMoon] = useState<{ key: string; star: string } | null>(null);
   // Problems and missing details show once the visitor has tried to submit, then update as they type.
   const [checked, setChecked] = useState(false);
   const f = t.form;
@@ -213,13 +214,19 @@ export function BirthForm({
       </p>
     ) : null;
   const requestKey = request ? JSON.stringify(request) : "";
+  const offset = zoneInfo?.key === requestKey ? zoneInfo.offset : null;
+  const previewStar = moon?.key === requestKey ? moon.star : undefined;
 
   useEffect(() => {
     if (!requestKey || !lookUpTime) return;
     const controller = new AbortController();
     resolveTime(JSON.parse(requestKey) as BirthRequest, controller.signal)
-      .then((result) => setOffset(result.offset_label ?? null))
-      .catch(() => setOffset(null));
+      .then((result) => {
+        if (!controller.signal.aborted) setZoneInfo({ key: requestKey, offset: result.offset_label ?? null });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setZoneInfo(null);
+      });
     return () => controller.abort();
   }, [requestKey, lookUpTime]);
 
@@ -229,6 +236,10 @@ export function BirthForm({
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     if (key === "date" && value !== values.date) consent.reset();
+    if (WHEN_AND_WHERE.has(key)) {
+      setMoon(null);
+      setZoneInfo(null);
+    }
     setValues((current) => {
       const next = { ...current, [key]: value };
       if (WHEN_AND_WHERE.has(key)) delete next.fold;
@@ -488,7 +499,7 @@ export function BirthForm({
         </div>
         {moonUp && (
           <div className={styles.moonArrive}>
-            <BirthMoon lang={lang} date={values.date} t={f} stars />
+            <BirthMoon lang={lang} date={values.date} t={f} star={previewStar} />
           </div>
         )}
       </div>
@@ -506,7 +517,13 @@ export function BirthForm({
             </div>
             {moonUp && preview && request ? (
               <section className={`rise ${styles.checkCard}`} style={{ animationDelay: ".15s" }}>
-                <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
+                <ChartPreview
+                  request={request}
+                  lang={lang}
+                  labels={preview.labels}
+                  t={t.chartCheck}
+                  onMoon={setMoon}
+                />
               </section>
             ) : (
               <div className={`rise ${styles.moonSide}`} style={{ animationDelay: ".15s" }}>

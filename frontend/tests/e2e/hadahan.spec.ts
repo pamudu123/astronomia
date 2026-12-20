@@ -688,3 +688,42 @@ test("a child's chart stays private before and after guardian consent", async ({
   await expect(page.getByLabel("Date of birth")).toHaveValue("");
   expect(requests).toHaveLength(1);
 });
+
+test("the star above a late birth agrees with the calculated preview and clears on edits", async ({ page }) => {
+  await mockBackend(page, "en");
+  const chart = JSON.parse(fixture("hadahan-en.json"));
+  // On 19 April 1995 at 23:55 in Kandy the Moon has moved on from the noon star.
+  chart.chart.moon.nakshatra = "mula";
+  chart.chart.moon.nakshatra_number = 19;
+  await page.route("**/api/v1/charts", (route) => route.fulfill({ json: chart }));
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByLabel("Time of birth").fill("23:55");
+  await expect(page.locator("[data-chart-check]")).toContainText("Birth star Mula");
+  await expect(page.locator("[data-birth-star]")).toHaveAttribute("data-birth-star", "mula");
+  await page.route("**/api/v1/charts", (route) => route.abort());
+  await page.getByLabel("Time of birth").fill("06:00");
+  await expect(page.locator("[data-chart-check]")).toHaveAttribute("data-chart-check", "failed");
+  await expect(page.locator("[data-birth-star]")).toHaveCount(0);
+});
+
+test("a slow new offset never leaves the previous offset on the edited form", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  const old = page.getByText("Time zone on that date: UTC+05:30");
+  await expect(old).toBeVisible();
+  let finish!: () => void;
+  const waiting = new Promise<void>((resolve) => { finish = resolve; });
+  await page.route("**/api/v1/time/resolve", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { ...JSON.parse(fixture("time-kandy.json")), offset_label: "UTC+06:30" } });
+  });
+  try {
+    await page.getByLabel("Date of birth").fill("1996-08-19");
+    await expect(old).toHaveCount(0);
+  } finally {
+    finish();
+  }
+  await expect(page.getByText("Time zone on that date: UTC+06:30")).toBeVisible();
+});
