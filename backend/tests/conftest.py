@@ -42,7 +42,11 @@ class FakeAdmin:
 
     def __init__(self) -> None:
         self.deleted: list[str] = []
+        self.linked: set[str] = set()
         self.fail = False
+
+    def is_guest(self, user_id: str) -> bool:
+        return user_id not in self.linked
 
     def delete_user(self, user_id: str) -> None:
         if self.fail:

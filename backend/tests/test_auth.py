@@ -1,15 +1,17 @@
 """Checking Supabase access tokens (app/auth.py), with stand-in keys and tokens."""
 
 import base64
+import io
 import json
 import time
+import urllib.request
 import uuid
 from typing import Any
 
 import jwt
 import pytest
 
-from app.auth import BadToken, KeysUnavailable, TokenChecker, bearer_token
+from app.auth import BadToken, KeysUnavailable, SupabaseAdmin, TokenChecker, bearer_token
 from tests.auth import ISSUER, JWKS, OTHER_KEY, PRIVATE_KEY, SUPABASE_URL, _jwk, checker, token
 
 
@@ -19,6 +21,29 @@ def test_a_good_guest_token_names_its_user() -> None:
     assert caller.id == user
     assert caller.kind == "guest"
     assert caller.expires_at > time.time()
+
+
+def test_guest_check_requires_the_right_user_and_an_explicit_anonymous_flag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin = SupabaseAdmin(SUPABASE_URL, "test-key")
+    user = str(uuid.uuid4())
+    record: dict[str, Any] = {"id": user, "is_anonymous": True}
+
+    def answer(request: urllib.request.Request, timeout: int) -> io.BytesIO:
+        assert timeout > 0 and request.get_method() == "GET"
+        assert request.full_url == f"{SUPABASE_URL}/auth/v1/admin/users/{user}"
+        assert request.get_header("Apikey") == "test-key"
+        return io.BytesIO(json.dumps(record).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", answer)
+    assert admin.is_guest(user)
+    record["is_anonymous"] = False
+    assert not admin.is_guest(user)
+    record.pop("is_anonymous")
+    assert not admin.is_guest(user)
+    record.update(id=str(uuid.uuid4()), is_anonymous=True)
+    assert not admin.is_guest(user)
 
 
 def test_a_google_user_is_not_a_guest() -> None:

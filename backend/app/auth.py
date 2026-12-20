@@ -10,8 +10,8 @@ meant for signed in users (audience), it has not expired, and it names a user. A
 refused. The keys are kept for ten minutes, and fetched again early when a token names a key we
 have not seen (Supabase rotating its keys), at most once a minute.
 
-The secret key is used for one thing only: deleting a user from Supabase Auth when someone
-deletes their account.
+Supabase Admin checks that a guest has not linked an identity since the token was issued.
+It also handles the existing account deletion and guest cleanup requests.
 """
 
 import json
@@ -156,21 +156,41 @@ def bearer_token(authorization: str | None) -> str | None:
 
 
 class SupabaseAdmin:
-    """The one call made with the secret key: deleting a user from Supabase Auth."""
+    """Server-only checks and account cleanup. Never pass the secret to a browser."""
 
     def __init__(self, supabase_url: str, secret_key: str) -> None:
         self.base = supabase_url.rstrip("/")
         self.secret_key = secret_key
 
-    def delete_user(self, user_id: str) -> None:
-        """Deletes the Supabase Auth user. A user already gone counts as deleted."""
+    def _request(self, user_id: str, method: str) -> urllib.request.Request:
         url = f"{self.base}/auth/v1/admin/users/{uuid.UUID(user_id)}"
-        request = urllib.request.Request(
+        return urllib.request.Request(
             url,
-            method="DELETE",
+            method=method,
             # A secret key goes in apikey. Authorization may carry it too only if it is the same.
             headers={"apikey": self.secret_key, "authorization": f"Bearer {self.secret_key}"},
         )
+
+    def is_guest(self, user_id: str) -> bool:
+        """A valid JWT can still say guest after linking, until the next refresh."""
+        try:
+            with urllib.request.urlopen(self._request(user_id, "GET"), timeout=TIMEOUT) as reply:
+                current = json.load(reply)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return False
+            raise
+        except ValueError as error:
+            raise OSError("invalid account response") from error
+        return (
+            isinstance(current, dict)
+            and current.get("id") == user_id
+            and current.get("is_anonymous") is True
+        )
+
+    def delete_user(self, user_id: str) -> None:
+        """Deletes the Supabase Auth user. A user already gone counts as deleted."""
+        request = self._request(user_id, "DELETE")
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT):
                 return

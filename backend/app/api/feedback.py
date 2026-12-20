@@ -17,9 +17,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.chat import network_hash
-from app.api.deps import Accounts, Feedbacks, FeedbackSheet, Tokens
-from app.api.saved import PRIVATE, SettingsDep, _client_address, same_site
-from app.auth import BadToken, KeysUnavailable, bearer_token
+from app.api.deps import Accounts, Admin, Feedbacks, FeedbackSheet, Tokens
+from app.api.saved import PRIVATE, SettingsDep, _client_address, existing_user, same_site
 from app.feedback import images as pictures
 from app.feedback.images import BadImage, CleanImage
 from app.feedback.sheet import Sheet, SheetFailed
@@ -87,20 +86,6 @@ def page_path(page: str) -> str:
     return SHARE_PAGE.sub(r"\1…", path)[:300]
 
 
-def _account(request: Request, accounts: Accounts, tokens: Tokens) -> str | None:
-    """The account behind the sign in, if any. No account is made here, and a sign in that
-    fails the check counts as none: feedback never needs one."""
-    token = bearer_token(request.headers.get("authorization"))
-    if token is None or tokens is None:
-        return None
-    try:
-        caller = tokens.check(token)
-    except (BadToken, KeysUnavailable):
-        return None
-    user = accounts.find_user(caller.id, caller.kind)
-    return user.id if user else None
-
-
 def pass_on(
     sheet: Sheet, store: FeedbackStore, feedback: Feedback, images: list[CleanImage]
 ) -> None:
@@ -132,6 +117,7 @@ def send_feedback(
     sheet: FeedbackSheet,
     accounts: Accounts,
     tokens: Tokens,
+    admin: Admin,
     settings: SettingsDep,
 ) -> FeedbackOut:
     """Keeps one message and passes it on to the owner. Answers before the owner's Sheet has
@@ -145,6 +131,7 @@ def send_feedback(
         cleaned = [pictures.clean(pictures.decode(text)) for text in body.images]
     except BadImage as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, BAD_IMAGE) from error
+    user = existing_user(request, accounts, tokens, admin)
     new = NewFeedback(
         kind=body.kind,
         message=body.message,
@@ -152,7 +139,7 @@ def send_feedback(
         lang=body.lang,
         page=page_path(body.page),
         user_agent=(request.headers.get("user-agent") or "")[:300],
-        user_id=_account(request, accounts, tokens),
+        user_id=user.id if user else None,
         network=network_hash(_client_address(request), settings),
         images=len(cleaned),
     )

@@ -30,9 +30,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.api.deps import Accounts, Chats, Orders, Tokens
-from app.api.saved import PRIVATE, SettingsDep
-from app.auth import BadToken, KeysUnavailable, bearer_token
+from app.api.deps import Accounts, Admin, Chats, Orders, Tokens
+from app.api.saved import PRIVATE, SettingsDep, existing_user
 from app.config import Settings
 from app.store.chat import ChatStore, Counts, Kind, Usage, Who
 from app.store.orders import OrderStore
@@ -171,7 +170,12 @@ def network_hash(address: str, settings: Settings) -> str:
 
 
 def _open_report(
-    request: Request, report: str | None, accounts: Accounts, tokens: Tokens, orders: OrderStore
+    request: Request,
+    report: str | None,
+    accounts: Accounts,
+    tokens: Tokens,
+    orders: OrderStore,
+    admin: Admin,
 ) -> tuple[str, str] | None:
     """The account and the paid order of the report open in the chat, when the signed in
     account (a guest too) owns that paid report. Otherwise None, and the question is a free one:
@@ -180,14 +184,7 @@ def _open_report(
     if report is None:
         return None
     report = report.lower()  # as the backend writes order ids
-    token = bearer_token(request.headers.get("authorization"))
-    if token is None or tokens is None:
-        return None
-    try:
-        caller = tokens.check(token)
-    except (BadToken, KeysUnavailable):
-        return None
-    user = accounts.find_user(caller.id, caller.kind)
+    user = existing_user(request, accounts, tokens, admin)
     if user is None or orders.owned_paid(user.id, report) is None:
         return None
     return user.id, report
@@ -233,13 +230,14 @@ def chat_status(
     response: Response,
     accounts: Accounts,
     tokens: Tokens,
+    admin: Admin,
     orders: Orders,
     chats: Chats,
     settings: SettingsDep,
 ) -> ChatStatus:
     """What is left for this browser, or for the paid report open in the chat, in questions."""
     response.headers.update(PRIVATE)
-    found = _open_report(request, body.report, accounts, tokens, orders)
+    found = _open_report(request, body.report, accounts, tokens, orders, admin)
     return _look(chats, _who(body, found, settings), settings)
 
 
@@ -258,6 +256,7 @@ def ask(
     response: Response,
     accounts: Accounts,
     tokens: Tokens,
+    admin: Admin,
     orders: Orders,
     chats: Chats,
     settings: SettingsDep,
@@ -265,7 +264,7 @@ def ask(
     """Allows one question, free or one of the open report's own, and records it; or says
     which limit stops it."""
     response.headers.update(PRIVATE)
-    found = _open_report(request, body.report, accounts, tokens, orders)
+    found = _open_report(request, body.report, accounts, tokens, orders, admin)
     who = _who(body, found, settings)
     on_report = found is not None
     if body.length > settings.chat_max_length:

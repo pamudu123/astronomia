@@ -92,6 +92,10 @@ class LimitReached(Exception):
     """The account already holds as many saved reports of this kind (free or paid) as it may."""
 
 
+class AlreadyLinked(Exception):
+    """A guest token cannot move a permanent account."""
+
+
 @dataclass(frozen=True)
 class _Dialect:
     """How SQLite and PostgreSQL differ for this store."""
@@ -215,11 +219,16 @@ class AccountStore:
         stored, seen = row
         new_kind: Kind = "google" if "google" in (stored, kind) else "guest"
         if new_kind != stored or now - self._read_ts(seen) >= SEEN_EVERY:
-            self._run(
+            # A late last-seen update must not undo an upgrade in another tab.
+            updated = self._run(
                 db,
-                "UPDATE {users} SET kind = ?, last_seen_at = ? WHERE id = ?",
+                "UPDATE {users} SET kind = CASE WHEN kind = 'google' THEN kind ELSE ? END, "
+                "last_seen_at = ? WHERE id = ? RETURNING kind",
                 (new_kind, self._ts(now), user_id),
-            )
+            ).fetchone()
+            if updated is None:
+                return None
+            new_kind = updated[0]
         return User(id=user_id, kind=new_kind)
 
     def add_user(self, user_id: str, kind: Kind) -> User:
@@ -236,7 +245,9 @@ class AccountStore:
         assert user is not None
         return user
 
-    def move_reports(self, from_user: str, to_user: str) -> int:
+    def move_reports(
+        self, from_user: str, to_user: str, move_related: Callable[[], None] | None = None
+    ) -> int:
         """Moves every report of one account into another, then deletes the first account.
 
         For a guest who signs in with a Google account that already exists. A report the second
@@ -245,6 +256,20 @@ class AccountStore:
         if from_user == to_user:
             return 0
         with self._connect() as db:
+            # Hold the guest row through the transfers. A link or a second merge must
+            # not slip between checking the owner and moving the related orders.
+            if self._d == _SQLITE:
+                db.execute("BEGIN IMMEDIATE")
+            lock = " FOR UPDATE" if self._d == _POSTGRES else ""
+            row = self._run(
+                db, "SELECT kind FROM {users} WHERE id = ?" + lock, (from_user,)
+            ).fetchone()
+            if row is None:
+                return 0
+            if row[0] != "guest":
+                raise AlreadyLinked
+            if move_related:
+                move_related()
             self._delete_expired(db, from_user, self.clock())
             cursor = self._run(
                 db,

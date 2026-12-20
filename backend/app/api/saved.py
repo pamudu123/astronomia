@@ -41,7 +41,7 @@ from app.api.snapshots import (
 from app.auth import BadToken, Caller, KeysUnavailable, TokenChecker, bearer_token
 from app.config import Settings, get_settings
 from app.explain.labels import Lang
-from app.store.accounts import LimitReached, NewReport, SavedSummary, User
+from app.store.accounts import AlreadyLinked, LimitReached, NewReport, SavedSummary, User
 from app.tiers import report_access, save_access
 
 router = APIRouter(tags=["saved"])
@@ -99,19 +99,37 @@ def _refused(detail: str) -> HTTPException:
     )
 
 
-def check_token(token: str, checker: TokenChecker | None) -> Caller:
+def check_token(token: str, checker: TokenChecker | None, admin: Admin) -> Caller:
     """The caller a token names, or the right refusal."""
     if checker is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "sign in is not set up")
     try:
-        return checker.check(token)
+        caller = checker.check(token)
+        if caller.kind == "guest" and admin is not None and not admin.is_guest(caller.id):
+            raise _refused("sign in again")
+        return caller
     except BadToken as error:
         raise _refused("sign in again") from error
-    except KeysUnavailable as error:
-        log.warning("supabase signing keys unavailable: %s", error)
+    except (KeysUnavailable, OSError) as error:
+        log.warning("supabase account check unavailable")
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "sign in is unavailable"
         ) from error
+
+
+def existing_user(
+    request: Request, accounts: Accounts, tokens: Tokens, admin: Admin
+) -> User | None:
+    """Optional attribution for chat and feedback. Never registers a user."""
+    token = bearer_token(request.headers.get("authorization"))
+    if not token:
+        return None
+    try:
+        caller = check_token(token, tokens, admin)
+    except HTTPException:
+        return None
+    user = accounts.find_user(caller.id, caller.kind)
+    return user if user and user.kind == caller.kind else None
 
 
 def same_site(request: Request, settings: SettingsDep) -> None:
@@ -180,6 +198,7 @@ def current_session(
     response: Response,
     accounts: Accounts,
     tokens: Tokens,
+    admin: Admin,
     limiter: Annotated[RateLimit, Depends(guest_limit)],
 ) -> CurrentSession:
     """The signed in user behind this request's access token, or nobody.
@@ -192,12 +211,14 @@ def current_session(
     token = bearer_token(request.headers.get("authorization"))
     if token is None:
         return CurrentSession(None)
-    caller = check_token(token, tokens)
+    caller = check_token(token, tokens, admin)
     user = accounts.find_user(caller.id, caller.kind)
     if user is None:
         if caller.kind == "guest" and not limiter.allow(_client_address(request)):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many new accounts")
         user = accounts.add_user(caller.id, caller.kind)
+    if user.kind != caller.kind:
+        raise _refused("sign in again")
     return CurrentSession(SignedIn(user=user, caller=caller))
 
 
@@ -437,15 +458,36 @@ def merge_guest(
         raise HTTPException(status.HTTP_409_CONFLICT, "that is not a guest")
     if guest.id == me.user.id:
         return MergeOut(moved=0, saved=accounts.count_saved(me.user.id))
-    # What was paid for goes first: if this stops half way, the guest is still there to try again.
-    orders.move_user(guest.id, me.user.id)
-    chapters.move_user(guest.id, me.user.id)
-    chats.move_user(guest.id, me.user.id)
-    feedbacks.move_user(guest.id, me.user.id)
-    moved = accounts.move_reports(guest.id, me.user.id)
-    if admin is not None:
+
+    transferred = False
+
+    def move_related() -> None:
+        nonlocal transferred
+        # Check Supabase as well as our row. The link may have completed before
+        # the first request with the new Google token reaches this server.
+        if admin is None:
+            if settings.environment != "development":
+                raise HTTPException(503, "account check is unavailable")
+        else:
+            try:
+                if not admin.is_guest(guest.id):
+                    raise AlreadyLinked
+            except OSError as error:
+                raise HTTPException(503, "account check is unavailable") from error
+        orders.move_user(guest.id, me.user.id)
+        chapters.move_user(guest.id, me.user.id)
+        chats.move_user(guest.id, me.user.id)
+        feedbacks.move_user(guest.id, me.user.id)
+        transferred = True
+
+    try:
+        moved = accounts.move_reports(guest.id, me.user.id, move_related)
+    except AlreadyLinked as error:
+        raise HTTPException(409, "that is not a guest") from error
+    if transferred and admin is not None:
         try:
-            admin.delete_user(guest.id)
+            if admin.is_guest(guest.id):
+                admin.delete_user(guest.id)
         except OSError as error:  # its reports have moved; the daily clean up removes it later
             log.warning("could not delete merged guest from supabase: %s", error)
     saved = accounts.count_saved(me.user.id)

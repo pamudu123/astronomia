@@ -437,8 +437,9 @@ def test_a_guest_who_links_google_keeps_their_reports(client: TestClient) -> Non
     google = browser(client, user, anonymous=False)  # the same Supabase user, after linking
     assert google.get("/v1/me").json() == {"kind": "google", "saved": 1}
     assert google.get(f"/v1/saved/{item}").status_code == 200
-    # An old guest token still in use somewhere does not turn the account back into a guest.
-    assert browser(client, user).get("/v1/me").json()["kind"] == "google"
+    # The old token must neither read the account nor turn it back into a guest.
+    assert browser(client, user).get("/v1/me").status_code == 401
+    assert google.get("/v1/me").json() == {"kind": "google", "saved": 1}
 
 
 def test_without_supabase_nobody_can_sign_in(client: TestClient) -> None:
