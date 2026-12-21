@@ -126,6 +126,22 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | R10 | Medium | For Tromsø at 11:50 on 21 June and 21 December 2024 the almanac returns no sunrise. Baby letters says the birth followed sunrise. The calendar weekday itself is correct. | Describe the existing midnight fallback in both languages. Keep the letters. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B17 | High | After choosing London in daily nakath a slow or failed request still shows Colombo. A 503 gives no retry once a day has been shown. Selecting London successfully and pressing Next day also restores Colombo. | Tie the answer and Astro facts to the selected date and city. Retain that choice for this tab. |
+| B18 | Medium | Entering 1 January 2101 in daily nakath opens a missing page. The route validator also accepts 29 February 2027 because JavaScript moves it into March. | Use the route’s 1900–2100 limits on the form and check real dates. |
+| R11 | Medium | Tromsø sunrise at 01:09 on 17 May 2024 is labelled “The Sun does not rise here” because there is no sunset. On 16 May the following day’s 00:11 sunset lacks its date. | Distinguish the missing event and show the local date of a time on another day. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B19 | High | In the city search, typing Kandy after London then immediately pressing Enter accepts the old London result. On Avurudu a delayed London search also overwrites an explicit Kandy selection. This picker is shared with birth forms. | Invalidate the old options and cancel outdated requests, including searches triggered with Enter. |
+| B20 | High | At 19:30 UTC on Sunday 20 December 2026, Today's nakath for London uses Monday in Sri Lanka. | Use the date in the chosen city on Today and give the exact date. Keep a specifically chosen date fixed. |
+| B21 | High | Switching Avurudu from Colombo to London with a 503 leaves the old times and no retry, as on daily nakath. | Associate the page and Astro context with the requested time zone. Keep the picker and retry reachable. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B21 continued | High | In a London browser, a confirmed Colombo selection still shows “Showing Europe/London” and London times. The default zone is indistinguishable from an explicit choice. | Give the user’s choice priority and keep the separate browser-zone option. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
