@@ -30,7 +30,9 @@ A full search from 1900 to today takes well under a second for a complete drawin
 
 The navamsha narrows each window from about 2 hours to about 13 minutes. Usually only one window is left.
 
-## The edge margins (`backend/app/data/rules/kendara_v2.yaml`, provisional)
+The API leaves the upper bound out of the search. Its existing `last` field gives the local date of that bound. Use `through` to display the last date included. For example, a search for 1996 stops at the start of 1 January 1997 and includes 31 December 1996. A search without an ending date runs up to the current instant, even in the hours after local midnight while UTC is still on the previous day. This is the change from v2 to v3. Both earlier rule files remain available.
+
+## The edge margins (`backend/app/data/rules/kendara_v3.yaml`, provisional)
 
 - **Signs:** 2 degrees, for the planets and the lagna.
 - **Navamsha boxes:** 1 degree, since each one is only 3 degrees 20 minutes wide.

@@ -120,7 +120,10 @@ class KendaraResponse(BaseModel):
     provisional: bool
     place: KendaraPlaceOut
     first: dt.date
-    last: dt.date
+    last: dt.date  # local date of the exclusive end, retained for existing clients
+    through: dt.date | None = Field(
+        default=None, description="Last local date in the requested interval, if non-empty."
+    )
     matches: list[KendaraMatchOut] = []
     cut_off: bool = False
     note: str | None = None
@@ -147,19 +150,20 @@ def _place(
 def _bounds(body: KendaraRequest, zone: zoneinfo.ZoneInfo) -> tuple[dt.datetime, dt.datetime]:
     """The stretch of time to search, in UTC: a known date, or a year range, within 1900 to now."""
     now = body.as_of or dt.datetime.now(dt.UTC)
+    last: dt.date | None
     if body.date is not None:
         first, last = body.date, body.date + dt.timedelta(days=1)
     else:
         first = dt.date(body.year_from or 1900, 1, 1)
-        last = (
-            dt.date(body.year_to + 1, 1, 1) if body.year_to else now.date() + dt.timedelta(days=1)
-        )
+        # A UTC calendar date can still be yesterday at the birth place.
+        # With no final year the only upper limit is the observation instant.
+        last = dt.date(body.year_to + 1, 1, 1) if body.year_to else None
 
     def utc(day: dt.date) -> dt.datetime:
         return dt.datetime.combine(day, dt.time(), zone).astimezone(dt.UTC)
 
     start = max(utc(first), dt.datetime(1900, 1, 1, tzinfo=dt.UTC))
-    return start, min(utc(last), now)
+    return start, min(utc(last), now) if last else now
 
 
 def _when(start: dt.datetime, end: dt.datetime, lang: Lang) -> str:
@@ -252,6 +256,9 @@ def kendara_search(body: KendaraRequest, db: PlacesDb, _access: Access) -> Kenda
         ),
         first=start.astimezone(zone).date(),
         last=end.astimezone(zone).date(),
+        through=(end - dt.timedelta(microseconds=1)).astimezone(zone).date()
+        if start < end
+        else None,
     )
     if problems:
         response.status = "impossible"

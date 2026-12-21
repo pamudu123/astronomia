@@ -33,7 +33,9 @@ def post(client: TestClient, **body: object) -> dict:  # type: ignore[type-arg]
 def test_search_finds_the_birth(client: TestClient) -> None:
     body = post(client, rashi=NIMALI, place_id=KANDY)
     assert body["status"] == "ok"
-    assert body["rule_set"] == "kendara_v2"
+    assert body["rule_set"] == "kendara_v3"
+    for old in ("kendara_v1", "kendara_v2"):
+        assert engine.load_rules(old)["version"] == old
     assert body["place"]["name"] == "Kandy"
     assert body["first"] == "1900-01-01"
     hits = [
@@ -112,7 +114,7 @@ def test_no_match_and_a_place_by_coordinates(client: TestClient) -> None:
     )
     assert body["status"] == "ok"
     assert body["matches"] == []
-    assert body["note"].startswith("No birth from 1900")
+    assert body["note"].startswith("No birth in the dates searched")
     assert body["place"]["timezone"] == "Europe/London"
 
 
@@ -183,6 +185,7 @@ def test_the_paid_lock_goes_in_one_place(client: TestClient) -> None:
     client.app.dependency_overrides[kendara_access] = locked  # type: ignore[attr-defined]
     assert client.post("/v1/kendara/search", json={"rashi": NIMALI}).status_code == 402
     assert client.get("/v1/labels/en").status_code == 200
+
 
 def test_open_range_reaches_today_after_local_midnight(client: TestClient) -> None:
     from datetime import UTC, datetime

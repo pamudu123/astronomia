@@ -2690,6 +2690,11 @@ export interface components {
              */
             last: string;
             /**
+             * Through
+             * @description Last local date in the requested interval, if non-empty.
+             */
+            through?: string | null;
+            /**
              * Matches
              * @default []
              */

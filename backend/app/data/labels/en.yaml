@@ -604,7 +604,7 @@ kendara:
   window_days: "{start_date} {start} to {end_date} {end}"
   lagna: the lagna
   near: "{names} only fit near the edge of the box drawn. An older horoscope may use another method of calculation."
-  none: "No birth from 1900 to now fits this drawing. Please check each planet's box, or allow a wider range."
+  none: "No birth in the dates searched fits this drawing. Check the planet positions or try more dates."
   cut_off: "There are more matches than the {count} shown. Give a year range or the birth star to narrow them."
   cut_off_star: "There are more matches for this birth star than the {count} shown. Give a year range to narrow them."
   time_limit: "The search took too long and stopped at {date}, so later births are not checked. Matches found so far: {count}. Give a year range to check the rest."

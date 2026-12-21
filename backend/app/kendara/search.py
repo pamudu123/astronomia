@@ -37,7 +37,7 @@ from app.engine.zodiac import (
 from app.kendara.table import PlanetTable
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-RULE_SET = "kendara_v2"
+RULE_SET = "kendara_v3"
 
 # The search order for pass 1: the slow planets rule out most days first.
 _DAY_ORDER = (

@@ -1,0 +1,20 @@
+# Old horoscope search, version 3.
+#
+# Provisional. No practitioner has verified these rules. The margins allow for older horoscopes drawn with another ayanamsa (Raman,
+# Thirukanitam or one based on the Surya Siddhanta) or the true node instead of the mean node.
+# These differ from ours (Lahiri, mean node) by up to about 2 degrees. See docs/13-old-horoscopes.md.
+
+version: kendara_v3
+provisional: true
+
+# A planet or the lagna this close to the edge of the sign drawn still counts, graded "near".
+sign_margin: 2.0
+# The same for a navamsha box, which is only 3 degrees 20 minutes wide.
+navamsha_margin: 1.0
+
+# Open-ended searches run to the observation instant, even when UTC is still on the previous date.
+# Every whole minute is tested. The end of a window is excluded.
+# At most this many matches are returned; more means the person should give a year range.
+max_matches: 50
+# A search stops after this long and says it was cut off.
+time_limit_seconds: 20
