@@ -93,7 +93,7 @@ export function PersonalYearly({ t, names, hadahan, guardian, lang, year, ask }:
         <h2 id="personal-year-title" className={`display ${changeStyles.sectionTitle}`}>
           {title}
         </h2>
-        <AiExplain chapters={PAGE_PLACES.year} lang={lang} facts={context} />
+        <p className="soft">{t.provisional}</p>
         <p className={changeStyles.facts}>
           <span>{withSign(p.yourLagna, "lagna", result.lagna.sign, result.lagna.sign_name)}</span>
           <span>{fill(p.yourMoon, { sign: result.gochara.sign_name })}</span>
@@ -116,6 +116,7 @@ export function PersonalYearly({ t, names, hadahan, guardian, lang, year, ask }:
           id="personal-moon"
           heading={fill(p.fromMoon, { sign: result.gochara.sign_name })}
         />
+        <AiExplain chapters={PAGE_PLACES.year} lang={lang} facts={context} />
         <button type="button" className={changeStyles.linkButton} onClick={() => setResult(null)}>
           {p.again}
         </button>

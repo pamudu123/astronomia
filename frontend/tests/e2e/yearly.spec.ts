@@ -219,6 +219,6 @@ test("the forecast leads with the top theme and its limit before the planet tabl
   await expect(answer).toContainText(/provisional/i);
   await expect(answer).toContainText(/does not predict/i);
   await expect(page.locator("main")).toContainText(/rising sign/i);
-  await expect(page.locator("main")).toContainText(/Marriage and partnership.*All 12 lagnas/s);
+  await expect(page.locator("main")).toContainText(/Marriage and partnership[\s\S]*All 12 lagnas/);
   await noSidewaysScroll(page);
 });
