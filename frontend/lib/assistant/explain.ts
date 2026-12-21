@@ -242,7 +242,7 @@ const IDLE: ChapterState = { status: "idle", text: "" };
 
 // Bump when the chapters change shape, so old texts kept in a tab are not shown again.
 // v2: plain words first, small paragraphs, an icon on each bold lead. v3: short answer, small tables.
-const VERSION = "v3";
+const VERSION = "v4"; // Server-built report facts and provisional wording.
 
 /** A short, stable hash of a string (FNV-1a, 32 bit). Only for cache keys, not for security. */
 export function hash(text: string): string {

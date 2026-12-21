@@ -155,7 +155,7 @@ update sidera.orders set status = 'void' where provider = 'mock';
 | # | Gap |
 |---|---|
 | 1 | Closed 21 December. While paid reports are on, plain results and shared links omit the detailed Kuja conditions. A saved report checks the current order. The page asks for the exact unlocked report at POST /v1/reports/result. The free summary, reference houses, strength and reasons stay available. Wedding and personal year requests use the same account token. |
-| 2 | Docs/20, gap 1 is still open: an account that unlocked one report could ask the AI for another chart's chapters by crafting requests |
+| 2 | Closed on 21 December. The chapter writer uses the report verified by the server. See docs/20. |
 | 3 | No receipt is sent. A guest has no email |
 | 4 | The new Sinhala text needs the Sinhala reviewer, and the changed privacy and terms lines need the legal reviewer |
 | 5 | If a payment is confirmed but the tab's storage was cleared, the report is unlocked but not in My reports until it is opened and saved again |

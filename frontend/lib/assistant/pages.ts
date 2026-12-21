@@ -411,7 +411,7 @@ const WEDDING_REASONS = 3;
  * each ceremony with their first reasons. Trimmed because Sinhala text takes three times the
  * bytes, and the agent takes at most 40 KB of facts.
  */
-export function weddingReadingContext(base: PageContext, wedding: Wedding): PageContext {
+export function weddingReadingContext(base: PageContext, wedding: Wedding, includeSearch = true): PageContext {
   if (!base.result || typeof base.result !== "object" || Array.isArray(base.result)) return base;
   const trimmed: Wedding = {
     ...wedding,
@@ -422,9 +422,22 @@ export function weddingReadingContext(base: PageContext, wedding: Wedding): Page
         .map((s) => ({ ...s, passes: s.passes.slice(0, WEDDING_REASONS) })),
     })),
   };
+  // The inclusive last day is one day before the same date N months later
+  // (clamped at month end). Recover the search length even on a saved search.
+  const month = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+  const search = includeSearch && wedding.first && wedding.last && {
+    first: wedding.first,
+    months: month(new Date(Date.parse(wedding.last) + 86_400_000)) - month(new Date(wedding.first)),
+    ceremonies: wedding.ceremonies.map((c) => c.key),
+    place_id: wedding.place?.id ?? null,
+  };
   return {
     ...base,
-    result: { ...base.result, wedding_dates_found: weddingContext(trimmed, base.language).result ?? null },
+    result: {
+      ...base.result,
+      ...(search && { wedding_search: search }),
+      wedding_dates_found: weddingContext(trimmed, base.language).result ?? null,
+    },
   };
 }
 

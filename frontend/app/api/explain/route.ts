@@ -8,18 +8,20 @@
  * Chart and match chapters are part of a paid report (docs/18): the page sends the report it
  * shows, and the backend says whether this browser's account paid for it (lib/paidCheck.ts).
  * A paid report keeps each chapter from the first time it is written (lib/keptChapters.ts), so
- * the AI is never asked for it again and the words never change.
+ * fixed chapters stay the same. The two wedding-date readings follow the latest selection.
  */
 import { addressOf } from "@/lib/chatLimits";
 import { keepingStream, keptChapter } from "@/lib/keptChapters";
 import { paidCheck } from "@/lib/paidCheck";
+import { isReportChapter } from "@/lib/entitlements";
+import { type ReportRequest } from "@/lib/report";
+import { InvalidSelection, reportFacts } from "@/lib/reportFacts";
 
 // A chapter takes a few seconds; an agent on a free host may first need to wake up.
 export const maxDuration = 60;
 
 // A full match result as the page sends it is about 6 KB, the report about 1 KB more.
 const MAX_BODY = 50_000;
-const LANGUAGES = new Set(["en", "si"]);
 
 function bad(message: string, status = 400): Response {
   return new Response(message, { status, headers: { "Content-Type": "text/plain" } });
@@ -38,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
     return bad("Not JSON.");
   }
   const { id, language, facts, report } = (body ?? {}) as Record<string, unknown>;
-  if (typeof id !== "string" || !LANGUAGES.has(String(language)) || !facts || typeof facts !== "object") {
+  if (typeof id !== "string" || (language !== "en" && language !== "si") || !facts || typeof facts !== "object") {
     return bad("Needs id, language and facts.");
   }
   // The comparison of several matches has a route of its own (app/api/compare), which checks
@@ -59,6 +61,16 @@ export async function POST(request: Request): Promise<Response> {
     return bad("The paid check is not answering.", 502);
   }
 
+  let verified = facts;
+  if (isReportChapter(id) && report) {
+    try {
+      verified = await reportFacts(request, id, language, report as ReportRequest, facts);
+    } catch (error) {
+      if (error instanceof InvalidSelection) return bad("Invalid report or search options.");
+      return bad("The report is not answering.", 502);
+    }
+  }
+
   // Staging uses the backend's key for the agent too, as the chat route does.
   const accessKey = process.env.AGENT_ACCESS_KEY || process.env.BACKEND_ACCESS_KEY;
   let upstream: Response;
@@ -72,7 +84,7 @@ export async function POST(request: Request): Promise<Response> {
         "X-Sidera-Visitor": addressOf(request),
       },
       // Only the three fields, so nothing else from the browser reaches the agent.
-      body: JSON.stringify({ id, language, facts }),
+      body: JSON.stringify({ id, language, facts: verified }),
       signal: request.signal,
     });
   } catch {
