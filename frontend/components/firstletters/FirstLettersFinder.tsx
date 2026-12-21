@@ -13,6 +13,7 @@ import { NAKSHATRA } from "@/lib/nakshatra";
 import { failureText } from "@/lib/request";
 import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
+import { commonOffset, windowOffset } from "@/lib/windowOffset";
 
 import styles from "./FirstLetters.module.css";
 import { FirstLettersGate } from "./FirstLettersGate";
@@ -45,6 +46,7 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
   const [result, setResult] = useState<FirstLetters | null>(null);
   const { busy, calculate, cancel } = useCalculation();
   const consent = useGuardianConsent(invalidate);
+  const offset = commonOffset(result?.suggestions ?? []);
 
   function invalidate() {
     cancel();
@@ -260,7 +262,7 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
                 first: formatDate(`${result.first}T00:00:00Z`, lang),
                 last: formatDate(`${result.last}T00:00:00Z`, lang),
               })}{" "}
-              {fill(t.zone, { zone: result.place.name ?? result.place.timezone, offset: result.place.offset })}
+              {fill(offset ? t.zone : t.localZone, { zone: result.place.name ?? result.place.timezone, offset: offset ?? "" })}
             </p>
             {result.age_note && <p className={styles.small}>{result.age_note}</p>}
             {result.none_text && <p className="soft">{result.none_text}</p>}
@@ -270,7 +272,10 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
                   <p className={styles.date}>
                     {item.date_text} · {item.weekday}
                   </p>
-                  <p className={styles.time}>{fill(t.time, { start: item.start.clock, end: item.end.clock })}</p>
+                  <p className={styles.time}>
+                    {fill(t.time, { start: item.start.clock, end: item.end.clock })}
+                    {!offset && <span className={styles.small}> {windowOffset(item)}</span>}
+                  </p>
                   <p className={styles.small}>
                     {fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna, tara: item.tara })}
                   </p>

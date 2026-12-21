@@ -24,6 +24,7 @@ import {
 } from "@/lib/wedding";
 import { failureText } from "@/lib/request";
 import { useHydrated } from "@/lib/useHydrated";
+import { commonOffset, windowOffset } from "@/lib/windowOffset";
 
 import { useAssistantContext } from "@/components/assistant/PageContext";
 import { weddingContext, weddingSearchContext } from "@/lib/assistant/pages";
@@ -74,6 +75,7 @@ export function WeddingFinder({
   const [failed, setFailed] = useState<WeddingChoice | null>(null);
   const busy = searching !== null;
   const shown = result ?? other?.found ?? null;
+  const offset = commonOffset(shown?.ceremonies.flatMap((ceremony) => ceremony.suggestions) ?? []);
   const translated = result !== null || other === null;
   // What the AI assistant sees: the search while it runs, or its result, with no birth details.
   const context = searching
@@ -225,7 +227,7 @@ export function WeddingFinder({
                 first: formatDate(`${shown.first}T00:00:00Z`, lang),
                 last: formatDate(`${shown.last}T00:00:00Z`, lang),
               })}{" "}
-              {fill(t.zone, { zone: shown.place.name ?? shown.place.timezone, offset: shown.place.offset })}
+              {fill(offset ? t.zone : t.localZone, { zone: shown.place.name ?? shown.place.timezone, offset: offset ?? "" })}
             </p>
             {shown.ceremonies.map((ceremony) => (
               <div key={ceremony.key} className={styles.ceremony} data-ceremony={ceremony.key}>
@@ -237,7 +239,10 @@ export function WeddingFinder({
                       <p className={styles.date}>
                         {item.date_text} · {item.weekday}
                       </p>
-                      <p className={styles.time}>{fill(t.time, { start: item.start.clock, end: item.end.clock })}</p>
+                      <p className={styles.time}>
+                        {fill(t.time, { start: item.start.clock, end: item.end.clock })}
+                        {!offset && <span className={styles.small}> {windowOffset(item)}</span>}
+                      </p>
                       <p className={styles.small}>{fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna })}</p>
                       {item.cautions.length > 0 && (
                         <>

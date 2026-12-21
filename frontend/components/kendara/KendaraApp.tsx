@@ -8,7 +8,7 @@ import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { ArrowRight, Lock } from "@/components/Icons";
 import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
-import { type Place, fill, isChild, searchPlaces } from "@/lib/hadahan";
+import { type Place, fill, formatDate, isChild, searchPlaces } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import {
   COLOMBO_ID,
@@ -29,6 +29,7 @@ import { NAKSHATRA } from "@/lib/nakshatra";
 import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
+import { windowOffset } from "@/lib/windowOffset";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -365,11 +366,14 @@ function KendaraResults({
             : fill(result.matches.length === 1 ? r.titleOne : r.title, { count: result.matches.length })}
         </h1>
         <p className="soft">
-          {fill(r.where, {
-            place: result.place.name ?? r.placeChosen,
-            offset: result.place.offset,
-            first: result.first.slice(0, 4),
-            last: result.last.slice(0, 4),
+          {fill(r.where, { place: result.place.name ?? result.place.timezone })}{" "}
+          {result.through && result.status !== "impossible" && fill(r.dates, {
+            first: formatDate(result.first, lang),
+            last: formatDate(result.through, lang),
+          })}
+          {result.through === undefined && fill(r.limits, {
+            first: formatDate(result.first, lang),
+            last: formatDate(result.last, lang),
           })}
         </p>
       </div>
@@ -411,7 +415,7 @@ function KendaraResults({
                 {match.grade === "exact" ? r.exact : r.near}
               </span>
             </div>
-            <p className={styles.small}>{fill(r.length, { length: length(match) })}</p>
+            <p className={styles.small}>{fill(r.length, { length: length(match) })} {windowOffset(match)}</p>
             <ul className={styles.stars}>
               {match.stars.map((star) => (
                 <li key={`${star.nakshatra}-${star.pada}-${star.start.utc}`}>

@@ -7,6 +7,7 @@ import type { Journey } from "@/lib/journey";
 import { type Person, type Porondam, type Timeline, groupFactors, stateOf } from "@/lib/porondam";
 import type { Deeper, HouseRow } from "@/lib/deeper";
 import type { Ceremony, Wedding, WeddingChoice } from "@/lib/wedding";
+import { windowOffset } from "@/lib/windowOffset";
 import type { PersonalYear } from "@/lib/yearly";
 
 import {
@@ -650,6 +651,7 @@ function suggestions(items: Wedding["ceremonies"][number]["suggestions"]): Json 
     date: s.date_text,
     weekday: s.weekday,
     time: range(s.start, s.end, s.date),
+    utc_offset: windowOffset(s),
     nakatha: s.nakatha,
     thithi: s.thithi,
     passes: s.passes,
@@ -691,6 +693,7 @@ export function weddingContext(result: Wedding, language: Locale): PageContext {
     page: "wedding_dates_result",
     language,
     result: {
+      end_time_excluded: true,
       searched_from: result.first ?? null,
       searched_to: result.last ?? null,
       place: result.place?.name ?? null,

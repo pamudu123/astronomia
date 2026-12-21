@@ -714,6 +714,7 @@
       "askContext": "On our couple's road I am looking at {year}: the bride is in the {brideMain} main period and the groom is in the {groomMain} main period. {question}"
     },
     "wedding": {
+      "localZone": "Local times for {zone}.",
       "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
       "title": "Wedding nakath for this couple",
       "lead": "Good dates and times for the engagement, poruwa and homecoming, from both birth stars, each with the reason.",
@@ -1788,6 +1789,7 @@
     "error": "Tick this box to continue. A parent or legal guardian has to agree first."
   },
   "firstLetters": {
+    "localZone": "Local times for {zone}.",
     "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "eyebrow": "අකුරු කියවීම",
     "title": "First letters ceremony nakath",
@@ -1905,11 +1907,13 @@
       "failed": "The search could not be done. Please try again."
     },
     "results": {
+      "limits": "Search limits {first} to {last}.",
+      "dates": "Search dates from {first} through {last}.",
       "missingPlace": "Colombo could not be loaded for the next form. Try again and choose the birthplace from the list.",
       "title": "{count} possible births",
       "titleOne": "1 possible birth",
       "impossibleTitle": "This drawing cannot happen",
-      "where": "Times are for {place} ({offset}). Searched {first} to {last}.",
+      "where": "Local times for {place}.",
       "placeChosen": "the place given",
       "exact": "Fits exactly",
       "near": "Fits near an edge",
