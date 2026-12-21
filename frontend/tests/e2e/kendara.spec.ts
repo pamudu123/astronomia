@@ -200,3 +200,53 @@ test("a known child birth needs consent before searching a drawing", async ({ pa
   await expect(page.locator("[data-match]")).toHaveCount(3);
   expect(JSON.parse(sent[0])).toMatchObject({ date: "2017-04-19", guardian_consent: true });
 });
+
+test("kendara explains the estimated time before the first suggested birth", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  await drawNimali(page, "en");
+  await page.getByRole("button", { name: "Find the births" }).click();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("3 possible births");
+  await expect(main).toContainText("15 minutes either side");
+  await expect(main).not.toContainText("what may change inside it");
+  await expect(main.locator("[data-match]").first()).toContainText("estimate");
+  expect(await main.innerText()).toMatch(/provisional[\s\S]*17 April 1995/);
+});
+
+test("withdrawing consent during a drawing search keeps the result private", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/kendara/search", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await drawNimali(page, "en");
+  await page.locator("#known-date").fill("2017-04-19");
+  const consent = page.locator("[data-guardian-consent] input");
+  await consent.check();
+  const submit = page.getByRole("button", { name: "Find the births" });
+  const started = page.waitForRequest("**/api/v1/kendara/search");
+  await submit.click();
+  const pending = await started;
+  await consent.uncheck();
+  unblock();
+  await pending.response();
+  await expect(submit).toBeEnabled();
+  await expect(page.locator("[data-match]")).toHaveCount(0);
+});
+
+test("a typed birthplace must be chosen before searching a drawing", async ({ page }) => {
+  const sent = await mockBackend(page, "en", "kendara-en.json");
+  await drawNimali(page, "en");
+  const place = page.getByRole("combobox").and(page.locator("input"));
+  await place.fill("London");
+  const submit = page.getByRole("button", { name: "Find the births" });
+  await submit.click();
+  await expect(place).toBeFocused();
+  await expect(place).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toHaveLength(0);
+  await place.clear();
+  await submit.click();
+  await expect(page.locator("[data-match]")).toHaveCount(3);
+});

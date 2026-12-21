@@ -1112,3 +1112,102 @@ for (const concern of ["clear", "rajju", "vedha", "exception"] as const) {
     expect(first).not.toBeNull();
   });
 }
+
+test("a pending match keeps both stars and the input mode together until retry", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/porondam", async (route) => {
+    await wait;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  const started = page.waitForRequest("**/api/v1/porondam");
+  await page.getByRole("button", { name: "Match the charts" }).click();
+  await started;
+  const bride = page.getByRole("group", { name: "Bride" }).getByLabel("Birth star (nakath)");
+  try {
+    await expect(bride).toBeDisabled();
+    await expect(page.getByRole("group", { name: "Groom" }).getByLabel("Pada")).toBeDisabled();
+    await expect(page.locator('[data-mode="full"]')).toBeDisabled();
+  } finally {
+    unblock();
+  }
+  await expect(bride).toBeEnabled();
+  await expect(bride).toHaveValue("anuradha");
+});
+
+test("editing wedding search choices retires dates for the previous search", async ({ page }) => {
+  const section = await openMatch(page);
+  await page.route("**/api/v1/wedding-nakath", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("wedding-quick-en.json") }),
+  );
+  const find = section.getByRole("button", { name: "Find dates" });
+  await find.click();
+  await expect(section.locator("[data-date]").first()).toBeVisible();
+  await section.getByRole("checkbox").first().click();
+  await expect(section.locator("[data-found]")).toHaveCount(0);
+  await find.click();
+  await expect(section.locator("[data-date]").first()).toBeVisible();
+  await section.getByRole("button", { name: "3 months", exact: true }).click();
+  await expect(section.locator("[data-found]")).toHaveCount(0);
+});
+
+test("a typed wedding place must be chosen before searching", async ({ page }) => {
+  const section = await openMatch(page);
+  const posts: unknown[] = [];
+  await page.route("**/api/v1/wedding-nakath", (route) => {
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ contentType: "application/json", body: fixture("wedding-quick-en.json") });
+  });
+  const place = section.getByRole("combobox");
+  await place.fill("Kandy");
+  const submit = section.getByRole("button", { name: "Find dates" });
+  await submit.click();
+  await expect(place).toBeFocused();
+  await expect(place).toHaveAttribute("aria-invalid", "true");
+  expect(posts).toHaveLength(0);
+  await section.getByRole("option").first().click();
+  await submit.click();
+  await expect(section.locator("[data-found]")).toBeVisible();
+  expect(posts[0]).toMatchObject({ place_id: 1241622 });
+});
+
+test("a late restored match cannot replace new details in progress", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  await submitMatch(page);
+  await expect(page.locator('[data-panel="factors"]')).toBeVisible();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/porondam", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  const pending = page.waitForRequest("**/api/v1/porondam");
+  await page.reload();
+  const restoring = await pending;
+  await quickForm(page, "ashwini");
+  release();
+  await restoring.response();
+  await page.waitForLoadState("networkidle");
+  const bride = person(page, "Bride").getByLabel("Birth star (nakath)");
+  await expect(bride).toHaveValue("ashwini");
+  await page.reload();
+  await expect(bride).toHaveValue("ashwini");
+});
+
+test("consent for a full match resets for a different birth date", async ({ page }) => {
+  const requests = await mockBackend(page, "en", "porondam-full-en.json");
+  await page.goto("/en/porondam");
+  await fullForm(page);
+  const consent = page.locator("#match-consent");
+  await consent.check();
+  await person(page, "Bride").getByLabel("Date of birth").fill("1993-10-03");
+  await expect(consent).not.toBeChecked();
+  await submitMatch(page);
+  await expect(consent).toBeFocused();
+  expect(requests).toHaveLength(0);
+});

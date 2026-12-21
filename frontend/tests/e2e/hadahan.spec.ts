@@ -770,3 +770,75 @@ test("the first chart answer names the three starting points and flags a sensiti
   await expect(first).toHaveAttribute("data-chart-answer");
   await expect(page.locator('[data-card="kuja"]')).toContainText("A reduction means an exception applies");
 });
+
+test("a pending hadahan keeps the submitted fields together until retry", async ({ page }) => {
+  await mockBackend(page, "en");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/hadahan", async (route) => {
+    await wait;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  const started = page.waitForRequest("**/api/v1/hadahan");
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await started;
+  try {
+    await expect(page.getByLabel("Date of birth")).toBeDisabled();
+    await expect(page.getByRole("combobox")).toBeDisabled();
+  } finally {
+    unblock();
+  }
+  await expect(page.getByLabel("Date of birth")).toBeEditable();
+  await expect(page.getByLabel("Date of birth")).toHaveValue("1995-04-19");
+});
+
+test("withdrawing consent during a child's hadahan ignores the pending chart", async ({ page }) => {
+  await mockBackend(page, "en");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/hadahan", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByLabel("Date of birth").fill("2017-04-19");
+  const consent = page.locator("[data-guardian-consent] input");
+  await consent.check();
+  const started = page.waitForRequest("**/api/v1/hadahan");
+  const submit = page.getByRole("button", { name: "Show my hadahan" });
+  await submit.click();
+  const request = await started;
+  await consent.uncheck();
+  unblock();
+  await request.response();
+  await expect(submit).toBeEnabled();
+  await expect(page.locator('[data-card="lagna"]')).toHaveCount(0);
+});
+
+test("a late restored chart cannot replace a new birth in progress", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await expect(page.locator('[data-card="lagna"]')).toBeVisible();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/hadahan", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  const pending = page.waitForRequest("**/api/v1/hadahan");
+  await page.reload();
+  const restoring = await pending;
+  const date = page.getByLabel("Date of birth");
+  await date.fill("1996-08-13");
+  release();
+  await restoring.response();
+  await page.waitForLoadState("networkidle");
+  await expect(date).toHaveValue("1996-08-13");
+  await page.reload();
+  await expect(date).toHaveValue("1996-08-13");
+});

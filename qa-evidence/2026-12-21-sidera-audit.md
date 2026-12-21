@@ -158,6 +158,18 @@ The biggest risks were an old guest session able to move a linked account's paid
 | B22 | High | A three-month first-letters result still shows after choosing one month. While the request is held, switching Ashwini to Revati leaves the eventual Ashwini answer in place. | Invalidate the answer and pending search when any child, range, ceremony place or consent changes. |
 | B23 | Medium | An answer with no ceremony times, even when the birth is after the search, ends with a claim that each time passes all the rules. | Give advice about a supplied time only when at least one exists. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P10b | High | A guardian can untick the box during a child’s old-horoscope search and the dates still appear when the response arrives. | Discard the reply and stay on the form. |
+| B24 | High | During a slow request users can type a different date for Hadahan or Baby names, or change both stars or switch modes on Match. The first submission replaces those edits. | Keep submitted fields stable until success or retry. Keep a guardian’s ability to withdraw and put a limit on the wait. |
+| B25 | High | A town typed without choosing a suggestion in Wedding, First letters or Kendara submits without the place. A London entry can get times for Colombo. | Ask to select a town or clear the box. Preserve the documented default for a genuinely empty box. |
+| B26 | High | Taking a ceremony out of the wedding search leaves its results attached to the new choices. | Retire the old dates and their reading when the criteria change. Preserve an unchanged search across languages. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P10c | High | The pending child-chart reply can still appear after withdrawal. A separate match confirmation remains ticked after replacing a bride’s birth date. | Discard the pending chart and ask again when a birth changes. |
+| B27 | High | While the previous chart or match reloads, editing a new one can be lost to the old reply. Reproduced with an August 1996 date and an Ashwini match. | Only restore while the visitor has not started another entry. Preserve the new draft even after reload. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
