@@ -77,6 +77,7 @@ export function WeddingFinder({
   const shown = result ?? other?.found ?? null;
   const offset = commonOffset(shown?.ceremonies.flatMap((ceremony) => ceremony.suggestions) ?? []);
   const translated = result !== null || other === null;
+  const count = shown?.ceremonies.reduce((total, ceremony) => total + ceremony.suggestions.length, 0) ?? 0;
   // What the AI assistant sees: the search while it runs, or its result, with no birth details.
   const context = searching
     ? weddingSearchContext("running", searching, shown, lang, t.ceremony)
@@ -154,7 +155,7 @@ export function WeddingFinder({
           {t.title}
         </h2>
         <p className="soft">{t.lead}</p>
-        <p className={styles.small}>{t.provisional}</p>
+        {!shown && <p className={styles.small}>{t.provisional}</p>}
 
         <form className={styles.form} onSubmit={search} noValidate>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>
@@ -222,6 +223,11 @@ export function WeddingFinder({
                 {busy ? t.translating : t.notTranslated}
               </p>
             )}
+            <p lang={lang} role="status">
+              <strong>{count === 0 ? t.noTimes : count === 1 ? t.one : fill(t.found, { count })}</strong>{" "}
+              {count > 0 && t.begin}
+            </p>
+            <p className={styles.small} lang={lang}>{t.provisional}</p>
             <p className={styles.small} lang={lang}>
               {fill(t.range_text, {
                 first: formatDate(`${shown.first}T00:00:00Z`, lang),
@@ -243,7 +249,6 @@ export function WeddingFinder({
                         {fill(t.time, { start: item.start.clock, end: item.end.clock })}
                         {!offset && <span className={styles.small}> {windowOffset(item)}</span>}
                       </p>
-                      <p className={styles.small}>{fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna })}</p>
                       {item.cautions.length > 0 && (
                         <>
                           <p className={styles.small}>{t.cautions}</p>
@@ -255,7 +260,8 @@ export function WeddingFinder({
                         </>
                       )}
                       <details>
-                        <summary>{t.why}</summary>
+                        <summary lang={lang}>{t.why}</summary>
+                        <p className={styles.small} lang={lang}>{fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna })}</p>
                         <ul className={styles.reasons}>
                           {item.passes.map((line) => (
                             <li key={line}>{line}</li>

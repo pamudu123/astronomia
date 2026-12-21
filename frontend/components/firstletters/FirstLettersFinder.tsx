@@ -213,7 +213,7 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
         <h2 id="first-letters-title" className="display">
           {t.searchTitle}
         </h2>
-        <p className={styles.small}>{t.provisional}</p>
+        {!result && <p className={styles.small}>{t.provisional}</p>}
         <form className={styles.form} onSubmit={search} noValidate>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>
             <legend className={styles.legend}>{t.range}</legend>
@@ -256,6 +256,18 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
 
         {result?.place && result.first && result.last && (
           <div className={styles.ceremony} data-card="first-letters-result">
+            {result.suggestions.length > 0 ? (
+              <>
+                <h3 className="display" aria-live="polite">
+                  {result.suggestions.length === 1 ? t.one : fill(t.found, { count: result.suggestions.length })}
+                </h3>
+                <p>{t.begin}</p>
+              </>
+            ) : (
+              <h3 className="display" aria-live="polite">{t.noTimes}</h3>
+            )}
+            {result.none_text && <p className="soft">{result.none_text}</p>}
+            <p className={styles.small}>{t.provisional}</p>
             <p className={styles.small}>
               {result.child && fill(t.forChild, { star: result.child.star_name })}{" "}
               {fill(t.rangeText, {
@@ -265,7 +277,6 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
               {fill(offset ? t.zone : t.localZone, { zone: result.place.name ?? result.place.timezone, offset: offset ?? "" })}
             </p>
             {result.age_note && <p className={styles.small}>{result.age_note}</p>}
-            {result.none_text && <p className="soft">{result.none_text}</p>}
             <ul className={styles.list}>
               {result.suggestions.map((item) => (
                 <li key={item.date} className={styles.card} data-date={item.date}>
@@ -275,9 +286,6 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
                   <p className={styles.time}>
                     {fill(t.time, { start: item.start.clock, end: item.end.clock })}
                     {!offset && <span className={styles.small}> {windowOffset(item)}</span>}
-                  </p>
-                  <p className={styles.small}>
-                    {fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna, tara: item.tara })}
                   </p>
                   {item.age && <p className={styles.small}>{item.age}</p>}
                   {item.cautions.length > 0 && (
@@ -292,6 +300,7 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
                   )}
                   <details>
                     <summary>{t.why}</summary>
+                    <p className={styles.small}>{fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna, tara: item.tara })}</p>
                     <ul className={styles.reasons}>
                       {item.passes.map((line) => (
                         <li key={line}>{line}</li>
