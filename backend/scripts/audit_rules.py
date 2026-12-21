@@ -3,6 +3,7 @@
 import json
 import random
 from collections import Counter
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from statistics import mean, pstdev
 from zoneinfo import ZoneInfo
@@ -10,8 +11,19 @@ from zoneinfo import ZoneInfo
 from app.engine.chart import Chart, compute_chart
 from app.engine.ephemeris import SwissEphemeris
 from app.engine.kuja import kuja_dosha
-from app.engine.porondam import MatchResult, Role, load_rules, match, star_matches, star_point
-from app.engine.zodiac import NAKSHATRA, RASHI
+from app.engine.kuja import load_rules as mars_rules
+from app.engine.marriage import relation
+from app.engine.panchanga import Place, sunrise_on
+from app.engine.porondam import (
+    MatchResult,
+    Role,
+    _soften,
+    load_rules,
+    match,
+    star_matches,
+    star_point,
+)
+from app.engine.zodiac import NAKSHATRA, RASHI, Body
 
 SEED = 20261221
 COUPLES = 10_000
@@ -105,12 +117,76 @@ def stars() -> None:
         print(role, len(mismatches), mismatches[:5])
 
 
+def compare_conventions(
+    counts: Counter[str],
+    eph: SwissEphemeris,
+    bride: Chart,
+    groom: Chart,
+    result: MatchResult,
+) -> None:
+    """Compare one alternative at a time without changing rules or saved reports."""
+    raw = [
+        replace(f, passed=False, medium=False, softened_by=()) if f.softened_by else f
+        for f in result.factors
+    ]
+    factors = {f.id: f for f in raw}
+
+    def compare(name: str, alternative: MatchResult) -> None:
+        counts[name + "_score"] += result.passed != alternative.passed
+        counts[name + "_message"] += result.summary != alternative.summary
+
+    def change(name: str, factor: str, passes: bool) -> None:
+        if passes == factors[factor].passed:
+            return
+        revised = [replace(f, passed=passes) if f.id == factor else f for f in raw]
+        # Reapply the real exceptions to measure effects on *other* factors as well.
+        revised = _soften(revised, load_rules(), bride.moon, groom.moon)
+        compare(name, replace(result, factors=revised))
+
+    count = int(factors["stree_deergha"].facts["count"])
+    change("stree_gt9", "stree_deergha", count > 9)
+    change("stree_gt15", "stree_deergha", count > 15)
+    if factors["rashi"].facts["count"] in (5, 9):
+        change("rashi_add_59", "rashi", False)
+    if factors["ayusha"].facts["distance"] == 2:
+        change("ayusha_adjacent", "ayusha", False)
+    lords = factors["rashyadhipathi"].facts
+    pair = relation(str(lords["bride_lord"]), str(lords["groom_lord"]))
+    change("same_or_mutual_friends", "rashyadhipathi", pair in ("same", "friends"))
+
+    def day_from_sunrise(chart: Chart) -> int:
+        civil = chart.utc.astimezone(LOCAL).date()
+        rise = sunrise_on(eph, civil, Place(chart.latitude, chart.longitude, LOCAL.key))
+        assert rise is not None
+        counts["before_sunrise"] += chart.utc < rise
+        return (civil.weekday() - int(chart.utc < rise)) % 7
+
+    b, g = day_from_sunrise(bride), day_from_sunrise(groom)
+    weekday = (g - b) % 7 + 1
+    counts["weekday_raw_change"] += weekday != factors["weekday"].facts["count"]
+    change("weekday_sunrise", "weekday", weekday not in (6, 7))
+    compare("no_exceptions", replace(result, factors=raw))
+    medium = sum(f.medium for f in result.factors)
+    counts["medium_half"] += medium > 0
+    if result.summary == "majority_pass":
+        counts["medium_half_message"] += (2 * result.passed - medium) <= 20
+    if result.summary != "essential_fail" and not factors["rajju"].passed:
+        counts["rely_on_rajju_over_half"] += result.passed > 10
+    counts["neutral_in_rashyadhipathi"] += pair == "neutral"
+    counts["both_mars"] += kuja_dosha(bride).present and kuja_dosha(groom).present
+
+
 def full() -> None:
     rng = random.Random(SEED)
     eph = SwissEphemeris()
     kuja: Counter[str] = Counter()
     ends: Counter[str] = Counter()
     lagna_only = {"lagna_kataka_simha", "benefic_in_lagna", "mars_house_sign_exception"}
+
+    exceptions = next(
+        c["pairs"] for c in mars_rules()["cancellations"] if c["id"] == "mars_house_sign_exception"
+    )
+    sensitivity: Counter[str] = Counter()
 
     def birth() -> Chart:
         dt = START + timedelta(minutes=rng.randrange((END - START) // timedelta(minutes=1)))
@@ -123,6 +199,17 @@ def full() -> None:
             kuja.update("from_" + pt.point for pt in k.points if pt.counts)
             causes = {c.id for c in k.cancellations if c.applies}
             kuja.update(sorted(causes))
+            # Compare the listed house/sign exemptions by reference point,
+            # without changing any other rule or the underlying calculation.
+            sign = RASHI[chart.planets[Body.MARS].point.sign]
+            applicable = {h["house"] for h in exceptions if sign in h["signs"]}
+            remaining = [p for p in k.points if p.counts and p.house not in applicable]
+            per_point = bool(causes - {"mars_house_sign_exception"}) or not remaining
+            kuja["per_point_loses_reduction"] += k.reduced and not per_point
+            kuja["per_point_gains_reduction"] += not k.reduced and per_point
+            kuja["only_first_house"] += all(p.house == 1 for p in k.points if p.counts)
+            kuja["only_second_house"] += all(p.house == 2 for p in k.points if p.counts)
+            kuja["lagna_misses"] += not k.points[0].counts
             if len(causes) == 1:
                 kuja.update("only_" + name for name in causes)
             if k.reduced:
@@ -148,6 +235,7 @@ def full() -> None:
             lagnas=(b.lagna.sign, g.lagna.sign),
         )
         results.append(m)
+        compare_conventions(sensitivity, eph, b, g, m)
         quick = match(b.moon, g.moon)
         ends["quick_lower"] += quick.passed < m.passed
         ends["quick_different_summary"] += quick.summary != m.summary
@@ -170,6 +258,7 @@ def full() -> None:
                 ends["rashi_59_raw"] += 1
     print("full", json.dumps(stats(results)))
     print("effects", json.dumps(ends))
+    print("alternatives", json.dumps(sensitivity))
     print("kuja", json.dumps(kuja), eph.description)
 
 
