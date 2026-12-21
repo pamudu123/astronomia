@@ -782,3 +782,11 @@ test("deleting in this tab removes the detail from a second tab", async ({ conte
   await expect(second.locator("[data-saved-gone]")).toBeVisible();
   await second.close();
 });
+
+test("an incomplete access response keeps a free report available with a retry", async ({ page }) => {
+  await page.route("**/api/v1/reports/access", route => route.fulfill({ json: { paid: true } }));
+  await openSavedHadahan(page, "en", null);
+  await expect(page.locator("[data-check-failed]").first()).toBeVisible();
+  await expect(page.locator('[data-version="free"]')).toBeVisible();
+  await expect(page.locator('[data-version="full"]')).toHaveCount(0);
+});

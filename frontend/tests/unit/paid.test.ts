@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { type Access, canUse, isReportChapter } from "@/lib/entitlements";
-import { cleanCode, formatPrice, fullReportIncludes, pdfPages } from "@/lib/paid";
+import { fetchAccess, fetchPaidReportsOn, cleanCode, formatPrice, fullReportIncludes, pdfPages } from "@/lib/paid";
 import type { ReportRequest } from "@/lib/report";
 import { paidCheck } from "@/lib/paidCheck";
 import en from "@/messages/en.json";
@@ -98,6 +98,34 @@ describe("the AI route's paid check", () => {
   function answering(status: number, body: unknown) {
     return vi.fn(async () => new Response(JSON.stringify(body), { status }));
   }
+
+  it.each([{}, { paid_reports: null }, { paid_reports: 0 }])("cannot open shared chapters without an explicit switch (%o)", async body => {
+    const send = answering(200, body);
+    expect(await paidCheck(request, "chart.nature", undefined, send)).toBe("unavailable");
+    vi.stubGlobal("fetch", send);
+    try {
+      await expect(fetchPaidReportsOn("hadahan")).rejects.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    { paid: true },
+    { ...PAID, features: "no_ai_reading" },
+    { ...PAID, price: { amount: -800, currency: "LKR" } },
+    { ...PAID, account: null },
+    { ...FREE, features: ["ai_explain"] },
+  ])("rejects incomplete or contradictory permissions (%o)", async body => {
+    const send = answering(200, body);
+    vi.stubGlobal("fetch", send);
+    try {
+      await expect(fetchAccess(report as ReportRequest)).rejects.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(await paidCheck(request, "chart.nature", report, send)).toBe("unavailable");
+  });
 
   it("lets the other pages' chapters through without asking", async () => {
     const send = answering(200, {});

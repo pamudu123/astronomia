@@ -126,7 +126,10 @@ it("a receipt for another purchased chart cannot save or open the tab's current 
     if (String(url).includes("/payments/")) {
       return Response.json({ status: "paid", order_id: "paid-order", saved_id: "correct-id" });
     }
-    return Response.json({ paid: true, order_id: "previous-order" });
+    return Response.json({
+      paid: true, order_id: "previous-order", paid_reports: true, account: "guest",
+      features: ["full_detail"], price: { amount: 80_000, currency: "LKR" }, checkout: "mock",
+    });
   });
   vi.stubGlobal("fetch", send);
   expect(await waitForPayment("payment", chart)).toEqual({ kind: "paid", savedId: "correct-id" });

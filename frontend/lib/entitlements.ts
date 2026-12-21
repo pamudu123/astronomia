@@ -13,6 +13,35 @@ import type { components } from "./api-types";
 export type Feature = components["schemas"]["AccessOut"]["features"][number];
 export type Access = components["schemas"]["AccessOut"];
 
+const FEATURES: ReadonlySet<Feature> = new Set([
+  "ai_reading", "ai_explain", "full_detail", "full_pdf", "wedding_dates", "personal_year",
+]);
+
+/** Only an explicit false opens paid features on a shared report. */
+export function readPaidSwitch(value: unknown): boolean {
+  const on = (value as { paid_reports?: unknown } | null)?.paid_reports;
+  if (typeof on !== "boolean") throw new Error("Missing paid reports setting");
+  return on;
+}
+
+/** Browser and AI must agree even when a successful HTTP reply is incomplete. */
+export function readAccess(value: unknown): Access {
+  const on = readPaidSwitch(value);
+  const access = value as Access;
+  const { paid, features, account, price, checkout, order_id: order } = access;
+  if (
+    typeof paid !== "boolean" ||
+    !Array.isArray(features) || !features.every(feature => FEATURES.has(feature)) ||
+    (on && !paid && features.length > 0) ||
+    !(account === "guest" || account === "google" || (!paid && account === null)) ||
+    (order != null && (!paid || typeof order !== "string")) ||
+    !price || !Number.isSafeInteger(price.amount) || price.amount < 0 ||
+    !(price.currency === "LKR" || price.currency === "USD") ||
+    (checkout != null && checkout !== "mock")
+  ) throw new Error("Invalid report permissions");
+  return { ...access, checkout: checkout ?? null };
+}
+
 /**
  * What the page knows about the report on it:
  * - none: the page shows no report (nakath, baby names and the other tools). Their explain

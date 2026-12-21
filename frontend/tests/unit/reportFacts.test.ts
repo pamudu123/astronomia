@@ -47,7 +47,10 @@ describe("report chapters use the buyer’s calculation", () => {
       calls.push({ path, authorization, body });
       if (path === reject) return new Response("offline", { status: 503 });
       switch (path) {
-        case "/v1/reports/access": return Response.json({ features: ["ai_reading", "ai_explain"], paid: true, paid_reports: true });
+        case "/v1/reports/access": return Response.json({
+          features: ["ai_reading", "ai_explain"], paid: true, paid_reports: true,
+          account: "google", price: { amount: 80_000, currency: "LKR" }, checkout: null,
+        });
         case "/v1/reports/chapters": return Response.json({ keeps: true, chapters: previous });
         case "/v1/reports/chapters/keep": return Response.json({ text: body.text });
         case "/v1/reports/result": return Response.json(body.kind === "hadahan"

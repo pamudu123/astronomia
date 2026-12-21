@@ -6,7 +6,7 @@
  */
 import { TOKEN_HEADER, accountCall, oneSaveAtATime } from "./account";
 import type { components } from "./api-types";
-import type { Access } from "./entitlements";
+import { type Access, readAccess, readPaidSwitch } from "./entitlements";
 import type { Locale } from "./i18n";
 import type { ReportRequest } from "./report";
 import { ensureOk } from "./request";
@@ -47,6 +47,12 @@ export async function accountHeaders(): Promise<Record<string, string>> {
   }
 }
 
+/** Time out the permission check even when the page supplies a cancellation signal. */
+function checkSignal(signal: AbortSignal | null | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(15_000);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 /** Which features this account has on the report, and its price. */
 export async function fetchAccess(report: ReportRequest, init: RequestInit = {}): Promise<Access> {
   const response = await ensureOk(
@@ -56,16 +62,18 @@ export async function fetchAccess(report: ReportRequest, init: RequestInit = {})
       body: JSON.stringify(report),
       cache: "no-store",
       ...init,
+      signal: checkSignal(init.signal),
     }),
   );
-  return (await response.json()) as Access;
+  return readAccess(await response.json());
 }
 
 /** Whether paid features are switched on on the server (off: everyone has every feature). */
 export async function fetchPaidReportsOn(kind: ReportRequest["kind"], init: RequestInit = {}): Promise<boolean> {
-  const response = await ensureOk(await fetch(`${API}/price?kind=${kind}`, { cache: "no-store", ...init }));
-  const body = (await response.json()) as components["schemas"]["ReportPrice"];
-  return body.paid_reports;
+  const response = await ensureOk(await fetch(`${API}/price?kind=${kind}`, {
+    cache: "no-store", ...init, signal: checkSignal(init.signal),
+  }));
+  return readPaidSwitch(await response.json());
 }
 
 /** The price after a coupon, or why it does not work. Uses nothing up. */
@@ -89,8 +97,11 @@ export function unlockReport(report: ReportRequest, code: string): Promise<Unloc
     const response = await ensureOk(
       await accountCall("/reports/unlock", { method: "POST", body: { report, code }, signIn: true }),
     );
+    const unlocked = (await response.json()) as Unlocked;
+    const access = readAccess(unlocked.access);
+    if (!access.paid) throw new Error("The report was not unlocked");
     window.dispatchEvent(new Event("sidera:saved-changed"));
-    return (await response.json()) as Unlocked;
+    return { ...unlocked, access };
   });
 }
 
