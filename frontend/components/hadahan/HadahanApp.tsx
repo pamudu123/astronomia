@@ -17,6 +17,7 @@ import {
 } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { clearHandoff, handoffSnapshot, parseHandoff } from "@/lib/kendara";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
 
@@ -89,7 +90,7 @@ function HadahanPage({
     }
   }
   const [filled, setFilled] = useState(Boolean(handoff));
-  const [busy, setBusy] = useState(false);
+  const { busy, calculate, cancel } = useCalculation();
   const [error, setError] = useState<string | null>(null);
 
   function fillForm(values: FormValues) {
@@ -118,24 +119,24 @@ function HadahanPage({
   }, [lang, handoff]);
 
   async function run(request: BirthRequest, pending: Omit<SavedResult, "result">) {
-    setBusy(true);
     setError(null);
-    try {
-      const result = await fetchHadahan(request, lang);
-      if (result.status === "ok") {
-        const saved = { ...pending, request, result, lang };
-        saveResult(saved);
-        setView({ kind: "result", saved });
-        window.scrollTo({ top: 0 });
-      } else {
-        setView({ kind: "choice", pending: { ...pending, request }, result });
-      }
-    } catch (caught) {
-      const status = (caught as { status?: number }).status;
-      setError(status === 404 ? t.errors.notFound : t.errors.failed);
-    } finally {
-      setBusy(false);
-    }
+    await calculate(
+      (signal) => fetchHadahan(request, lang, signal),
+      (result) => {
+        if (result.status === "ok") {
+          const saved = { ...pending, request, result, lang };
+          saveResult(saved);
+          setView({ kind: "result", saved });
+          window.scrollTo({ top: 0 });
+        } else {
+          setView({ kind: "choice", pending: { ...pending, request }, result });
+        }
+      },
+      (caught) => {
+        const status = (caught as { status?: number }).status;
+        setError(status === 404 ? t.errors.notFound : t.errors.failed);
+      },
+    );
   }
 
   if (view.kind === "result" && labels) {
@@ -202,7 +203,7 @@ function HadahanPage({
               </button>
             ))}
           </div>
-          <button type="button" className={styles.linkButton} onClick={() => setView({ kind: "form" })}>
+          <button type="button" className={styles.linkButton} disabled={busy} onClick={() => setView({ kind: "form" })}>
             {t.result.edit}
           </button>
         </section>
@@ -220,6 +221,8 @@ function HadahanPage({
       // A birth sent from the old horoscope search is for one use only, so it is not kept.
       onChange={draftRead && !filled ? saveDraft : undefined}
       busy={busy || !labels}
+      submitting={busy}
+      onWithdraw={cancel}
       error={error}
       onRetry={failed ? retry : undefined}
       preview={{ labels }}

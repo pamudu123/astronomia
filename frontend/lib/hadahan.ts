@@ -1,6 +1,7 @@
 import type { components } from "./api-types";
 import type { MarriageLabels } from "./deeper";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 export type Hadahan = components["schemas"]["HadahanResponse"];
 /** A shared result: the birth moment, place and time block are null when the sender hid them. */
@@ -125,9 +126,14 @@ export async function resolveTime(request: BirthRequest, signal?: AbortSignal): 
   );
 }
 
-export async function fetchHadahan(request: BirthRequest, lang: Locale): Promise<Hadahan> {
+export async function fetchHadahan(
+  request: BirthRequest,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<Hadahan> {
   return getJson<Hadahan>(
     await fetch(`${API}/v1/hadahan`, {
+      signal,
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...request, lang }),

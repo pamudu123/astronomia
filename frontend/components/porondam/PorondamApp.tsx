@@ -15,6 +15,7 @@ import { ArrowRight } from "@/components/Icons";
 import { fill, isChild, loadSession, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { holdInView } from "@/lib/holdInView";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
 import {
@@ -130,7 +131,7 @@ function PorondamForm({
     setFormKey((key) => key + 1);
   }
   const [view, setView] = useState<View>({ kind: "form" });
-  const [busy, setBusy] = useState(false);
+  const { busy, calculate } = useCalculation();
   const [error, setError] = useState<string | null>(null);
   // What is still needed shows once the visitor has tried to match, then updates as they type.
   const [checked, setChecked] = useState(false);
@@ -212,32 +213,33 @@ function PorondamForm({
   }, [toWedding]);
 
   async function run(request: PorondamRequest) {
-    setBusy(true);
     setError(null);
-    try {
-      const result = await fetchPorondam(request, lang);
-      if (result.status === "ok") {
-        const saved: SavedMatch = {
-          request, result, link, lang,
-          form: includesChild(form.full) ? { ...form, full: EMPTY_MATCH.full } : form,
-        };
-        saveSession(PORONDAM_KEY, saved);
-        saveMatchDraft(null);
-        setView({ kind: "result", saved });
-        window.scrollTo({ top: 0 });
-      } else {
-        setView({ kind: "choice", request, result });
-      }
-    } catch (caught) {
-      const status = (caught as { status?: number }).status;
-      setError(status === 404 ? t.errors.notFound : t.errors.failed);
-    } finally {
-      setBusy(false);
-    }
+    await calculate(
+      (signal) => fetchPorondam(request, lang, signal),
+      (result) => {
+        if (result.status === "ok") {
+          const saved: SavedMatch = {
+            request, result, link, lang,
+            form: includesChild(form.full) ? { ...form, full: EMPTY_MATCH.full } : form,
+          };
+          saveSession(PORONDAM_KEY, saved);
+          saveMatchDraft(null);
+          setView({ kind: "result", saved });
+          window.scrollTo({ top: 0 });
+        } else {
+          setView({ kind: "choice", request, result });
+        }
+      },
+      (caught) => {
+        const status = (caught as { status?: number }).status;
+        setError(status === 404 ? t.errors.notFound : t.errors.failed);
+      },
+    );
   }
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     const bride = person("bride");
     const groom = person("groom");
     setChecked(true);
@@ -331,6 +333,7 @@ function PorondamForm({
           <button
             type="button"
             className={formStyles.linkButton}
+            disabled={busy}
             onClick={() => setView({ kind: "form" })}
           >
             {dict.hadahan.result.edit}
@@ -363,7 +366,7 @@ function PorondamForm({
           <button
             key={value}
             type="button"
-            disabled={!hydrated}
+            disabled={!hydrated || busy}
             aria-pressed={mode === value}
             className={mode === value ? styles.modeOn : styles.modeOff}
             onClick={() => setForm((current) => ({ ...current, mode: value }))}
@@ -379,7 +382,7 @@ function PorondamForm({
       </div>
 
       <form onSubmit={submit} noValidate className={styles.form}>
-        <fieldset className="form-lock" disabled={!hydrated}>
+        <fieldset className="form-lock" disabled={!hydrated || busy}>
           {filled && mode === "full" && (
             <p className={formStyles.note} data-notice>
               {filled === "bride" ? dict.kendara.handoff.bride : dict.kendara.handoff.groom}
@@ -404,12 +407,11 @@ function PorondamForm({
                   check={dict.hadahan.chartCheck}
                   missing={checked ? missing(role) : []}
                   dateError={checked && future(role) ? dict.hadahan.errors.date : minor(role) && !future(role) ? f.adults : undefined}
-                  onFull={(update) =>
-                    setForm((current) => ({
-                      ...current,
-                      full: { ...current.full, [role]: update(current.full[role]) },
-                    }))
-                  }
+                  onFull={(update) => {
+                    const next = update(full[role]);
+                    if (next.date !== full[role].date) setAgreed(false);
+                    setForm((current) => ({ ...current, full: { ...current.full, [role]: next } }));
+                  }}
                   onQuick={(update) =>
                     setForm((current) => ({
                       ...current,

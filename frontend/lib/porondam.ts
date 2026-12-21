@@ -1,6 +1,7 @@
 import type { components } from "./api-types";
 import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, isChild, loadSession, saveSession } from "./hadahan";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 export type Porondam = components["schemas"]["PorondamResponse"];
 export type Match = NonNullable<Porondam["match"]>;
@@ -85,8 +86,13 @@ export function openingForm(draft: MatchDraft | null, link: string, linked: Link
 export const keepsMatch = (saved: SavedMatch, link: string) => !link || saved.link === link;
 
 /** Birth details go in the body of a POST, never in the URL. */
-export async function fetchPorondam(request: PorondamRequest, lang: Locale): Promise<Porondam> {
+export async function fetchPorondam(
+  request: PorondamRequest,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<Porondam> {
   const response = await fetch("/api/v1/porondam", {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...request, lang }),
