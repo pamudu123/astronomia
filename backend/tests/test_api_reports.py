@@ -411,3 +411,38 @@ def test_print_half_the_score_is_not_less_than_half(client: TestClient) -> None:
     printed = " ".join(text(post(client, body)).split())
     assert "fewer than half" not in printed
     assert "Exactly half" in printed
+
+
+@pytest.mark.parametrize("lang", ["si", "en"])
+@pytest.mark.parametrize("kind", ["hadahan", "porondam"])
+def test_long_report_names_stay_on_the_printed_page(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, lang: str, kind: str
+) -> None:
+    from weasyprint import HTML
+
+    original = HTML.render
+    outside = []
+    pages = []
+
+    def measure(document: Any, *args: Any, **kwargs: Any) -> Any:
+        result = original(document, *args, **kwargs)
+        pages.extend(result.pages)
+        for i, page in enumerate(result.pages):
+            # PDF text extraction alone also finds words drawn beyond the page.
+            for box in page._page_box.descendants(placeholders=True):
+                if not getattr(box, "text", "").strip():
+                    continue
+                if box.position_x < 0 or box.position_x + box.width > page.width:
+                    outside.append((i + 1, box.element_tag, box.text[:25]))
+        return result
+
+    monkeypatch.setattr(HTML, "render", measure)
+    name = (("JayawardenaSamarasinghe" if lang == "en" else "ජයවර්ධනසමරසිංහ") * 6)[:60]
+    body = (
+        hadahan(lang, name, time="06:00")
+        if kind == "hadahan"
+        else porondam({**NIMALI, "name": name}, {**KASUN, "name": name}, lang)
+    )
+    post(client, body)
+    assert pages
+    assert not outside

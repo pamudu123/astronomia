@@ -199,6 +199,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 | U09 | Medium | The forecast leads with three links, repeats lagna before explaining it and leaves the origin and limit of its themes below the tables. | Lead with the top theme and explain how it was chosen. |
 | U10 | Medium | The home lead promises precision without defining the two choices. The month starts with four unfamiliar terms, with the provisional warning after up to 31 entries. | Explain the choices and calendar in plain words. Put provisional status first. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B35 | High | Unbroken names within the 60-character limit pushed a second person off the A4 page in English and Sinhala. A chart heading ran beyond the edge, as did names in the paid report. | Wrap text inside the existing print layout and measure the page boundaries. |
+| U11 | Medium | With the same names, the 390-pixel chart reached 1,372 pixels wide in Sinhala. The couple result reached 849 and the purchase confirmation 738. Saved cards already wrapped. | Keep all names readable at normal zoom and test the affected pages. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
