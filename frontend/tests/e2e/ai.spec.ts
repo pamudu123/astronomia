@@ -889,3 +889,48 @@ test("a change of account clears the previous conversation and its charts", asyn
   await expect(panel.getByText("Answer 2.")).toBeVisible();
   expect(runs[1]).not.toContain("My private question");
 });
+
+test("an incomplete chat status cannot replace the page", async ({ page }) => {
+  await mockAll(page, new Set());
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.route("**/api/chat**", route => route.fulfill({ json: { enabled: false } }));
+  await page.goto("/en/porondam");
+  const status = page.waitForResponse(r => r.url().endsWith("/api/chat"));
+  await page.getByRole("button", { name: "Ask Astro" }).click();
+  await status;
+  const panel = page.locator(".copilotKitSidebar");
+  await panel.locator("textarea").fill("What is a birth star?");
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the chat ignores the allowance from a slower earlier request", async ({ page }) => {
+  await mockAll(page);
+  let count = 0;
+  let release = () => {};
+  const wait = new Promise<void>(done => (release = done));
+  await page.route("**/api/chat**", async route => {
+    const first = ++count === 1;
+    if (first) await wait;
+    return route.fulfill({ json: {
+      mode: "free", max_length: 1000, report: null, report_questions: 20, blocked: null,
+      free: { limit: 3, left: first ? 3 : 1, resets_at: null },
+    } });
+  });
+  await page.goto("/en/porondam");
+  const open = page.getByRole("button", { name: "Ask Astro" });
+  await open.click();
+  await expect.poll(() => count).toBe(1);
+  const panel = page.locator(".copilotKitSidebar");
+  await panel.getByRole("button", { name: "Close" }).click();
+  await open.click();
+  const top = panel.locator(".sidera-limit-bar");
+  await expect(top).toHaveText(/1 free question/);
+  const first = page.waitForResponse(r => r.url().endsWith("/api/chat"));
+  release();
+  await (await first).finished();
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await expect(top).toHaveText(/1 free question/);
+});

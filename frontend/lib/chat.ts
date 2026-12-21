@@ -10,6 +10,36 @@ export type ChatStatus = components["schemas"]["ChatStatus"];
 export type ChatReason = components["schemas"]["ChatRefusal"]["reason"];
 export type BlockReason = components["schemas"]["Blocked"]["reason"];
 
+const REASONS: ReadonlySet<BlockReason> = new Set([
+  "burst", "free_used", "report_used", "network", "busy", "account_day",
+]);
+
+function count(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function validTime(value: string | null): boolean {
+  return value === null || (typeof value === "string" && Number.isFinite(Date.parse(value)));
+}
+
+/** Invalid counts are unknown. The server still checks every question. */
+export function readChatStatus(value: unknown): ChatStatus | null {
+  if (!value || typeof value !== "object") return null;
+  const { mode, max_length, free, report, report_questions, blocked } = value as ChatStatus;
+  if (
+    !count(max_length) || max_length === 0 || !count(report_questions) ||
+    !free || !count(free.limit) || !count(free.left) || free.left > free.limit || !validTime(free.resets_at) ||
+    (blocked !== null && (!blocked || !REASONS.has(blocked.reason) || !validTime(blocked.until)))
+  ) return null;
+  if (mode === "paid") {
+    if (!report || !count(report.questions_left) || report.questions_total !== report_questions ||
+        report.questions_left > report.questions_total) return null;
+  } else if (mode !== "free" || report !== null) {
+    return null;
+  }
+  return { mode, max_length, free, report, report_questions, blocked };
+}
+
 /**
  * The header that names the paid report open in the chat: its order id (AccessOut.order_id).
  * The chat route passes it to the backend, which uses the report's own questions only when the

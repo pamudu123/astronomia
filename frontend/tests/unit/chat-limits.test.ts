@@ -280,6 +280,20 @@ describe("the chat route", () => {
     expect(reached[0].headers.get("x-sidera-turn")).toBeNull();
   });
 
+  it.each([
+    { enabled: false },
+    { ...status(), free: { left: 5, limit: 3, resets_at: null } },
+    { ...status(), max_length: 0 },
+    { ...status(), blocked: { reason: "disabled", until: null } },
+    { ...status(), mode: "paid", report: null },
+    { ...status(), mode: "paid", report: { questions_left: -1, questions_total: 20 } },
+  ])("rejects an unusable chat status (%o)", async (body) => {
+    backend.mockImplementation(async () => Response.json(body));
+    const { GET } = await import("@/app/api/chat/route");
+    const response = await GET(new Request("http://site.test/api/chat"));
+    expect(response.status).toBe(502);
+  });
+
   it("says what is left, or nothing without limits", async () => {
     backend.mockImplementation(async () => Response.json(status()));
     const { GET } = await import("@/app/api/chat/route");
