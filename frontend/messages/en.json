@@ -1737,7 +1737,7 @@
     "whichPada": "Which pada? It depends on the exact birth time. Enter the birth details to find it.",
     "findOwn": "Find the letter from a birth time",
     "all": "All 27 stars",
-    "provisional": "Where Sri Lankan sources differ, we use the letter most of them give and show the others. Sidera’s rules are provisional. An astrologer has yet to verify them.",
+    "provisional": "We show the most common letter in the tables we checked, plus alternatives. In a tie we follow the almanac. These rules are provisional and await an astrologer’s review.",
     "method": "Table {rules}",
     "footer": "Baby name letters",
     "homeLink": "Baby name letters from the birth star",

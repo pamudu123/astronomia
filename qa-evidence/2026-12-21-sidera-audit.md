@@ -146,6 +146,18 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B17 continued | Medium | On an immediate edit the city field could lose the typed name while the page was becoming interactive. Five tests in the first run after retaining the city caught the field being replaced. Two more needed a previously unused London next-day fixture. | Prevent editing until the form can keep the value. Use the actual synthetic next-day response in the fixture. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R12 | Medium | Docs 12 says 84 quarters agree in all four tables. The recorded letters give 79 unanimous rows, one with a missing entry and 28 differences, including a 2–2 tie and three 2–1–1 splits. “Most” cannot explain all choices. | Correct the counts, explain the almanac tie-break and keep all choices and alternatives. |
+| U06 | Medium | Baby letters puts the possible change of letter below additional chart facts and repeats the instructions after the form is gone. First letters leads with another tool and leaves technical labels unexplained. | Explain the quarter and ceremony terms, put the timing warning near the letter and group secondary details. |
+| U07 | Medium | A kendara answer lasting over two hours says the hadahan check covers changes inside the window. That check samples up to 15 minutes either side. “Fits exactly” can imply an exact birth. | Explain the estimate, the search limits and the difference between a drawing matching and a verified time. Keep warnings visible before actions. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P10 | High | On First letters, changing a child’s date or switching input modes can carry the earlier guardian tick to different birth details. On Baby names the delayed result appeared after the consent box was cleared. | Reset the birth-detail decision on a different child or input mode. Ignore pending replies after withdrawal. A request already sent cannot be recalled. |
+| B22 | High | A three-month first-letters result still shows after choosing one month. While the request is held, switching Ashwini to Revati leaves the eventual Ashwini answer in place. | Invalidate the answer and pending search when any child, range, ceremony place or consent changes. |
+| B23 | Medium | An answer with no ceremony times, even when the birth is after the search, ends with a claim that each time passes all the rules. | Give advice about a supplied time only when at least one exists. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

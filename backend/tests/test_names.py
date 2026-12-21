@@ -1,4 +1,4 @@
-"""The name letter table: its sources, its majority rule and the engine around it."""
+"""The name letter table: its sources, its frequency and tie rules and the engine around it."""
 
 import datetime as dt
 import json
@@ -46,7 +46,7 @@ def test_the_table_is_provisional() -> None:
 
 
 @pytest.mark.parametrize(("slot", "seen"), list(_sources().items()))
-def test_each_letter_is_the_majority_of_four_sources(
+def test_each_letter_uses_the_most_frequent_choice_or_the_almanac_tie_break(
     slot: tuple[str, int], seen: list[str]
 ) -> None:
     chosen = names.letter_for(*slot)
@@ -113,3 +113,16 @@ def test_a_pada_change_just_before_the_birth_time() -> None:
 
 def test_no_change_in_the_middle_of_a_pada() -> None:
     assert names.nearby_padas(EPHEMERIS, _utc("2024-01-18T11:50")) == ()
+
+
+def test_source_agreement_counts_include_ties_and_the_missing_entry() -> None:
+    patterns = Counter(
+        tuple(sorted(Counter(votes).values(), reverse=True)) for votes in _sources().values()
+    )
+    assert patterns == {(4,): 79, (3,): 1, (3, 1): 24, (2, 1, 1): 3, (2, 2): 1}
+    # Check the published summary independently of the app's choice of each letter.
+    summary = Path(__file__).parents[2] / "docs" / "12-baby-rules.md"
+    if summary.is_file():
+        wording = summary.read_text(encoding="utf-8")
+        assert "79" in wording and "28" in wording
+        assert "84 are the same" not in wording
