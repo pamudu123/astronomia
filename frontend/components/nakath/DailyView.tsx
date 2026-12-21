@@ -6,10 +6,13 @@ import { useEffect, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
-import type { Place } from "@/lib/hadahan";
+import { type Place, loadSession, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { failureText } from "@/lib/request";
-import { COLOMBO, NAKATH_YEARS, type Panchanga, type PanchangaPart, type PlaceChoice, fetchPanchanga, hasNakathDay } from "@/lib/nakath";
+import {
+  COLOMBO, NAKATH_YEARS, SRI_LANKA, type Panchanga, type PanchangaPart, fetchPanchanga, hasNakathDay, todayIn,
+} from "@/lib/nakath";
+import { useNow } from "@/lib/useNow";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -21,7 +24,7 @@ import { DayAnswer } from "./DayAnswer";
 import { DayForYou } from "./DayForYou";
 import { DayMoon } from "./DayMoon";
 import styles from "./Nakath.module.css";
-import { partTime } from "./format";
+import { dayText, partTime } from "./format";
 
 type Props = {
   lang: Locale;
@@ -29,6 +32,7 @@ type Props = {
   day: string;
   /** From the server for Colombo, when it could reach the backend. */
   initial: Panchanga | null;
+  today?: boolean;
 };
 
 const shift = (day: string, days: number) => {
@@ -56,34 +60,53 @@ function Parts({ title, means, parts, day, t, lang }: PartsProps) {
   );
 }
 
-export function DailyView({ lang, t, day, initial }: Props) {
+const CITY_KEY = "sidera.nakath.place";
+
+// Remember only the public city selected for this tab's almanac. Birth forms
+// and the private birth-star selection never change the almanac's city.
+function lastCity(): Place | null {
+  const city = loadSession<Place>(CITY_KEY);
+  if (!city || !Number.isSafeInteger(city.id) || city.id < 1 || typeof city.timezone !== "string") return null;
+  if (typeof city.name !== "string" || typeof city.country_name !== "string") return null;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: city.timezone });
+    return city;
+  } catch {
+    return null;
+  }
+}
+
+export function DailyView({ lang, t, day: date, initial, today = false }: Props) {
   const router = useRouter();
-  const [place, setPlace] = useState<Place | null>(null);
+  const now = useNow();
+  const ready = now !== null;
+  const [chosen, setChosen] = useState<Place | null>();
+  const place = chosen === undefined ? (now === null ? null : lastCity()) : chosen;
+  const placeId = place?.id ?? COLOMBO;
+  const day = today && now !== null ? todayIn(place?.timezone ?? SRI_LANKA, new Date(now)) : date;
   const [data, setData] = useState<Panchanga | null>(initial);
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [picked, setPicked] = useState(day);
-  // What the AI assistant sees: this result, with no birth details.
-  const context = data ? dayContext(data, place, lang) : null;
+  const [edited, setPicked] = useState<string>();
+  const picked = edited ?? day;
+  const shown = data?.date === day && data.place.id === placeId ? data : null;
+  const context = shown ? dayContext(shown, place, lang) : null;
   useAssistantContext(context);
 
-  const choice: PlaceChoice = { placeId: place?.id ?? COLOMBO };
-  const current = data && data.date === day && data.place.id === choice.placeId && data ? data : null;
-
   useEffect(() => {
-    if (current) return;
+    if (shown || !ready) return;
     let stale = false;
-    fetchPanchanga(day, choice, lang)
-      .then((result) => !stale && setData(result))
+    fetchPanchanga(day, { placeId }, lang)
+      .then((result) => {
+        if (stale) return;
+        if (result?.date !== day || result.place?.id !== placeId) setFailed(t.failed);
+        else setData(result);
+      })
       .catch((caught) => !stale && setFailed(failureText(caught, t)));
     return () => {
       stale = true;
     };
-    // choice is rebuilt each render; its id is what matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, day, choice.placeId, lang, attempt]);
-
-  const shown = current ?? data;
+  }, [shown, day, placeId, lang, attempt, t, ready]);
 
   return (
     <>
@@ -116,7 +139,7 @@ export function DailyView({ lang, t, day, initial }: Props) {
       ) : (
         <>
           <p className={styles.meta} data-card="where">
-            {[shown.place.name, shown.weekday_name, shown.timezone_note].filter(Boolean).join(" · ")}
+            {[shown.place.name, shown.weekday_name, today && dayText(day, lang), shown.timezone_note].filter(Boolean).join(" · ")}
           </p>
           {shown.skipped ? (
             <p className={styles.note} role="status" data-skipped>
@@ -139,12 +162,17 @@ export function DailyView({ lang, t, day, initial }: Props) {
       >
         <div className={styles.control}>
           <PlaceSearch
+            key={ready ? "city" : "initial"}
             lang={lang}
             label={t.place}
             hint={t.placeHint}
             empty={t.noPlaces}
             value={place}
-            onChange={setPlace}
+            onChange={(next) => {
+              setFailed(null);
+              setChosen(next);
+              saveSession(CITY_KEY, next);
+            }}
             placeholder={shown?.place.name ?? undefined}
           />
         </div>
