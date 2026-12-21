@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StrictBool, model_validator
 from app.api.charts import EPHEMERIS
 from app.api.deps import PlacesDb
 from app.api.guardian import MISSING, is_child, record_consent
-from app.api.instant import Instant
+from app.api.instant import CalendarDay, Instant
 from app.api.panchanga import LocalTimeOut, offset_label, time_out
 from app.engine.zodiac import NAKSHATRA, RASHI, Body
 from app.explain.labels import Lang, labels
@@ -61,7 +61,7 @@ class KendaraRequest(BaseModel):
     navamsha: DrawingIn | None = None
     year_from: int | None = Field(default=None, ge=1900, le=2100)
     year_to: int | None = Field(default=None, ge=1900, le=2100)
-    date: dt.date | None = None  # a known birth date, with no time
+    date: CalendarDay | None = None  # a known birth date, with no time
     guardian_consent: StrictBool | None = None
     nakshatra: str | None = None  # the birth star, when the paper shows it
     # The birth place: it sets the lagna. Colombo when not given.

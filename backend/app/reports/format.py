@@ -22,6 +22,8 @@ def format_degree(degree: float) -> str:
 
 
 def format_time(clock: dt.time) -> str:
+    if clock.second or clock.microsecond:
+        return clock.isoformat()
     return clock.strftime("%H:%M")
 
 

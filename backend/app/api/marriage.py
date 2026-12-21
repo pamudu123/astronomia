@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from app.api.charts import EPHEMERIS
 from app.api.deps import Orders, PlacesDb
-from app.api.instant import Instant
+from app.api.instant import CalendarDay, Instant
 from app.api.porondam import PorondamRequest, PorondamResponse, Role, _person
 from app.api.report_requests import PorondamReport
 from app.api.saved import Current, SettingsDep, input_hash
@@ -33,7 +33,7 @@ FIRST_YEARS = 3
 
 class DeeperRequest(PorondamRequest):
     # The wedding date the couple has in mind: adds their first three years.
-    wedding_date: dt.date | None = None
+    wedding_date: CalendarDay | None = None
     as_of: Instant | None = None  # "today"; for tests
 
 

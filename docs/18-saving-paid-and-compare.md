@@ -210,7 +210,7 @@ The rule from docs/07 stays: **free shows the facts and a one line reason, paid 
 | Topic | Decision |
 |---|---|
 | What is compared | Saved **paid** porondam reports only, with the paid match on the page |
-| The same person | The same birth date, time and place, on the same side (bride or groom). Names are not looked at: people type them differently |
+| The same person | The same birth date, time (including seconds when entered) and place, on the same side (bride or groom). Names are not looked at: people type them differently |
 | Bride or groom | If only one side has other matches, it is used. If both do, the person picks which one stays the same |
 | Where | At the bottom of a paid porondam result, on the match page and in a saved report. Not in My reports |
 | Consent | A tick box every time, before anything shows: every adult in the reports agreed. The server refuses without it and logs a line with no names |

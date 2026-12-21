@@ -79,7 +79,7 @@ def person_key(person: object) -> tuple[Any, ...] | None:
         return None
     return (
         person.date,
-        person.time.replace(second=0, microsecond=0),
+        person.time,
         person.place_id,
         person.latitude,
         person.longitude,

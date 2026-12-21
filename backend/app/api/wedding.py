@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.api.charts import EPHEMERIS
 from app.api.deps import Orders, PlacesDb
+from app.api.instant import CalendarDay, Instant
 from app.api.panchanga import LocalTimeOut, offset_label, time_out
 from app.api.porondam import FullPerson, PorondamRequest, PorondamResponse, QuickPerson, _person
 from app.api.report_requests import PorondamReport
@@ -56,7 +57,7 @@ class WeddingRequest(BaseModel):
     timezone: str | None = None
     months: Literal[3, 6, 12, 24] = 6
     ceremonies: list[Ceremony] = Field(default_factory=lambda: _all_ceremonies(), min_length=1)
-    as_of: dt.date | None = None  # the first day to search; today when not given (for tests)
+    as_of: CalendarDay | None = None  # the first day to search; today when not given (for tests)
     lang: Lang = "en"
 
     @model_validator(mode="after")
@@ -287,13 +288,11 @@ DayEvent = Literal["dressing", "leaving_home", "poruwa_down", "departure", "arri
 
 class DayPlanRequest(WeddingRequest):
     # The poruwa window the couple picked from the finder, as it gave it.
-    poruwa_start: dt.datetime
-    poruwa_end: dt.datetime
+    poruwa_start: Instant
+    poruwa_end: Instant
 
     @model_validator(mode="after")
     def poruwa_order(self) -> Self:
-        if self.poruwa_start.tzinfo is None or self.poruwa_end.tzinfo is None:
-            raise ValueError("poruwa times need a time zone")
         if not self.poruwa_start < self.poruwa_end <= self.poruwa_start + dt.timedelta(hours=12):
             raise ValueError("the poruwa window must end after it starts, within 12 hours")
         return self

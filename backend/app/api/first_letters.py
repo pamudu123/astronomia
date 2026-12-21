@@ -15,6 +15,7 @@ from app.api.birth import resolve_birth
 from app.api.charts import EPHEMERIS
 from app.api.deps import PlacesDb
 from app.api.guardian import MISSING, record_consent
+from app.api.instant import CalendarDay
 from app.api.panchanga import LocalTimeOut, offset_label, time_out
 from app.api.porondam import FullPerson, PorondamResponse, QuickPerson, _person
 from app.api.timeresolve import TimeResolveResponse
@@ -56,7 +57,7 @@ class FirstLettersRequest(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     timezone: str | None = None
     months: Literal[1, 3, 6] = 3
-    as_of: dt.date | None = None  # the first day to search; today when not given (for tests)
+    as_of: CalendarDay | None = None  # the first day to search; today when not given (for tests)
     lang: Lang = "en"
 
     @property

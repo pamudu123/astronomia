@@ -64,6 +64,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | R07 | High | Colombo 29 April 2037 has an afternoon engagement window after a combustion period ends. The sunrise check rejects the entire day. On 13 March 2041 it admits minutes after combustion begins. A separate result on 29 March 2025 ends four minutes before sunset while all its conditions hold. | Test both sides of the change and include all eligible minutes up to sunset. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B08 | Medium | Two birth times in the same minute, 14:35:00 and 14:35:59, produce the same comparison key. Saved chart text and PDF formatting discard the entered seconds even though the chart uses them. | Preserve supplied precision in comparisons and reports. Keep ordinary times as hours and minutes. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
