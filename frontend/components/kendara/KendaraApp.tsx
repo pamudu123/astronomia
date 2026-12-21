@@ -365,6 +365,7 @@ function KendaraResults({
             ? r.impossibleTitle
             : fill(result.matches.length === 1 ? r.titleOne : r.title, { count: result.matches.length })}
         </h1>
+        {result.matches.length > 0 && <p>{r.estimate}</p>}
         <p className="soft">
           {fill(r.where, { place: result.place.name ?? result.place.timezone })}{" "}
           {result.through && result.status !== "impossible" && fill(r.dates, {
@@ -387,6 +388,9 @@ function KendaraResults({
         </ul>
       )}
       {result.note && <p className={styles.note}>{result.note}</p>}
+      <p className={styles.note}>
+        {r.provisional} {result.matches.length > 0 && place && r.check}
+      </p>
       {!privateResult && <AiExplain chapters={PAGE_PLACES.kendara} lang={lang} facts={kendaraContext(result, lang)} />}
 
       {shared && !privateResult && (
@@ -415,7 +419,7 @@ function KendaraResults({
                 {match.grade === "exact" ? r.exact : r.near}
               </span>
             </div>
-            <p className={styles.small}>{fill(r.length, { length: length(match) })} {windowOffset(match)}</p>
+            <p className={styles.small}>{fill(r.length, { length: length(match) })} · {windowOffset(match)}</p>
             <ul className={styles.stars}>
               {match.stars.map((star) => (
                 <li key={`${star.nakshatra}-${star.pada}-${star.start.utc}`}>
@@ -428,9 +432,7 @@ function KendaraResults({
               ))}
             </ul>
             {match.near_text && <p className={styles.nearText}>{match.near_text}</p>}
-            {match.minutes > 30 && (
-              <p className={styles.small}>{fill(r.middle, { time: middleOf(match).time })}</p>
-            )}
+            {place && <p className={styles.small}>{fill(r.middle, { time: middleOf(match).time })}</p>}
             {place && (
               <div className={styles.actions}>
                 <button type="button" className={styles.action} onClick={() => use(match, "hadahan")}>
@@ -452,7 +454,6 @@ function KendaraResults({
         ))}
       </ol>
 
-      <p className={styles.note}>{r.provisional}</p>
       <button type="button" className={`btn btn-outline lift ${styles.again}`} onClick={onAgain}>
         {r.again}
       </button>

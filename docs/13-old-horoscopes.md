@@ -54,24 +54,24 @@ Sources:
 
 ## Using a result
 
-Each window in the results has three buttons:
+When the place is available, an adult window offers these actions. For a child, only the guardian’s chart form is available.
 
 - **Open as a hadahan:** opens the hadahan form with the date, time and place filled in.
 - **Use as the bride** and **Use as the groom:** open the porondam form in full birth details mode, with that person filled in. The other person stays empty.
 
 How it works:
 
-- **The time:** the middle of the window, converted on the server to the local time in effect at that midpoint, including a clock change inside the window (`middleOf()` in `frontend/lib/kendara.ts`). A window longer than half an hour says so, and points to the hadahan's birth time check, which shows what may change inside the window.
-- **The place:** the place given on the kendara form, or Colombo when none was given, the same default as the search.
-- **Nothing is sent yet:** the form opens filled in, with a line saying where the values came from. The person checks them and presses the button.
-- **Handing over:** the details go through session storage, never the URL. The form reads them once and removes them, so a reload shows an empty form. A saved earlier result does not override them.
+- **The time:** the middle of the window, converted on the server to the local time in effect at that midpoint, including a clock change inside the window (`middleOf()` in `frontend/lib/kendara.ts`). The estimate is shown for every window with a handoff. The chart samples 5 and 15 minutes on either side of the estimate. This cannot establish the true time or verify the whole range. A match graded exact means the positions drawn match their boxes.
+- **The place:** the place given on the kendara form, or Colombo when none was given, the same default as the search. If that exact place cannot be resolved, the dates remain visible and the person can choose the birthplace again.
+- The new form opens with a source note. For adults it can request a zone and preview charts. The person checks the values and submits the full calculation. A guardian must consent before a child’s preview.
+- **Handing over:** adult details use tab storage. A child’s handoff stays in memory. Neither goes in the URL. The form reads them once and removes them, so a reload shows an empty form. A saved earlier result does not override them.
 
 When every window has the same single birth star and pada, a box above the list says so. It links to the birth star porondam match (`/{lang}/porondam?bride=star.pada` or `?groom=star.pada`). A star and pada alone are not birth details; the star pages use the same links.
 
 ## Privacy
 
 - **Birth data:** a kendara is birth data. It travels in the body of a POST (`/v1/kendara/search`), never in the URL.
-- **Handing a result to a form:** through session storage, used once, never the URL.
+- A handoff is used once. An adult’s details can be held in tab storage and a child’s stay in memory.
 - **Nothing kept:** the drawing is not stored or logged.
 
 ## Free for now

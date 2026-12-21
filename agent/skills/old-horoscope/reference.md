@@ -29,9 +29,9 @@ A Sri Lankan kendara puts the rising sign (lagna) in the top centre box, and the
 
 ## What to do with a window
 
-- **Open as a hadahan:** the full chart for the middle of the window, with the birth time check that shows what may change inside the window.
+- **Open as a hadahan:** the chart for an estimated time at the middle of the window. The first listed minute is included. The end time is excluded.
 - **Use in a match:** as the bride or the groom, with full birth details.
-- **Long windows:** a window longer than half an hour means the rising sign may change inside it; the hadahan's birth time check shows how.
+- The hadahan checks the rising sign, birth star and its quarter at 5 and 15 minutes either side of the estimate. This samples four points. A longer range needs its own check. Even a complete match of the drawn boxes cannot prove a birth time.
 
 ## Limits
 
