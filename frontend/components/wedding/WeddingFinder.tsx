@@ -16,6 +16,7 @@ import {
   type WeddingChoice,
   dropFailedSearch,
   fetchWedding,
+  forgetSearch,
   keepSearch,
   loadSearch,
   matchKey,
@@ -52,7 +53,7 @@ export function WeddingFinder({
   request,
   onResult,
   explain,
-}: Props & { onResult?: (result: Wedding) => void; explain?: React.ReactNode }) {
+}: Props & { onResult?: (result: Wedding | null) => void; explain?: React.ReactNode }) {
   const hydrated = useHydrated();
   const optionalPlace = useOptionalPlace();
   const match = matchKey(request);
@@ -113,26 +114,36 @@ export function WeddingFinder({
     else void look(saved, saved.first ?? undefined);
   });
 
+  function invalidate() {
+    if (result || other) forgetSearch(match);
+    setResult(null);
+    setOther(null);
+    setFailed(null);
+    setError(null);
+    onResult?.(null);
+  }
+
   function search(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     if (chosen.length === 0) {
       setError(t.pickOne);
       return;
     }
     if (!optionalPlace.check(place)) return;
     const choice: WeddingChoice = { months, ceremonies: chosen, place };
+    invalidate();
     startSearch(match, choice);
     setSearching(choice);
-    setOther(null);
-    setFailed(null);
-    setError(null);
     void look(choice);
   }
 
-  const toggle = (ceremony: Ceremony) =>
+  function toggle(ceremony: Ceremony) {
+    invalidate();
     setChosen((current) =>
       current.includes(ceremony) ? current.filter((c) => c !== ceremony) : CEREMONIES.filter((c) => c === ceremony || current.includes(c)),
     );
+  }
 
   return (
     <WeddingGate lang={lang} title={t.title} lead={t.lead}>
@@ -153,7 +164,10 @@ export function WeddingFinder({
                   type="button"
                   className={option === months ? styles.optionOn : styles.option}
                   aria-pressed={option === months}
-                  onClick={() => setMonths(option)}
+                  onClick={() => {
+                    if (option !== months) invalidate();
+                    setMonths(option);
+                  }}
                 >
                   {t.months[String(option) as keyof typeof t.months]}
                 </button>
@@ -179,7 +193,7 @@ export function WeddingFinder({
               empty={t.noPlaces}
               optional={optionalPlace}
               value={place}
-              onChange={setPlace}
+              onChange={(value) => { invalidate(); setPlace(value); }}
             />
           </fieldset>
           {error && (

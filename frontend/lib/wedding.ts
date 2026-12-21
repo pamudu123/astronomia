@@ -85,6 +85,11 @@ export function keepSearch(match: string, choice: WeddingChoice, lang: Locale, f
   saveSession<SavedSearch>(WEDDING_KEY, { ...saved, first: found.first ?? null, results: { ...saved.results, [lang]: found } });
 }
 
+/** The visitor edited this search. Its dates no longer describe the form. */
+export function forgetSearch(match: string): void {
+  if (loadSearch(match)) saveSession(WEDDING_KEY, null);
+}
+
 /** A first search that failed leaves nothing to bring back. One that had dates keeps them. */
 export function dropFailedSearch(match: string): void {
   const saved = loadSearch(match);
