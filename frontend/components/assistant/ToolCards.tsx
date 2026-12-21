@@ -19,6 +19,7 @@ import {
 import { parseShown } from "@/lib/assistant/pageVisuals";
 import { fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { padaRange } from "@/lib/nakshatra";
 import { COLOMBO } from "@/lib/nakath";
 
 import styles from "./ToolCards.module.css";
@@ -183,10 +184,18 @@ function StarMatchesCard({ data, star, lang, t }: { data: StarMatches; star: str
           const points = score(match.factors_agree);
           const factors = points ? fill(t.stars.factors, points) : match.factors_agree;
           return (
-            <li key={match.star_id} className={styles.match}>
+            <li key={[match.star_id, match.sign, match.padas?.join("-")].join(":")} className={styles.match}>
               <span className={styles.star}>
                 {match.star}
-                <small>{match.sign}</small>
+                <small>
+                  {match.sign}
+                  {match.padas?.length && match.padas.length < 4
+                    ? " · " + fill(t.stars.quarters, { padas: padaRange(match.padas) })
+                    : null}
+                </small>
+                {match.softened_essential_checks?.map((name) => (
+                  <small key={name}>{fill(t.stars.exception, { name })}</small>
+                ))}
               </span>
               <div className={styles.track} role="img" aria-label={factors}>
                 {points && <div className={styles.fill} style={{ width: `${(points.agree / points.total) * 100}%` }} />}

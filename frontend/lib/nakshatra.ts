@@ -61,5 +61,11 @@ export function starSigns(key: string): StarSign[] {
 
 /** Padas as text: "1" or "2–4". */
 export function padaRange(padas: number[]): string {
-  return padas.length > 1 ? `${padas[0]}–${padas[padas.length - 1]}` : String(padas[0]);
+  const ranges: string[] = [];
+  for (let i = 0; i < padas.length; i++) {
+    const first = padas[i];
+    while (padas[i + 1] === padas[i] + 1) i++;
+    ranges.push(first === padas[i] ? String(first) : first + "–" + padas[i]);
+  }
+  return ranges.join(", ");
 }

@@ -276,6 +276,8 @@ class CheckOut(BaseModel):
     id: str
     name: str
     passed: bool
+    medium: bool
+    softened_by: list[str]
 
 
 class StarMatchOut(BaseModel):
@@ -341,7 +343,13 @@ def porondam_stars(
                 score=ScoreOut(passed=m.result.passed, total=len(m.result.scored)),
                 essential_pass=m.essential_pass,
                 hard_checks=[
-                    CheckOut(id=f.id, name=names["porondam_factor"][f.id]["name"], passed=f.passed)
+                    CheckOut(
+                        id=f.id,
+                        name=names["porondam_factor"][f.id]["name"],
+                        passed=f.passed,
+                        medium=f.medium,
+                        softened_by=list(f.softened_by),
+                    )
                     for f in m.result.hard_checks
                 ],
                 summary=m.result.summary,

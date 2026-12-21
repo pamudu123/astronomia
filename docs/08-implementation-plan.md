@@ -181,9 +181,9 @@ Planned set by set in `docs/10-extra-features.md`. Category A is porondam depth.
 
 **Done in one pull request:** A1, which stars match mine.
 
-- **Engine:** `star_matches()` in `backend/app/engine/porondam.py` runs the usual match against all 27 stars. A star that lies across two signs is listed once for each sign, which gives 36 rows. Rows that pass both essential checks come first, then the higher count.
+- **Engine:** `star_matches()` in `backend/app/engine/porondam.py` runs the usual match against all 27 stars. Each row groups quarters with the same Moon sign and the same factor results. A different quarter of the same star can change Nadi and Gothra. This gives 36 or 37 rows. Rows that pass both essential checks come first, then the higher count.
 - **Endpoint:** `GET /v1/porondam/stars/{star}?pada=&role=&lang=`. A star name is not personal data, so this one is a GET and may be cached for an hour.
-- **Pages:** `/{lang}/porondam/stars` lists the 27 stars. `/{lang}/porondam/stars/{star}` shows the ranked list, with a choice of bride or groom and, for the nine stars that lie across two signs, the Moon sign. The first list is in the page as served, for search engines.
+- **Pages:** `/{lang}/porondam/stars` lists the 27 stars. `/{lang}/porondam/stars/{star}` shows the ranked list, with a choice of bride or groom and, the exact quarter with its Moon sign. The first list is in the page as served, for search engines.
 - **Links:** each row opens the quick match with both stars filled in (`/porondam?bride=star.pada&groom=star.pada`). The porondam form and the home page link to the star pages.
 - **Search:** `sitemap.xml` lists every public page in both languages, and `robots.txt` points to it. A staging site has an empty sitemap.
 - **Star names** for page titles live in `frontend/lib/nakshatra.ts`. A test keeps them equal to the backend label files.

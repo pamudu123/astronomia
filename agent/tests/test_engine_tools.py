@@ -101,3 +101,26 @@ async def test_unreachable_engine_becomes_a_message() -> None:
 
     result = await tool(engine_with(handler)).ainvoke({"star": "rohini"})
     assert "could not be reached" in result
+
+
+async def test_matching_stars_keeps_exceptions_separate_from_clear_passes() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        first = STARS_RESPONSE["matches"][0]
+        softened = {
+            "name": "Rajju",
+            "passed": True,
+            "medium": True,
+            "softened_by": ["rajju_direction"],
+        }
+        return httpx.Response(
+            200,
+            json={
+                **STARS_RESPONSE,
+                "matches": [{**first, "padas": [2, 4], "hard_checks": [softened]}],
+            },
+        )
+
+    answer = await tool(engine_with(handler)).ainvoke({"star": "rohini"})
+    row = answer["best_matches"][0]
+    assert row["padas"] == [2, 4]
+    assert row["softened_essential_checks"] == ["Rajju"]

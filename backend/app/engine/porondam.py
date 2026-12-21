@@ -336,18 +336,23 @@ def star_matches(
 ) -> list[StarMatch]:
     """Every birth star as a partner for one star, best first.
 
-    Counts run from the bride's star, so the role matters. A star that lies across two
-    signs is listed once for each sign, because the sign based factors differ. Partners
-    that pass every essential check come first, then those with more factors agreeing.
+    Counts run from the bride's star. Even within one sign the exact quarter can
+    change Nadi and Gothra exceptions. Group only identical outcomes for a sign.
+    Essential passes come first, then those with more factors agreeing.
     """
     own = star_point(nakshatra, pada)
     found: list[StarMatch] = []
     for index, partner_star in enumerate(NAKSHATRA):
-        by_sign: dict[int, list[int]] = {}
-        for partner_pada in (1, 2, 3, 4):
-            by_sign.setdefault(star_point(partner_star, partner_pada).sign, []).append(partner_pada)
-        for sign, padas in by_sign.items():
-            partner = star_point(partner_star, padas[0])
+        groups: list[StarMatch] = []
+        for quarter in (1, 2, 3, 4):
+            partner = star_point(partner_star, quarter)
             bride, groom = (own, partner) if role == "bride" else (partner, own)
-            found.append(StarMatch(index, sign, tuple(padas), match(bride, groom, version)))
+            result = match(bride, groom, version)
+            for i, group in enumerate(groups):
+                if group.sign == partner.sign and group.result == result:
+                    groups[i] = replace(group, padas=(*group.padas, quarter))
+                    break
+            else:
+                groups.append(StarMatch(index, partner.sign, (quarter,), result))
+        found.extend(groups)
     return sorted(found, key=lambda m: (not m.essential_pass, -m.result.passed, m.nakshatra))

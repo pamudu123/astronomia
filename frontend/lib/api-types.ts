@@ -1701,6 +1701,10 @@ export interface components {
             name: string;
             /** Passed */
             passed: boolean;
+            /** Medium */
+            medium: boolean;
+            /** Softened By */
+            softened_by: string[];
         };
         /** Checkout */
         Checkout: {

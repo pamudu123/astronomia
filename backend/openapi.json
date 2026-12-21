@@ -4778,13 +4778,26 @@
           "passed": {
             "type": "boolean",
             "title": "Passed"
+          },
+          "medium": {
+            "type": "boolean",
+            "title": "Medium"
+          },
+          "softened_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Softened By"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "passed"
+          "passed",
+          "medium",
+          "softened_by"
         ],
         "title": "CheckOut"
       },

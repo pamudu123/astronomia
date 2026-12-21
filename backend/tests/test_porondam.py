@@ -186,8 +186,10 @@ def test_same_star_is_flagged() -> None:
 def test_star_matches_lists_every_star_and_splits_those_across_two_signs() -> None:
     found = star_matches("anuradha", 2, "bride")
     assert {m.nakshatra for m in found} == set(range(27))
-    # Nine stars lie across two signs, so they are listed twice.
-    assert len(found) == 36
+    # Nine stars span two signs. Anuradha also splits by the exact quarter.
+    assert len(found) == 37
+    own = [m for m in found if NAKSHATRA[m.nakshatra] == "anuradha"]
+    assert {m.padas for m in own} == {(2,), (1, 3, 4)}
     krittika = sorted(
         (m for m in found if NAKSHATRA[m.nakshatra] == "krittika"), key=lambda m: m.padas
     )
@@ -415,3 +417,20 @@ def test_nadi_is_softened_for_the_same_star_in_another_pada() -> None:
     assert same_pada["nadi"] == ()
     assert other_pada["nadi"] == ("same_star_different_pada",)
     assert other_pada["gothra"] == ("different_star_or_pada",)
+
+
+@pytest.mark.parametrize("role", ["bride", "groom"])
+def test_the_star_directory_agrees_with_every_exact_quarter_in_both_roles(role: Role) -> None:
+    for star in NAKSHATRA:
+        for pada in range(1, 5):
+            own = star_point(star, pada)
+            seen: set[tuple[int, int]] = set()
+            for row in star_matches(star, pada, role):
+                for quarter in row.padas:
+                    assert (row.nakshatra, quarter) not in seen
+                    seen.add((row.nakshatra, quarter))
+                    partner = star_point(NAKSHATRA[row.nakshatra], quarter)
+                    assert row.sign == partner.sign
+                    exact = match(own, partner) if role == "bride" else match(partner, own)
+                    assert row.result == exact, (star, pada, NAKSHATRA[row.nakshatra], quarter)
+            assert len(seen) == 108

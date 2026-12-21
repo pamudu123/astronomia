@@ -125,7 +125,8 @@ def test_stars_that_match_one_star(client: TestClient) -> None:
     assert body["rashi"] == "vrischika"
     assert body["role"] == "bride"
     assert body["provisional"] is True
-    assert len(body["matches"]) == 36
+    # Anuradha has a separate row for the same quarter within its sign.
+    assert len(body["matches"]) == 37
     rohini = next(m for m in body["matches"] if m["nakshatra"] == "rohini")
     # The same pair as the quick match above.
     assert rohini["score"] == {"passed": 15, "total": 20}
@@ -250,3 +251,10 @@ def test_a_softened_factor_says_what_softens_it(client: TestClient) -> None:
             assert vashya["reason"].startswith("Neither sign")
         assert not any(f["softened_by"] for f in body["match"]["factors"] if not f["passed"])
         assert body["match"]["summary"] != "essential_fail"
+
+
+def test_directory_marks_a_softened_essential_check(client: TestClient) -> None:
+    rows = client.get("/v1/porondam/stars/ashwini?pada=1").json()["matches"]
+    row = next(m for m in rows if m["nakshatra"] == "ashlesha" and 3 in m["padas"])
+    rajju = next(c for c in row["hard_checks"] if c["id"] == "rajju")
+    assert rajju["passed"] and rajju["medium"] and rajju["softened_by"] == ["rajju_direction"]
