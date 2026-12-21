@@ -23,7 +23,7 @@
   "hero": {
     "tagline": { "sky": "The sky", "calculated": "calculated" },
     "title": "Your birth chart, read with clarity.",
-    "lead": "Your hadahan and porondam, worked out precisely and explained in plain Sinhala or English.",
+    "lead": "Make a birth chart (hadahan) or compare two charts for marriage (porondam). The rules are provisional.",
     "ctaHadahan": "Create my hadahan",
     "ctaPorondam": "Match two charts",
     "wheelLabel": "A slowly turning zodiac wheel with the twelve rashi named in Sinhala and planets in orbit"
@@ -2251,7 +2251,7 @@
     "eyebrow": "ලිත",
     "indexTitle": "Litha calendar",
     "title": "{month} litha calendar",
-    "lead": "Every day of the month at a glance: the nakatha and thithi at sunrise, Rahu kalaya and the poya days, worked out for Colombo time.",
+    "lead": "Choose a day for Colombo times. The star and lunar day are for sunrise. Rahu marks when tradition says to avoid important starts.",
     "metaTitle": "{month} litha: nakath, Rahu kalaya and poya days",
     "metaDescription": "A Sinhala litha calendar for {month}: the nakatha and thithi each day, Rahu kalaya and poya days, worked out for Colombo time.",
     "previous": "Previous month",
