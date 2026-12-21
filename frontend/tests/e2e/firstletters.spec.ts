@@ -267,7 +267,7 @@ test("a typed ceremony place must be chosen before searching", async ({ page }) 
   await expect(place).toBeFocused();
   await expect(place).toHaveAttribute("aria-invalid", "true");
   expect(posts).toHaveLength(0);
-  await page.getByRole("option").first().click();
+  await page.getByRole("listbox").getByRole("option").first().click();
   await page.locator(findDates).click();
   await expect(page.locator(firstResult)).toBeVisible();
   expect(JSON.parse(posts[0])).toMatchObject({ place_id: 1241622 });
