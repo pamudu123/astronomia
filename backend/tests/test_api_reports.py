@@ -361,3 +361,38 @@ def test_a_softened_factor_prints_as_medium_with_its_reason(client: TestClient) 
     assert "Rajju Does not pass" not in content
     assert "Rajju Medium" in content
     assert "ascending" in content
+
+
+@pytest.mark.parametrize(
+    ("star", "answer"),
+    [
+        ("mula", "Rajju needs review"),
+        ("ashlesha", "Rajju passes only by an exception"),
+    ],
+)
+def test_the_cover_names_an_essential_concern_before_the_count(
+    client: TestClient, star: str, answer: str
+) -> None:
+    reader = post(
+        client,
+        porondam({"nakshatra": "ashwini", "pada": 1}, {"nakshatra": star, "pada": 3}),
+    )
+    cover = " ".join(reader.pages[0].extract_text().split())
+    assert cover.index(answer) < cover.index("of 20 factors agree")
+    assert "Only 18 checked" in cover
+    assert "birth weekdays" in flat(reader)
+    assert "chart rulers" in flat(reader)
+
+
+def test_the_quick_pdf_explains_the_count_without_a_cover(client: TestClient) -> None:
+    paid_reports(client)
+    reader = post(
+        client,
+        porondam({"nakshatra": "anuradha", "pada": 2}, {"nakshatra": "rohini", "pada": 1}),
+    )
+    first = " ".join(reader.pages[0].extract_text().split())
+    assert "15 of 20 factors agree" in first
+    assert "Only 18 checked" in first
+    assert "2 points come from exceptions" in first
+    assert "Medium counts as a full point" in first
+    assert "birth weekdays" in first

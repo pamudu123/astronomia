@@ -243,6 +243,52 @@
   text-align: center;
 }
 
+.answer {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 740px);
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--teal);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  text-align: start;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.answer[data-concern="failed"] {
+  border-inline-start-color: var(--coral);
+}
+
+.answer[data-concern="exception"] {
+  border-inline-start-color: var(--gold);
+}
+
+.essential {
+  font-family: var(--font-display);
+  font-size: clamp(21px, 2.4vw, 27px);
+  line-height: 1.4;
+}
+
+.answerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.answerLink svg {
+  width: 18px;
+}
+
+.comparePanel:target {
+  scroll-margin-block-start: 100px;
+}
+
 /* The result's actions, at the top: the full report, the PDF, save, share and another match. */
 .topActions {
   display: flex;

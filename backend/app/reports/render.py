@@ -496,6 +496,24 @@ def render_porondam(
 
     factors = [_factor(f, table) for f in result.factors]
     hard_checks = [_factor(f, table) for f in result.hard_checks]
+    # Report the engine's count as it stands, including its exceptions.
+    all_factors = [*result.factors, *result.hard_checks]
+    checked = sum(f.checked for f in all_factors)
+    exceptions = sum(f.checked and f.passed and bool(f.softened_by) for f in all_factors)
+    failed = [c for c in result.hard_checks if not c.passed]
+    softened = [c for c in result.hard_checks if c.passed and c.softened_by]
+    essential = []
+    if len(failed) > 1:
+        essential.append(report["essential_both"])
+    elif failed:
+        name = table["porondam_factor"][failed[0].id]["name"]
+        essential.append(report["essential_attention"].format(name=name))
+    for check in softened:
+        name = table["porondam_factor"][check.id]["name"]
+        essential.append(report["essential_exception"].format(name=name))
+    if not essential:
+        essential.append(report["essential_clear"])
+    next_step = "review_next" if failed else "exception_next" if softened else "clear_next"
     # All 20 around the ring, Rajju and Vedha too, as the score counts them.
     ring = factor_ring(
         [
@@ -520,6 +538,17 @@ def render_porondam(
         "title": report["porondam_title"].format(bride=people[0]["name"], groom=people[1]["name"]),
         "people": people,
         "score": report["score"].format(passed=result.score.passed, total=result.score.total),
+        "essential_answer": ". ".join(essential),
+        "next_step": report[next_step],
+        "unchecked": report["only_checked"].format(count=checked)
+        if checked < result.score.total
+        else "",
+        "missing_effect": any(f.id == "stree_deergha" and not f.passed for f in result.factors),
+        "exceptions": report["exception_one"]
+        if exceptions == 1
+        else report["exception_points"].format(count=exceptions)
+        if exceptions
+        else "",
         "summary": result.summary_text,
         "same_star": result.same_star_text,
         "hard_checks": hard_checks,

@@ -276,6 +276,19 @@ report:
   groom: Groom
   birth_star_only: Matched by birth star only
   person_lagna: "Lagna {lagna}"
+  essential_clear: "Rajju and Vedha both pass"
+  essential_attention: "{name} needs review"
+  essential_both: "Rajju and Vedha need review"
+  essential_exception: "{name} passes only by an exception"
+  review_next: "The total cannot override an essential check that did not pass. Ask an astrologer to review it."
+  exception_next: "Traditions differ on this exception. Ask an astrologer to review it with you."
+  clear_next: "These are two traditional star checks. Read the reasons together before making a decision."
+  only_checked: "Only {count} checked"
+  missing_checks: "Dina (birth weekdays) and Graha (chart rulers) add no points without both sets of birth details. The Mars check also needs those details."
+  missing_effect: "A missing Graha result can also affect Stree Deergha, the traditional check on the bride’s wellbeing."
+  medium_point: "Medium counts as a full point."
+  exception_one: "One point comes from an exception."
+  exception_points: "{count} points come from exceptions."
   score: "{passed} of {total} factors agree"
   essential: Essential checks
   pass: Pass
@@ -289,7 +302,7 @@ report:
   charts: Rashi charts
   about: About this report
   method_hadahan: "Lahiri ayanamsa ({ayanamsa}°), whole sign houses, mean node, Swiss Ephemeris."
-  method_porondam: "Lahiri ayanamsa. The score includes Rajju and Vedha. A star-only match leaves two of the 20 checks out. A full match also uses the rising signs and birth weekdays."
+  method_porondam: "Lahiri ayanamsa. The score includes Rajju and Vedha. In a star-only match, the two unchecked factors remain in the total and add no points. A full match also uses the rising signs and birth weekdays."
   rule_sets: "Rule sets: {rules}."
   provisional: "Sidera’s rules are provisional. An astrologer has yet to verify them."
   kendara_note: "Houses run from the lagna box at the top."

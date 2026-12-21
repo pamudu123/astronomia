@@ -82,6 +82,17 @@ describe("matchContext", () => {
     expect(s.factors_agreeing.filter((f) => f.medium)).toHaveLength(1);
   });
 
+  it("names unchecked factors separately from counted exceptions for the explanation", () => {
+    const current = matchContext(quickResult, labels, "en").result;
+    expect(current).toMatchObject({ checked: 18, points_by_exception: 2 });
+    const older = structuredClone(quickResult);
+    older.match!.score.total = 16;
+    for (const factor of older.match!.factors) delete (factor as { checked?: boolean }).checked;
+    const saved = matchContext(older, labels, "en").result;
+    expect(saved).not.toHaveProperty("checked");
+    expect(saved).not.toHaveProperty("points_by_exception");
+  });
+
   it("tells a quick match apart, with no Mars check", () => {
     const s = summary(quickResult);
     expect(s.quick_match).toBe(true);

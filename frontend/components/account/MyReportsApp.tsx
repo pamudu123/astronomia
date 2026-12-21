@@ -212,7 +212,7 @@ function summaryOf(item: SavedItem, dict: Dictionary, labels: Labels): string {
   }
   const match = item.porondam!;
   const score = fill(dict.share.summaryPorondam, { passed: match.passed, total: match.total });
-  return match.mode === "quick" ? `${score} · ${dict.saved.quick}` : score;
+  return [score, match.mode === "quick" && dict.saved.quick, dict.saved.openChecks].filter(Boolean).join(" · ");
 }
 
 type CardProps = {

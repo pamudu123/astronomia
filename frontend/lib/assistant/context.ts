@@ -1,6 +1,6 @@
 import type { Labels } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { type Factor, type Person, type Porondam, isCounted } from "@/lib/porondam";
+import { type Factor, type Person, type Porondam, isCounted, scoreNotes } from "@/lib/porondam";
 
 /**
  * What the assistant sees: the page the person has open and a short summary of what is on
@@ -152,6 +152,7 @@ export function matchContext(
       provisional: true,
       // Out of 20: medium factors count as agreeing, factors not checked as not agreeing.
       score: { agree: match.score.passed, counted: match.score.total },
+      ...scoreNotes(match),
       summary: match.summary_text,
       ...(match.same_star && { same_star: match.same_star_text }),
       essential_checks: match.hard_checks.map((f) => ({

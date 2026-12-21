@@ -118,6 +118,15 @@ export type FactorState = "pass" | "medium" | "fail" | "off";
 export const stateOf = (factor: Pick<Factor, "checked" | "passed" | "medium">): FactorState =>
   !isCounted(factor) ? "off" : !factor.passed ? "fail" : factor.medium ? "medium" : "pass";
 
+/** Count each point once, including Rajju. Keep historical denominators as saved. */
+export function scoreNotes(match: Match) {
+  const all = [...match.factors, ...match.hard_checks];
+  if (match.score.total !== all.length || all.some(f => typeof f.checked !== "boolean")) return null;
+  const checked = all.filter(isCounted);
+  const exceptions = checked.filter(f => f.passed && f.softened_by?.length);
+  return { checked: checked.length, points_by_exception: exceptions.length };
+}
+
 /** A factor that could not be checked (it needs the birth dates) shows only under "all". */
 export function filterFactors(factors: Factor[], filter: FactorFilter): Factor[] {
   if (filter === "agree") return factors.filter((f) => isCounted(f) && f.passed);

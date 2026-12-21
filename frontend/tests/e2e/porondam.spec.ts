@@ -1071,3 +1071,44 @@ test("a failed access recheck after a session change closes the old paid report"
   await expect(top.locator('[data-version="full"]')).toBeVisible();
   await expect(top.locator("[data-check-failed]")).toHaveCount(0);
 });
+
+for (const concern of ["clear", "rajju", "vedha", "exception"] as const) {
+  test("the first match answer explains the essential checks and the count " + concern, async ({ page }) => {
+    await mockBackend(page, "en", "porondam-quick-en.json");
+    const quick = JSON.parse(fixture("porondam-quick-en.json"));
+    const [rajju, vedha] = quick.match.hard_checks;
+    if (concern === "rajju" || concern === "vedha") {
+      const failed = concern === "rajju" ? rajju : vedha;
+      failed.passed = false;
+      quick.match.score.passed--;
+      quick.match.summary = "essential_fail";
+    } else if (concern === "exception") {
+      rajju.medium = true;
+      rajju.softened_by = ["rajju_direction"];
+      rajju.softened_text = ["The stars run in opposite directions."];
+    }
+    await page.route("**/api/v1/porondam", route => route.fulfill({ json: quick }));
+    await page.goto("/en/porondam");
+    await quickForm(page);
+    await page.getByRole("button", { name: "Match the charts" }).click();
+    await expect(page.locator('[data-panel="factors"]')).toBeVisible();
+    const answer = page.locator("[data-match-answer]");
+    await expect(answer.locator("[data-essential]")).toBeInViewport({ ratio: 1 });
+    const expected = {
+      clear: "Rajju and Vedha both pass",
+      rajju: "Rajju needs review",
+      vedha: "Vedha needs review",
+      exception: "Rajju passes only by an exception",
+    };
+    await expect(answer.locator("[data-essential]")).toContainText(expected[concern]);
+    await expect(answer).toContainText(quick.match.score.passed + " of 20 factors agree");
+    await expect(answer).toContainText("Only 18 checked");
+    await expect(answer).toContainText("birth weekdays");
+    await expect(answer).toContainText("chart rulers");
+    await expect(answer).toContainText("Medium counts as a full point");
+    await expect(answer).toContainText((concern === "exception" ? "3" : "2") + " points come from exceptions");
+    await expect(answer).toContainText("provisional");
+    const first = await page.locator("[data-match-answer], [data-born], main button").first().getAttribute("data-match-answer");
+    expect(first).not.toBeNull();
+  });
+}

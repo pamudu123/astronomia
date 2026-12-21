@@ -521,6 +521,22 @@
       "notFound": "A place was not found. Please search again."
     },
     "result": {
+      "pointsGuide": "This counts how many checks agree. A score cannot predict a marriage.",
+      "essentialLink": "See both checks",
+      "legacyChecks": "This earlier report uses its original count. Open the checks below to see what was included.",
+      "exceptionPoints": "{count} points come from exceptions.",
+      "exceptionOne": "One point comes from an exception.",
+      "mediumPoint": "Medium counts as a full point.",
+      "missingEffect": "A missing Graha result can also affect Stree Deergha, the traditional check on the bride’s wellbeing.",
+      "missingChecks": "Dina (birth weekdays) and Graha (chart rulers) add no points without both sets of birth details. The Mars check also needs those details.",
+      "onlyChecked": "Only {count} checked",
+      "clearNext": "These are two traditional star checks. Read the reasons together before making a decision.",
+      "exceptionNext": "Traditions differ on this exception. Ask an astrologer to review it with you.",
+      "reviewNext": "The total cannot override an essential check that did not pass. Ask an astrologer to review it.",
+      "essentialException": "{name} passes only by an exception",
+      "essentialBoth": "Rajju and Vedha need review",
+      "essentialAttention": "{name} needs review",
+      "essentialClear": "Rajju and Vedha both pass",
       "title": "{bride} and {groom}",
       "agree": "of {total} agree",
       "scoreLabel": "{passed} of {total} factors agree",
@@ -789,6 +805,7 @@
     "deletedText": "Nobody can open it now. Nothing from it is kept."
   },
   "saved": {
+    "openChecks": "Open to check Rajju and Vedha",
     "salesRecord": "Sales records stay on file without the account link.",
     "save": "Save",
     "saving": "Saving…",

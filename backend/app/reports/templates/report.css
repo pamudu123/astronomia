@@ -312,11 +312,19 @@ html[lang="si"] .cover-label {
   position: absolute;
   left: 0;
   right: 0;
-  top: 186mm;
+  top: 176mm;
   text-align: center;
   font-family: "Marcellus", "Noto Sans Sinhala";
   font-size: 18pt;
   color: #f4f1ea;
+}
+
+.cover-score .cover-check {
+  color: #e8b84b;
+  font-size: 12pt;
+  line-height: 1.5;
+  margin: 1mm auto;
+  max-width: 150mm;
 }
 
 .back-cover {

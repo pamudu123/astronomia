@@ -35,6 +35,7 @@ import {
   fetchTimeline,
   filterFactors,
   isCounted,
+  scoreNotes,
   stateOf,
 } from "@/lib/porondam";
 
@@ -195,7 +196,19 @@ function PorondamResultPage({
   const nameOf = (person: Person, fallback: string) => person.name || fallback;
   const factorName = (factor: Factor) => labels.porondam_factor[factor.id];
   const uncounted = match.factors.filter((factor) => !isCounted(factor)).length;
-  const anyMedium = match.factors.some((factor) => stateOf(factor) === "medium");
+  const anyMedium = [...match.factors, ...match.hard_checks].some((factor) => stateOf(factor) === "medium");
+  const notes = scoreNotes(match);
+  const failed = match.hard_checks.filter(check => !check.passed);
+  const exceptions = match.hard_checks.filter(check => check.passed && check.softened_by?.length);
+  const concerns = [
+    ...(failed.length > 1 ? [t.essentialBoth]
+      : failed.map(check => fill(t.essentialAttention, { name: factorName(check).name }))),
+    ...exceptions.map(check => fill(t.essentialException, { name: factorName(check).name })),
+  ];
+  const essential = concerns.length ? concerns.join(". ") : t.essentialClear;
+  const nextStep = failed.length ? t.reviewNext : exceptions.length ? t.exceptionNext : t.clearNext;
+  const limited = notes && notes.checked < match.score.total;
+  const score = fill(t.scoreLabel, { passed: match.score.passed, total: match.score.total });
 
   // Each person's card: who they are, when they were born (on their own match only: a shared
   // page has no birth details), and their birth star, Moon sign and lagna.
@@ -232,6 +245,23 @@ function PorondamResultPage({
       <section className={`rise ${styles.couple}`}>
         <VersionBadge />
         <h1 className={`display ${styles.title}`}>{title}</h1>
+        <div className={styles.answer} data-match-answer data-concern={failed.length ? "failed" : exceptions.length ? "exception" : "clear"}>
+          <p className={styles.essential} data-essential>{essential}</p>
+          <p><strong>{score}.</strong> {nextStep}</p>
+          {limited && (
+            <p className={styles.small}>
+              <strong>{fill(t.onlyChecked, { count: notes.checked })}.</strong> {t.missingChecks}
+            </p>
+          )}
+          {!notes && <p className={styles.small}>{t.legacyChecks}</p>}
+          {anyMedium && <p className={styles.small}>
+            {t.mediumPoint}{" "}
+            {notes && notes.points_by_exception > 0 && (notes.points_by_exception === 1
+              ? t.exceptionOne : fill(t.exceptionPoints, { count: notes.points_by_exception }))}
+          </p>}
+          <p className={styles.small}>{t.provisional}</p>
+          <a className={styles.answerLink} href="#essential-checks">{t.essentialLink} <ArrowRight /></a>
+        </div>
         {([bride, groom] as const).map((who, index) =>
           who.time_check && !who.time_check.stable ? (
             <p key={index} className={styles.note} data-time-warning={index === 0 ? "bride" : "groom"}>
@@ -266,10 +296,7 @@ function PorondamResultPage({
                   request={report}
                   title={title}
                   anonTitle={share.anonPorondam}
-                  summary={fill(share.summaryPorondam, {
-                    passed: match.score.passed,
-                    total: match.score.total,
-                  })}
+                  summary={[essential, score, limited && fill(t.onlyChecked, { count: notes.checked })].filter(Boolean).join(" · ")}
                   hasNames={Boolean(bride.name || groom.name)}
                   names={title}
                   plural
@@ -331,8 +358,7 @@ function PorondamResultPage({
           <h2 id="compare-title" className={`display ${styles.summaryTitle}`}>
             {t.compareTitle}
           </h2>
-          <p className="soft">{t.guide}</p>
-          <p className={styles.small}>{t.provisional}</p>
+          <p className="soft">{t.pointsGuide}</p>
           {match.same_star_text && <p className={styles.note}>{match.same_star_text}</p>}
           <AiExplain chapters={MATCH_PLACES.result} lang={lang} facts={facts} />
         </div>
@@ -371,10 +397,13 @@ function PorondamResultPage({
               {anyMedium && <p className={styles.small}>{t.mediumNote}</p>}
               {uncounted > 0 && <p className={styles.small}>{fill(t.notCountedCount, { count: uncounted })}</p>}
             </MatchGlance>
+            {limited && match.factors.some(f => f.id === "stree_deergha" && !f.passed) && (
+              <p className={styles.small}>{t.missingEffect}</p>
+            )}
             <p className={styles.small}>{t.factorsNote}</p>
           </article>
 
-          <article className={styles.comparePanel} data-panel="checks">
+          <article id="essential-checks" className={styles.comparePanel} data-panel="checks" tabIndex={-1}>
             <span className={styles.panelLabel}>{t.checksPanel}</span>
             <p className={`display ${styles.panelCount}`}>{t.checksNames}</p>
             <ul className={styles.checkRows}>
@@ -399,7 +428,7 @@ function PorondamResultPage({
                 </li>
               ))}
             </ul>
-            <p className={styles.small}>{t.checksNote}</p>
+            <p className={styles.small}>{notes ? t.checksNote : t.legacyChecks}</p>
             <AiExplain chapters={MATCH_PLACES.serious} lang={lang} facts={facts} />
           </article>
         </div>
