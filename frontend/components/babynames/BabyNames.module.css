@@ -185,6 +185,17 @@
   font-weight: 700;
 }
 
+.family summary {
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.family[open] > :not(summary) {
+  margin-block-start: 12px;
+}
+
 .extra {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
