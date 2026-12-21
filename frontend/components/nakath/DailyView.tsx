@@ -9,7 +9,7 @@ import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
 import type { Place } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { failureText } from "@/lib/request";
-import { COLOMBO, type Panchanga, type PanchangaPart, type PlaceChoice, fetchPanchanga, hasNakathDay } from "@/lib/nakath";
+import { COLOMBO, NAKATH_YEARS, type Panchanga, type PanchangaPart, type PlaceChoice, fetchPanchanga, hasNakathDay } from "@/lib/nakath";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -134,7 +134,7 @@ export function DailyView({ lang, t, day, initial }: Props) {
         className={`${styles.controls} ${styles.dayForm}`}
         onSubmit={(event) => {
           event.preventDefault();
-          if (picked) router.push(`/${lang}/nakath/${picked}`);
+          if (hasNakathDay(picked)) router.push(`/${lang}/nakath/${picked}`);
         }}
       >
         <div className={styles.control}>
@@ -152,7 +152,20 @@ export function DailyView({ lang, t, day, initial }: Props) {
           <label htmlFor="nakath-date" className={styles.label}>
             {t.date}
           </label>
-          <input id="nakath-date" className={styles.input} type="date" value={picked} onChange={(e) => setPicked(e.target.value)} />
+          <input
+            id="nakath-date"
+            className={styles.input}
+            type="date"
+            min={NAKATH_YEARS.first + "-01-01"}
+            max={NAKATH_YEARS.last + "-12-31"}
+            required
+            aria-describedby="nakath-date-hint"
+            value={picked}
+            onChange={(e) => setPicked(e.target.value)}
+          />
+          <span id="nakath-date-hint" className={styles.small}>
+            {NAKATH_YEARS.first}–{NAKATH_YEARS.last}
+          </span>
         </div>
         <div className={styles.action}>
           <span className={styles.label} aria-hidden="true">
