@@ -24,7 +24,7 @@ from app.api.charts import (
     build_hadahan,
     time_check_out,
 )
-from app.api.porondam import PorondamResponse, build_porondam
+from app.api.porondam import PorondamResponse, build_porondam, match_summary
 from app.api.report_requests import NEEDS_CHOICE, HadahanReport, PorondamReport
 from app.api.timeresolve import TimeResolveResponse
 from app.engine.chart import TimeSensitivity
@@ -232,6 +232,8 @@ def open_porondam(snapshot: dict[str, Any], lang: Lang) -> PorondamResponse:
     result = PorondamResponse.model_validate(snapshot["result"][lang])
     if result.match:
         result.match.provisional = True
+        if {check.id for check in result.match.hard_checks} == {"rajju", "vedha"}:
+            result.match.summary_text = match_summary(result.match, lang)
         # Use today's explanation of the same exception. Preserve every recorded
         # decision and keep the saved text for versions with unfamiliar codes.
         explanations = labels(lang)["porondam_softening"]

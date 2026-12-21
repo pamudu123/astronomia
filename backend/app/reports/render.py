@@ -9,7 +9,13 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from app.api.charts import ChartOut, HadahanBuild, HadahanRequest, KujaOut, chart_out
 from app.api.marriage import DeeperOut
-from app.api.porondam import FactorOut, PersonOut, PorondamBuild
+from app.api.porondam import (
+    FactorOut,
+    PersonOut,
+    PorondamBuild,
+    essential_answer,
+    score_explanation,
+)
 from app.engine.zodiac import RASHI
 from app.explain.labels import Lang, labels
 from app.reports.artwork import chapter_uri, cover_uri, glyph, rashi_uri, section_uris
@@ -503,20 +509,7 @@ def render_porondam(
     all_factors = [*result.factors, *result.hard_checks]
     checked = sum(f.checked for f in all_factors)
     exceptions = sum(f.checked and f.passed and bool(f.softened_by) for f in all_factors)
-    failed = [c for c in result.hard_checks if not c.passed]
-    softened = [c for c in result.hard_checks if c.passed and c.softened_by]
-    essential = []
-    if len(failed) > 1:
-        essential.append(report["essential_both"])
-    elif failed:
-        name = table["porondam_factor"][failed[0].id]["name"]
-        essential.append(report["essential_attention"].format(name=name))
-    for check in softened:
-        name = table["porondam_factor"][check.id]["name"]
-        essential.append(report["essential_exception"].format(name=name))
-    if not essential:
-        essential.append(report["essential_clear"])
-    next_step = "review_next" if failed else "exception_next" if softened else "clear_next"
+    essential, next_step = essential_answer(result, lang)
     # All 20 around the ring, Rajju and Vedha too, as the score counts them.
     ring = factor_ring(
         [
@@ -541,7 +534,7 @@ def render_porondam(
         "title": report["porondam_title"].format(bride=people[0]["name"], groom=people[1]["name"]),
         "people": people,
         "score": report["score"].format(passed=result.score.passed, total=result.score.total),
-        "essential_answer": ". ".join(essential),
+        "essential_answer": essential,
         "next_step": report[next_step],
         "unchecked": report["only_checked"].format(count=checked)
         if checked < result.score.total
@@ -552,7 +545,7 @@ def render_porondam(
         else report["exception_points"].format(count=exceptions)
         if exceptions
         else "",
-        "summary": result.summary_text,
+        "summary": score_explanation(result, lang),
         "same_star": result.same_star_text,
         "hard_checks": hard_checks,
         "factors": factors,

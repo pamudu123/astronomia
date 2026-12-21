@@ -83,7 +83,7 @@ class FactorOut(BaseModel):
     hard: bool
     passed: bool
     # False when the match lacks what the factor needs (the birth weekdays need full birth
-    # details). It is then not counted, and passed means nothing.
+    # details). Keep it in the denominator without awarding a point.
     checked: bool = True
     facts: dict[str, str | int]
     reason: str
@@ -123,6 +123,50 @@ class MatchOut(BaseModel):
     summary_text: str
     same_star: bool
     same_star_text: str | None
+
+
+def essential_answer(result: MatchOut, lang: Lang) -> tuple[str, str]:
+    """Explain the recorded checks before the total, including passes by exception."""
+    table = labels(lang)
+    report = table["report"]
+    failed = [c for c in result.hard_checks if not c.passed]
+    softened = [c for c in result.hard_checks if c.passed and c.softened_by]
+    essential = []
+    if len(failed) > 1:
+        essential.append(report["essential_both"])
+    elif failed:
+        name = table["porondam_factor"][failed[0].id]["name"]
+        essential.append(report["essential_attention"].format(name=name))
+    for check in softened:
+        name = table["porondam_factor"][check.id]["name"]
+        essential.append(report["essential_exception"].format(name=name))
+    if not essential:
+        essential.append(report["essential_clear"])
+    next_step = "review_next" if failed else "exception_next" if softened else "clear_next"
+    return ". ".join(essential), next_step
+
+
+def score_explanation(result: MatchOut, lang: Lang) -> str:
+    # The legacy minority_pass code groups all non-majorities together.
+    # Explain the actual numbers, including ties and older totals.
+    if any(not check.passed for check in result.hard_checks):
+        key = "summary_essential_fail"
+    elif 2 * result.score.passed == result.score.total:
+        key = "summary_half"
+    elif 2 * result.score.passed > result.score.total:
+        key = "summary_majority_pass"
+    else:
+        key = "summary_minority_pass"
+    return reason(lang, key, section="porondam_reason")
+
+
+def match_summary(result: MatchOut, lang: Lang) -> str:
+    answer, _ = essential_answer(result, lang)
+    lines = [answer + ".", score_explanation(result, lang)]
+    checked = sum(f.checked for f in [*result.hard_checks, *result.factors])
+    if checked < result.score.total:
+        lines.append(labels(lang)["report"]["only_checked"].format(count=checked) + ".")
+    return " ".join(lines)
 
 
 class PorondamResponse(BaseModel):
@@ -239,12 +283,14 @@ def build_porondam(body: PorondamRequest, db: Path) -> PorondamBuild:
         # All 20 count in the denominator. Two are unchecked without full details.
         factors=[_factor_out(f, lang) for f in result.factors if not f.hard],
         summary=result.summary,
-        summary_text=reason(lang, f"summary_{result.summary}", section="porondam_reason"),
+        summary_text="",
         same_star=result.same_star,
         same_star_text=reason(lang, "same_star", section="porondam_reason")
         if result.same_star
         else None,
     )
+
+    match_out.summary_text = match_summary(match_out, lang)
 
     kuja = None
     if b_chart is not None and g_chart is not None:
