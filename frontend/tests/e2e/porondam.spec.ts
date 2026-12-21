@@ -1211,3 +1211,40 @@ test("consent for a full match resets for a different birth date", async ({ page
   await expect(consent).toBeFocused();
   expect(requests).toHaveLength(0);
 });
+
+test("wedding times explain when to begin and keep the reasons available", async ({ page }) => {
+  const section = await openMatch(page);
+  await page.route("**/api/v1/wedding-nakath", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("wedding-quick-en.json") }),
+  );
+  await section.getByRole("button", { name: "Find dates" }).click();
+  const found = section.locator("[data-found]");
+  await expect(found).toContainText("before the end time");
+  const first = found.locator("[data-date]").first();
+  const why = first.locator("details").first();
+  await why.locator("summary").click();
+  await expect(why).toContainText("rising sign");
+  await expect(why).toContainText("lunar day");
+});
+
+test("wedding shows the clock offset for each date across a summer clock change", async ({ page }) => {
+  const section = await openMatch(page);
+  const data = JSON.parse(fixture("wedding-quick-en.json"));
+  data.place = { id: 2643743, name: "London", timezone: "Europe/London", offset: "UTC+00:00" };
+  const dates = data.ceremonies[0].suggestions;
+  const one = dates[0];
+  dates.splice(0, dates.length,
+    { ...one, date: "2027-03-10", date_text: "10 March 2027",
+      start: { date: "2027-03-10", clock: "10:03", local: "2027-03-10T10:03:00Z", utc: "2027-03-10T10:03:00Z" },
+      end: { date: "2027-03-10", clock: "10:23", local: "2027-03-10T10:23:00Z", utc: "2027-03-10T10:23:00Z" } },
+    { ...one, date: "2027-04-14", date_text: "14 April 2027",
+      start: { date: "2027-04-14", clock: "10:03", local: "2027-04-14T10:03:00+01:00", utc: "2027-04-14T09:03:00Z" },
+      end: { date: "2027-04-14", clock: "10:23", local: "2027-04-14T10:23:00+01:00", utc: "2027-04-14T09:23:00Z" } },
+  );
+  data.ceremonies = data.ceremonies.slice(0, 1);
+  await page.route("**/api/v1/wedding-nakath", (route) => route.fulfill({ json: data }));
+  await section.getByRole("button", { name: "Find dates" }).click();
+  await expect(section.locator('[data-date="2027-03-10"]')).toContainText("UTC+00:00");
+  await expect(section.locator('[data-date="2027-04-14"]')).toContainText("UTC+01:00");
+  await expect(section).not.toContainText("London (UTC+00:00)");
+});

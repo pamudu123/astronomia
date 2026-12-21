@@ -185,6 +185,12 @@ The biggest risks were an old guest session able to move a linked account's paid
 | P10e | High | Withdrawing consent while a personal year or planet-change reading loads still opens that child’s forecast. Both failed in both sizes. | Apply the same cancellation and result checks in the embedded birth forms. |
 | B29 | High | If a lookup for the default Colombo location returns only Kandy, Kendara sends Kandy into the next chart even though the dates were calculated for Colombo. | Only hand over a matching place. Otherwise keep the matches visible with a way to choose a place. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R13 | High | At 02:30 on 1 January 1996 in Kandy, searching from 1996 onward misses the 01:30 birth found by searching that day. The open end uses UTC’s date to make a local midnight. | Limit an open search to the supplied instant. Preserve the earlier version and measure the difference. |
+| B30 | High | A single-day miss rules out all births since 1900. The 1996 search describes 1997 as searched and calls all windows UTC+06:00, including May when the offset went from +05:30 to +06:30. | Keep the existing exclusive limit for clients. Report the last day covered separately and use the clocks on each window. |
+| B31 | High | For London, 2 of 8 first-letters dates and 6 of 10 wedding dates from a February 2027 search use UTC+01:00, but the headings explicitly label all times UTC+00:00. | Show each offset in a list that spans a clock change. Continue to show one offset when all suggestions agree. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

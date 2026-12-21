@@ -382,3 +382,20 @@ test("baby letters require new permission when replacing a full birth date", asy
   await date.fill("2022-10-14");
   await expect(consentBox(page)).not.toBeChecked();
 });
+
+test("a change of rising sign alone does not suggest another name letter", async ({ page }) => {
+  await mockBackend(page, "en");
+  const result = JSON.parse(fixture("baby-birth-en.json"));
+  result.chart.time_check = {
+    ...result.chart.time_check, stable: false, lagna_changes_within: 5,
+    reason: "The rising sign (lagna) may change with a 5-minute difference.",
+  };
+  expect(result.nearby).toHaveLength(0);
+  await page.route("**/api/v1/baby/letters", (route) => route.fulfill({ json: result }));
+  await page.goto("/en/baby-names");
+  await enterBirth(page, "2024-01-18", "11:50", "Find the letters");
+  const check = page.locator('[data-card="time-check"]');
+  await expect(check).toContainText("rising sign");
+  await expect(check).toContainText("letter stays the same");
+  await expect(check).not.toContainText("pada next to it");
+});

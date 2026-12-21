@@ -283,3 +283,28 @@ test("first letters require new permission when replacing a full birth date", as
   await date.fill("2022-10-14");
   await expect(consentBox(page)).not.toBeChecked();
 });
+
+test("first letters shows the clock offset for each date across a summer clock change", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  const data = JSON.parse(fixture("first-letters-full-en.json"));
+  data.place = { id: 2643743, name: "London", timezone: "Europe/London", offset: "UTC+00:00" };
+  const dates = data.suggestions;
+  const one = dates[0];
+  dates.splice(0, dates.length,
+    { ...one, date: "2027-03-10", date_text: "10 March 2027",
+      start: { date: "2027-03-10", clock: "10:03", local: "2027-03-10T10:03:00Z", utc: "2027-03-10T10:03:00Z" },
+      end: { date: "2027-03-10", clock: "10:23", local: "2027-03-10T10:23:00Z", utc: "2027-03-10T10:23:00Z" } },
+    { ...one, date: "2027-04-14", date_text: "14 April 2027",
+      start: { date: "2027-04-14", clock: "10:03", local: "2027-04-14T10:03:00+01:00", utc: "2027-04-14T09:03:00Z" },
+      end: { date: "2027-04-14", clock: "10:23", local: "2027-04-14T10:23:00+01:00", utc: "2027-04-14T09:23:00Z" } },
+  );
+  data.last = "2027-04-30";
+  await page.route("**/api/v1/first-letters", (route) => route.fulfill({ json: data }));
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  await page.locator(findDates).click();
+  const section = page.locator(firstResult);
+  await expect(section.locator('[data-date="2027-03-10"]')).toContainText("UTC+00:00");
+  await expect(section.locator('[data-date="2027-04-14"]')).toContainText("UTC+01:00");
+  await expect(section).not.toContainText("London (UTC+00:00)");
+});
