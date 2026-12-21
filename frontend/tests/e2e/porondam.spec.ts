@@ -1048,3 +1048,26 @@ test("a minor's date cannot be previewed, matched or kept on this device", async
   expect(sent).toEqual([]);
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("2017-04-19");
 });
+
+test("a failed access recheck after a session change closes the old paid report", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  let unknown = false;
+  await page.route("**/api/v1/reports/access", (route) =>
+    unknown ? route.fulfill({ status: 503 }) : route.fulfill({
+      json: { ...OPEN_ACCESS, paid: true, paid_reports: true, account: "guest" },
+    }),
+  );
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  await submitMatch(page);
+  const top = page.locator("main > section").first();
+  await expect(top.locator('[data-version="full"]')).toBeVisible();
+  unknown = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("sidera:saved-changed")));
+  await expect(top.locator("[data-check-failed]")).toBeVisible();
+  await expect(top.locator('[data-version="full"]')).toHaveCount(0);
+  unknown = false;
+  await top.getByRole("button", { name: "Check again" }).click();
+  await expect(top.locator('[data-version="full"]')).toBeVisible();
+  await expect(top.locator("[data-check-failed]")).toHaveCount(0);
+});

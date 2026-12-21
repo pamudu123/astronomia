@@ -42,6 +42,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 | B04 | High | Kandy 19 April 1995 at 23:55 shows Jyeshtha above the form and Mula in the actual preview. The decoration uses a rough orbit at Colombo noon even after the precise birth is known. | Keep the phase illustration and use only the preview's star. |
 | B05 | Medium | While the second lookup is pending, a change from 19 April 1995 to 19 August 1996 keeps UTC+05:30 under the Kandy form. It should be UTC+06:30. | Bind the displayed offset and star to the current inputs and handle a slow response. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P07 | High | A full report still says it is paid and shows its extra sections after a session change and a failed check. Both browser sizes failed the retry test. | Drop the previous answer on failure, guard late responses and offer the existing retry. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

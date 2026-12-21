@@ -80,8 +80,8 @@ export function ReportAccessProvider({
   children: ReactNode;
 }) {
   const key = JSON.stringify(report);
-  const [found, setFound] = useState<{ key: string; access: Access } | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  // One answer per report. A failed recheck replaces any earlier permission.
+  const [found, setFound] = useState<{ key: string; access: Access | null } | null>(null);
   // Asked again when the sign in changes (back from Google, signed out), which lib/account.ts
   // announces, and when the tab comes back into view.
   const [asked, setAsked] = useState(0);
@@ -95,9 +95,11 @@ export function ReportAccessProvider({
   useEffect(() => {
     const controller = new AbortController();
     fetchAccess(JSON.parse(key) as ReportRequest, { signal: controller.signal })
-      .then((access) => setFound({ key, access }))
+      .then((access) => {
+        if (!controller.signal.aborted) setFound({ key, access });
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(key);
+        if (!controller.signal.aborted) setFound({ key, access: null });
       })
       .finally(() => {
         if (!controller.signal.aborted) setRetrying(false);
@@ -112,12 +114,12 @@ export function ReportAccessProvider({
   const value = useMemo<Value>(() => {
     const parsed = JSON.parse(key) as ReportRequest;
     const rest = { report: parsed, kind: parsed.kind, kuja, buy, set, retry, retrying };
-    if (found?.key === key) return { ...rest, access: { state: "ready", access: found.access } };
+    if (found?.key !== key) return { ...rest, access: { state: "loading" } };
     // No answer from the backend: the free result shows, with a way to ask again (FullReport).
     // The server would refuse anything paid until it can check.
-    if (failed === key) return { ...rest, access: { state: "failed" } };
-    return { ...rest, access: { state: "loading" } };
-  }, [found, failed, key, kuja, buy, set, retry, retrying]);
+    if (!found.access) return { ...rest, access: { state: "failed" } };
+    return { ...rest, access: { state: "ready", access: found.access } };
+  }, [found, key, kuja, buy, set, retry, retrying]);
 
   return (
     <ReportAccessContext value={value}>
@@ -187,7 +189,9 @@ function SharedAccess({ kind, children }: { kind: ReportRequest["kind"]; childre
   useEffect(() => {
     const controller = new AbortController();
     fetchPaidReportsOn(kind, { signal: controller.signal })
-      .then(setOn)
+      .then((active) => {
+        if (!controller.signal.aborted) setOn(active);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setOn("failed"); // as above: the free result
       })
