@@ -342,7 +342,9 @@ def _new_report(body: HadahanReport | PorondamReport, db: Path) -> NewReport:
             "groom": en["groom"]["name"],
             "passed": en["match"]["score"]["passed"],
             "total": en["match"]["score"]["total"],
-            "mode": en["bride"]["mode"],
+            "mode": "quick"
+            if any(en[role]["mode"] == "quick" for role in ("bride", "groom"))
+            else "full",
         }
         rules = en["match"]["rule_set"]
     return NewReport(

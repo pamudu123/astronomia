@@ -367,8 +367,8 @@ class AccountStore:
                     "updated_at = ? WHERE id = ?",
                     (purchase_id, self._ts(now), existing[0]),
                 )
-                return self._summary((*existing[:5], purchase_id, None)), False
-            return self._summary(existing), False
+                return self._summary((*existing[:5], purchase_id, None), report.input), False
+            return self._summary(existing, report.input), False
         paid = purchase_id is not None
         same_kind = "purchase_id IS NOT NULL" if paid else "purchase_id IS NULL"
         (count,) = self._run(
@@ -404,13 +404,20 @@ class AccountStore:
         summary = SavedSummary(report_id, report.kind, "", report.summary, now, paid, expires_at)
         return summary, True
 
-    def _summary(self, row: Sequence[Any]) -> SavedSummary:
+    def _summary(self, row: Sequence[Any], request: dict[str, Any]) -> SavedSummary:
         report_id, kind, title, summary, created, purchase_id, expires = row
+        details = self._read_json(summary)
+        # Old cards copied only the bride's mode. A single star-only side
+        # makes a quick match. Keep both the stored card and snapshot intact.
+        if kind == "porondam" and details.get("mode") == "full":
+            match = request.get("match", {})
+            if any("nakshatra" in match.get(role, {}) for role in ("bride", "groom")):
+                details = {**details, "mode": "quick"}
         return SavedSummary(
             self._read_id(report_id),
             kind,
             title,
-            self._read_json(summary),
+            details,
             self._read_ts(created),
             purchase_id is not None,
             self._read_ts_or_none(expires),
@@ -421,11 +428,12 @@ class AccountStore:
             self._delete_expired(db, user_id, self.clock())
             rows = self._run(
                 db,
-                "SELECT id, kind, title, summary, created_at, purchase_id, expires_at "
+                "SELECT id, kind, title, summary, created_at, purchase_id, expires_at, "
+                "CASE WHEN kind = 'porondam' THEN input END "
                 "FROM {saved_reports} WHERE user_id = ? ORDER BY created_at DESC, id",
                 (user_id,),
             ).fetchall()
-        return [self._summary(row) for row in rows]
+        return [self._summary(row[:7], self._read_json(row[7]) if row[7] else {}) for row in rows]
 
     def count_saved(self, user_id: str) -> int:
         with self._connect() as db:
@@ -463,14 +471,15 @@ class AccountStore:
             ).fetchone()
         if row is None:
             return None
-        summary = self._summary(row[:7])
+        request = self._read_json(row[7])
+        summary = self._summary(row[:7], request)
         return SavedReport(
             id=summary.id,
             kind=summary.kind,
             title=summary.title,
             summary=summary.summary,
             created_at=summary.created_at,
-            input=self._read_json(row[7]),
+            input=request,
             snapshot=self._read_json(row[8]),
             paid=summary.paid,
             expires_at=summary.expires_at,
@@ -487,7 +496,11 @@ class AccountStore:
                 "FROM {saved_reports} WHERE user_id = ? AND kind = ? ORDER BY created_at DESC, id",
                 (user_id, kind),
             ).fetchall()
-        return [(self._summary(row[:7]), self._read_json(row[7])) for row in rows]
+        items = []
+        for row in rows:
+            request = self._read_json(row[7])
+            items.append((self._summary(row[:7], request), request))
+        return items
 
     def rename(self, user_id: str, report_id: str, title: str) -> bool:
         now = self.clock()

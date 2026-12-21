@@ -380,3 +380,23 @@ def test_confirmation_only_reaches_the_live_buyer_copy(store: AccountStore, cloc
     assert store.confirm_purchase(other, "hash-a", order) is None
     assert store.get_saved(other, different.id) is None
     assert store.get_saved(user, purchase.id) is not None
+
+
+def test_old_paid_mixed_match_card_recovers_its_mode(store: AccountStore) -> None:
+    user = new_user(store)
+    original = NewReport(
+        kind="porondam",
+        input={"match": {"bride": {"date": "1995-04-19"}, "groom": {"nakshatra": "ashwini"}}},
+        input_hash="old-mixed-match",
+        snapshot={"match": {"score": {"passed": 15, "total": 20}}},
+        summary={"mode": "full"},
+        rules="porondam_si_v3",
+    )
+    saved, _ = store.save(user, original, limit=10, purchase_id=str(uuid.uuid4()))
+    assert store.list_saved(user)[0].summary["mode"] == "quick"
+    opened = store.get_saved(user, saved.id)
+    assert opened and opened.paid and opened.summary["mode"] == "quick"
+    assert opened.snapshot == original.snapshot
+    assert store.saved_inputs(user, "porondam")[0][0].summary["mode"] == "quick"
+    again, created = store.save(user, original, limit=10)
+    assert not created and again.id == saved.id and again.summary["mode"] == "quick"

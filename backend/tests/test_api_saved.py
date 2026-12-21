@@ -469,3 +469,15 @@ def production(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 def test_production_needs_postgresql() -> None:
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         create_app()
+
+
+@pytest.mark.parametrize("role", ["bride", "groom"])
+def test_one_star_only_makes_a_saved_quick_match(me: TestClient, role: str) -> None:
+    request = porondam()
+    request["match"][role] = {"name": "S", "nakshatra": "ashwini", "pada": 1}
+    created = save(me, request)
+    listed = me.get("/v1/saved").json()["reports"][0]
+    detail = me.get(f"/v1/saved/{created['id']}").json()
+    assert detail["porondam_result"]["kuja"] is None
+    for card in (created, listed, detail):
+        assert card["porondam"]["mode"] == "quick"

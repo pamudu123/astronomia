@@ -96,6 +96,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B14 | Medium | Opening chat twice while the first reply is held changed the display from one question left back to three. | Apply only the latest status for the active report and limit the waiting time. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B15 | Medium | Saving a chart for the bride and only the groom’s star labels a partial match as full. Swapping their input types labels it quick. The API returns no Mars result either way. | Use both input types for the label on new and previously saved reports. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
