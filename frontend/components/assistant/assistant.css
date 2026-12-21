@@ -40,6 +40,13 @@
   --sidebar-width: var(--sidera-panel-width, 400px) !important;
 }
 
+/* The library leaves the closed sidebar mounted. Keep it outside the tab order as well
+   as the accessibility tree, and keep its shadow off the reading. */
+.assistant-theme .copilotKitSidebar[aria-hidden="true"] {
+  visibility: hidden;
+  box-shadow: none;
+}
+
 /* The drag edge: invisible until hovered, then a thin sky line with a grip in the middle. */
 .sidera-resize {
   position: fixed;
@@ -178,11 +185,10 @@ html.sidera-resizing body {
   align-items: center;
   gap: 6px;
   margin: 2px 0 0;
-  overflow: hidden;
   font-size: 0.8rem;
+  line-height: 1.55;
   color: var(--ink-soft);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* A small live dot: the assistant can see this page. */
@@ -554,33 +560,77 @@ body:has(.assistant-theme) {
   padding-bottom: 92px;
 }
 
-/*
- * On phones the site has a 72px tab bar at the bottom (MobileTabBar): sit above it. Once the
- * page is scrolled, only the star stays, so less of what is being read is covered.
- */
-@media (max-width: 860px) {
-  body:has(.assistant-theme) {
-    padding-bottom: calc(72px + 76px + env(safe-area-inset-bottom));
+/* Leave the launcher beside the tab links. The tab bar is 72px high, plus the safe area.
+   Keep the full accessible name even where only the star fits. */
+@media (max-width: 1560px) {
+  .sidera-launcher span {
+    display: none;
   }
 
   .sidera-launcher {
-    right: 16px;
-    bottom: calc(72px + 16px + env(safe-area-inset-bottom));
+    min-height: 46px;
+    justify-content: center;
+    padding: 10px 12px;
+  }
+
+  .sidera-launcher::after {
+    content: attr(data-short);
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1380px) {
+  .sidera-launcher {
+    right: 8px;
+  }
+
+  .sidera-launcher::after {
+    content: none;
+  }
+
+  body:has(.sidera-launcher) main.container {
+    padding-inline-end: max(var(--gutter), 64px);
+  }
+}
+
+@media (max-width: 860px) {
+  body:has(.assistant-theme) {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.sidera-launcher) {
+    --astro-room: 104px;
+  }
+
+  .sidera-launcher {
+    right: 7px;
+    bottom: calc(13px + env(safe-area-inset-bottom));
+    width: 94px;
+    height: 46px;
+    box-shadow: none;
   }
 
   .sidera-launcher-small {
-    gap: 0;
-    padding: 13px;
+    right: calc((var(--astro-room) - 46px) / 2);
+    width: 46px;
   }
 
-  /* Out of sight, but still the button's name for a screen reader. */
-  .sidera-launcher-small span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .sidera-launcher-small::after {
+    content: none;
+  }
+}
+
+@media (max-width: 379px) {
+  body:has(.sidera-launcher) {
+    --astro-room: 56px;
+  }
+
+  .sidera-launcher {
+    right: 5px;
+    width: 46px;
+  }
+
+  .sidera-launcher::after {
+    content: none;
   }
 }
 

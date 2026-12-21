@@ -945,3 +945,93 @@ test("an AI reading gives a sample length on the offer and at checkout", async (
   await offer.getByRole("button", { name: "Buy this report" }).click();
   await expect(page.locator("[data-buy-report] li")).toHaveText(await offer.locator("li").allTextContents());
 });
+
+test("a closed chat cannot take focus and its shadow is gone", async ({ page }) => {
+  await mockAll(page);
+  await page.goto("/en/porondam");
+  const launcher = page.getByRole("button", { name: "Ask Astro" });
+  await expect(launcher).toBeVisible();
+  const panel = page.locator(".copilotKitSidebar");
+  await expect(panel).toHaveAttribute("aria-hidden", "true");
+  await launcher.focus();
+  await page.keyboard.press("Tab");
+  await expect.poll(() => panel.evaluate(el => el.contains(document.activeElement))).toBe(false);
+  await expect(panel).toHaveCSS("visibility", "hidden");
+  await launcher.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("textarea")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+  await expect(panel).toHaveCSS("visibility", "hidden");
+});
+
+test("every AI control refers to an available panel on the match", async ({ page }) => {
+  await mockAll(page);
+  await quickMatch(page);
+  const topic = page.locator("button[data-topic]").first();
+  await expect(topic).toBeVisible();
+  const missing = () => page.locator("main [aria-controls]").evaluateAll(nodes => nodes
+    .filter(e => !document.getElementById(e.getAttribute("aria-controls")!)).map(e => e.textContent));
+  expect(await missing()).toEqual([]);
+  await topic.click();
+  await expect(topic).toHaveAttribute("aria-pressed", "true");
+  expect(await missing()).toEqual([]);
+  await topic.click();
+  const explain = page.locator('[data-explain="match.summary"] button').first();
+  await explain.click();
+  await expect(explain).toHaveAttribute("aria-expanded", "true");
+  await expect(explain).toHaveAttribute("aria-controls", /.+/);
+  expect(await missing()).toEqual([]);
+});
+
+test("Astro keeps clear of phone fields, the drawing and all four tabs", async ({ page }) => {
+  await mockAll(page);
+  for (const lang of ["en", "si"]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/" + lang + "/hadahan");
+    const launcher = page.locator(".sidera-launcher");
+    await expect(launcher).toBeVisible();
+    const covered = () => launcher.evaluate(el => {
+      const area = el.getBoundingClientRect();
+      return [...document.querySelectorAll("main input,main button,main [data-drawing],header nav a")]
+        .filter(node => {
+          const rect = node.getBoundingClientRect();
+          const y = Math.max(rect.top, area.top) + 1;
+          const x = Math.max(rect.left, area.left) + 1;
+          if (rect.width === 0 || rect.height === 0 || x > Math.min(rect.right, area.right)
+            || y > Math.min(rect.bottom, area.bottom)) return false;
+          // Anything already outside the scrolling area, behind the tab bar, is excluded.
+          const bar = document.querySelector('header nav a[href$="/tools"][aria-current],header nav:last-child a[href$="/tools"]');
+          return node.closest("header") || !bar || y < bar.getBoundingClientRect().top;
+        }).map(node => node.tagName);
+    });
+    await expect(page.getByRole("combobox").first()).toBeVisible();
+    expect(await covered()).toEqual([]);
+    await page.goto("/" + lang + "/kendara");
+    const drawing = page.locator('[data-drawing="rashi"]');
+    await expect(drawing).toBeVisible();
+    await drawing.evaluate(node => window.scrollBy(0, node.getBoundingClientRect().bottom - innerHeight + 104));
+    await expect(launcher).toHaveClass(/sidera-launcher-small/);
+    expect(await covered()).toEqual([]);
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      const tabs = page.locator("header nav:last-child a:visible");
+      await expect(tabs).toHaveCount(4);
+      expect(await tabs.evaluateAll(links => links.every(link => link.clientWidth >= 44 &&
+        link.scrollWidth <= link.clientWidth + 1))).toBe(true);
+      expect(await covered()).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
+
+test("the Sinhala page name wraps inside the open Astro panel", async ({ page }) => {
+  await mockAll(page);
+  await page.goto("/si/kendara");
+  await page.locator(".sidera-launcher").click();
+  const title = page.locator(".sidera-panel-heading p");
+  await expect(title).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => title.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+});

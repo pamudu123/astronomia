@@ -671,6 +671,8 @@ export default function Chat({
       if (window.matchMedia("(min-width: 768px)").matches) {
         // The input, or the AI notice in its place until that is acknowledged.
         document.querySelector<HTMLElement>(".copilotKitSidebar textarea, .copilotKitSidebar [data-ai-notice]")?.focus();
+      } else {
+        document.querySelector<HTMLElement>(".copilotKitSidebar .sidera-panel-close:not(.sidera-panel-new)")?.focus();
       }
     }, 50);
     return () => {
@@ -721,6 +723,8 @@ export default function Chat({
             <button
               ref={launcher}
               type="button"
+              aria-label={t.open}
+              data-short={t.title}
               className={scrolled ? "sidera-launcher sidera-launcher-small" : "sidera-launcher"}
               onClick={() => setOpen(true)}
             >
@@ -730,29 +734,31 @@ export default function Chat({
           )}
           {/* Owns the conversation's id. Without it above the chat, startNewThread (IdleReset,
               NewChat) changes an inner copy the chat never reads, and nothing is cleared. */}
-          <CopilotChatConfigurationProvider agentId={AGENT_ID}>
-            <CopilotSidebar
-              open={open}
-              onOpenChange={setOpen}
-              position="right"
-              header={Header}
-              // The launcher above replaces CopilotKit's round toggle button.
-              toggleButton="sidera-hidden"
-              welcomeScreen={Welcome}
-              suggestionView={FollowUps}
-              labels={{
-                modalHeaderTitle: t.title,
-                sidebarLabel: t.title,
-                welcomeMessageText: t.welcome,
-                chatInputPlaceholder: t.placeholder,
-                chatDisclaimerText: t.note,
-                chatToggleOpenLabel: t.open,
-                chatToggleCloseLabel: t.close,
-              }}
-              // The limits around CopilotKit's input (no attachments or tools menu yet, so no "+").
-              input={LimitedInput}
-            />
-          </CopilotChatConfigurationProvider>
+          <div inert={!open}>
+            <CopilotChatConfigurationProvider agentId={AGENT_ID}>
+              <CopilotSidebar
+                open={open}
+                onOpenChange={setOpen}
+                position="right"
+                header={Header}
+                // The launcher above replaces CopilotKit's round toggle button.
+                toggleButton="sidera-hidden"
+                welcomeScreen={Welcome}
+                suggestionView={FollowUps}
+                labels={{
+                  modalHeaderTitle: t.title,
+                  sidebarLabel: t.title,
+                  welcomeMessageText: t.welcome,
+                  chatInputPlaceholder: t.placeholder,
+                  chatDisclaimerText: t.note,
+                  chatToggleOpenLabel: t.open,
+                  chatToggleCloseLabel: t.close,
+                }}
+                // The limits around CopilotKit's input (no attachments or tools menu yet, so no "+").
+                input={LimitedInput}
+              />
+            </CopilotChatConfigurationProvider>
+          </div>
         </div>
       </PanelContext>
     </CopilotKitProvider>

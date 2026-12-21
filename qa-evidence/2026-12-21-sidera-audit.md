@@ -109,6 +109,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 | U05 continued | High | Even with AI switched off, all four checkout tests advertise an AI reading and Explain buttons. The same promise appears in the full report card, the PDF choice and the locked Mars explanation. With AI on, “about” gives no basis for the page estimate. | Show actual availability throughout the buying flow. Give an illustrative length only when readings are available. Keep prices and access unchanged. |
 | U03 continued | Medium | On the saved Sinhala chart at 390 pixels the Share button paints over the fixed bottom navigation when the PDF choices are open. | Check the stacking order while scrolling, keyboard access and the phone menu. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| U03 continued | Medium | An open Astro panel cuts the Sinhala name of the kendara search after part of the last word. Both widths also show the clipped text measurement. | Let the name wrap in the header. |
+| U04 continued | Low | On light cream, gold and coral text measure 4.36 and 4.33 to 1. The feedback count measures 3.53 to 1. Road and chat labels mix with the background. | Use the darker end of the existing colours and increase opacity. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

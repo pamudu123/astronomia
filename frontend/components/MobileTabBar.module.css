@@ -11,6 +11,15 @@
     border-top: 1px solid var(--line-soft);
     background: var(--tab-bar);
     padding-bottom: env(safe-area-inset-bottom);
+    padding-inline-end: var(--astro-room, 0px);
+  }
+
+  :global(body:has(.sidera-launcher)) .bar > a {
+    flex-basis: auto;
+  }
+
+  :global(html) {
+    scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
   :global(body) {

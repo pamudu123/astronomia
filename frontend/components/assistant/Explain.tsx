@@ -292,7 +292,7 @@ export function AiExplain({
         type="button"
         className={styles.toggle}
         aria-expanded={open}
-        aria-controls={panel}
+        aria-controls={open ? panel : undefined}
         onClick={() => setOpen(!open)}
       >
         <span aria-hidden="true" className={styles.spark}>
@@ -451,7 +451,7 @@ export function FullReading({
                       type="button"
                       className={styles.chapterButton}
                       aria-expanded={isOpen}
-                      aria-controls={panel}
+                      aria-controls={isOpen ? panel : undefined}
                       onClick={() => toggle(id)}
                     >
                       <span className={styles.chapterNumber}>{index + 1}</span>
@@ -536,7 +536,7 @@ export function TopicChips({
             type="button"
             className={picked === id ? styles.chipOn : styles.chip}
             aria-pressed={picked === id}
-            aria-controls={`${base}-panel`}
+            aria-controls={picked ? `${base}-panel` : undefined}
             onClick={() => setPicked(picked === id ? null : id)}
             data-topic={id}
           >
