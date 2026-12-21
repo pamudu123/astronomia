@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { BirthForm, EMPTY_FORM, type FormValues } from "@/components/hadahan/BirthForm";
-import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
+import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
 import { type Child, type FirstLetters, MONTHS, type Months, fetchFirstLetters } from "@/lib/firstletters";
 import { type Place, fill, formatDate, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
@@ -31,6 +31,7 @@ type Props = {
  */
 export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
   const hydrated = useHydrated();
+  const optionalPlace = useOptionalPlace();
   const [mode, setMode] = useState<"full" | "star">("full");
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
   const [child, setChild] = useState<Child | null>(null);
@@ -74,6 +75,7 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
       return;
     }
     if (needsConsent && !consent.check()) return;
+    if (!optionalPlace.check(place)) return;
     setResult(null);
     setError(null);
     await calculate(
@@ -230,7 +232,15 @@ export function FirstLettersFinder({ lang, t, hadahan, guardian }: Props) {
               ))}
             </div>
           </fieldset>
-          <PlaceSearch lang={lang} label={t.place} hint={t.placeHint} empty={t.noPlaces} value={place} onChange={(value) => { invalidate(); setPlace(value); }} />
+          <PlaceSearch
+            lang={lang}
+            label={t.place}
+            hint={t.placeHint}
+            empty={t.noPlaces}
+            optional={optionalPlace}
+            value={place}
+            onChange={(value) => { invalidate(); setPlace(value); }}
+          />
           {error && (
             <p className={styles.error} role="alert">
               {error}

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { ArrowRight, Lock } from "@/components/Icons";
-import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
+import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
 import { type Labels, type Place, fetchLabels, fill, isChild, searchPlaces } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import {
@@ -55,6 +55,7 @@ const NO_FACTS: Facts = { year: "", range: false, yearFrom: "", yearTo: "", date
 export function KendaraApp({ lang, dict }: Props) {
   const t = dict.kendara;
   const hydrated = useHydrated();
+  const optionalPlace = useOptionalPlace();
   const [labels, setLabels] = useState<Labels | null>(null);
   const [rashi, setRashi] = useState<DrawingState>(EMPTY_DRAWING);
   const [withNavamsha, setWithNavamsha] = useState(false);
@@ -95,6 +96,7 @@ export function KendaraApp({ lang, dict }: Props) {
       return;
     }
     if (child && !consent.check()) return;
+    if (!optionalPlace.check(facts.place)) return;
     const request: KendaraRequest = { rashi: drawing, navamsha: nav };
     if (child) request.guardian_consent = true;
     if (facts.date) request.date = facts.date;
@@ -287,6 +289,7 @@ export function KendaraApp({ lang, dict }: Props) {
             label={f.place}
             hint={f.placeHint}
             empty={dict.hadahan.form.noPlaces}
+            optional={optionalPlace}
             value={facts.place}
             onChange={(place) => setFacts({ ...facts, place })}
           />

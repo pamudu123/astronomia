@@ -8,7 +8,21 @@ import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BirthForm.module.css";
 
+/** Blank uses the default place. A non-empty query needs an explicit selection. */
+export function useOptionalPlace() {
+  const input = useRef<HTMLInputElement>(null);
+  const [invalid, setInvalid] = useState(false);
+  function check(place: Place | null) {
+    if (place || !input.current?.value.trim()) return true;
+    setInvalid(true);
+    input.current.focus();
+    return false;
+  }
+  return { input, check, invalid, clear: () => setInvalid(false) };
+}
+
 type Props = {
+  optional?: ReturnType<typeof useOptionalPlace>;
   lang: Locale;
   label: string;
   hint: string;
@@ -31,9 +45,9 @@ type Props = {
  * Kept here, not in the message files: the box is used by tools that each have their own block
  * of text, and all of them need these.
  */
-const SEARCH_TEXT: Record<Locale, { searching: string; failed: string; retry: string }> = {
-  en: { searching: "Searching for places…", failed: "Places could not be searched.", retry: "Try again" },
-  si: { searching: "ස්ථාන සොයමින්…", failed: "ස්ථාන සෙවීමට නොහැකි විය.", retry: "නැවත උත්සාහ කරන්න" },
+const SEARCH_TEXT: Record<Locale, { searching: string; failed: string; retry: string; choose: string }> = {
+  en: { searching: "Searching for places…", failed: "Places could not be searched.", retry: "Try again", choose: "Choose a place from the list or clear the box to use Colombo." },
+  si: { searching: "ස්ථාන සොයමින්…", failed: "ස්ථාන සෙවීමට නොහැකි විය.", retry: "නැවත උත්සාහ කරන්න", choose: "ලැයිස්තුවෙන් ස්ථානයක් තෝරන්න. කොළඹ භාවිත කිරීමට කොටුව හිස් කරන්න." },
 };
 
 export function placeLabel(place: Place, lang: Locale): string {
@@ -72,6 +86,7 @@ export function PlaceSearch({
   chosen,
   inputId,
   invalid,
+  optional,
   searchLabel,
 }: Props) {
   const ownId = useId();
@@ -158,6 +173,7 @@ export function PlaceSearch({
     setQuery(placeLabel(place, lang));
     setOpen(false);
     setState("idle");
+    optional?.clear();
     onChange(place);
   }
 
@@ -190,6 +206,9 @@ export function PlaceSearch({
       <label htmlFor={id} className={styles.label}>
         {label}
       </label>
+      {optional?.invalid && (
+        <p id={id + "-choice"} className={styles.error} role="alert">{words.choose}</p>
+      )}
       <div className={styles.searchWrap}>
         <svg aria-hidden="true" className={styles.searchIcon} width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
           <circle cx="9" cy="9" r="6" />
@@ -197,6 +216,7 @@ export function PlaceSearch({
         </svg>
         <input
           id={id}
+          ref={optional?.input}
           className={`${styles.input} ${styles.searchInput}`}
           type="text"
           role="combobox"
@@ -205,8 +225,8 @@ export function PlaceSearch({
           aria-controls={open && results.length > 0 ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={open && active >= 0 && active < results.length ? `${listId}-${active}` : undefined}
-          aria-describedby={`${id}-hint`}
-          aria-invalid={invalid || undefined}
+          aria-describedby={optional?.invalid ? id + "-choice " + id + "-hint" : id + "-hint"}
+          aria-invalid={invalid || optional?.invalid || undefined}
           autoComplete="off"
           placeholder={placeholder}
           value={query}
@@ -220,10 +240,16 @@ export function PlaceSearch({
             setResults([]);
             setActive(-1);
             setOpen(false);
-            if (value) onChange(null);
+            optional?.clear();
+            if (value || optional) onChange(null);
           }}
           onKeyDown={onKeyDown}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onBlur={(event) => {
+            const field = event.currentTarget;
+            setTimeout(() => {
+              if (document.activeElement !== field) setOpen(false);
+            }, 150);
+          }}
           onFocus={() => results.length > 0 && !value && setOpen(true)}
         />
         {searchLabel && (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
-import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
+import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
 import { type Place, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import type { PorondamRequest } from "@/lib/porondam";
@@ -54,6 +54,7 @@ export function WeddingFinder({
   explain,
 }: Props & { onResult?: (result: Wedding) => void; explain?: React.ReactNode }) {
   const hydrated = useHydrated();
+  const optionalPlace = useOptionalPlace();
   const match = matchKey(request);
   // Only ever drawn in the browser, once a match is on screen.
   const [saved] = useState(() => loadSearch(match));
@@ -118,6 +119,7 @@ export function WeddingFinder({
       setError(t.pickOne);
       return;
     }
+    if (!optionalPlace.check(place)) return;
     const choice: WeddingChoice = { months, ceremonies: chosen, place };
     startSearch(match, choice);
     setSearching(choice);
@@ -170,7 +172,15 @@ export function WeddingFinder({
             </div>
           </fieldset>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>
-            <PlaceSearch lang={lang} label={t.place} hint={t.placeHint} empty={t.noPlaces} value={place} onChange={setPlace} />
+            <PlaceSearch
+              lang={lang}
+              label={t.place}
+              hint={t.placeHint}
+              empty={t.noPlaces}
+              optional={optionalPlace}
+              value={place}
+              onChange={setPlace}
+            />
           </fieldset>
           {error && (
             <p className={styles.error} role="alert">
