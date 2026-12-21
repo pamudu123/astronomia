@@ -184,6 +184,7 @@ export function DailyView({ lang, t, day: date, initial, today = false }: Props)
             id="nakath-date"
             className={styles.input}
             type="date"
+            disabled={!ready}
             min={NAKATH_YEARS.first + "-01-01"}
             max={NAKATH_YEARS.last + "-12-31"}
             required
@@ -199,7 +200,7 @@ export function DailyView({ lang, t, day: date, initial, today = false }: Props)
           <span className={styles.label} aria-hidden="true">
             &nbsp;
           </span>
-          <button type="submit" className="btn btn-outline lift">
+          <button type="submit" disabled={!ready} className="btn btn-outline lift">
             {t.show}
           </button>
         </div>

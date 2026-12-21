@@ -117,6 +117,7 @@ test("a day's nakath, and another place", async ({ page }) => {
 
   await main.getByRole("link", { name: "Next day" }).click();
   await expect(page).toHaveURL(/\/en\/nakath\/2027-04-15$/);
+  await expect(page.getByRole("main").locator('[data-card="where"]')).toContainText("London · Thursday");
 });
 
 test("the day gives its answer first, then the almanac to open", async ({ page }) => {

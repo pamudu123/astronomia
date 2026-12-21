@@ -142,6 +142,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B21 continued | High | In a London browser, a confirmed Colombo selection still shows “Showing Europe/London” and London times. The default zone is indistinguishable from an explicit choice. | Give the user’s choice priority and keep the separate browser-zone option. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B17 continued | Medium | On an immediate edit the city field could lose the typed name while the page was becoming interactive. Five tests in the first run after retaining the city caught the field being replaced. Two more needed a previously unused London next-day fixture. | Prevent editing until the form can keep the value. Use the actual synthetic next-day response in the fixture. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

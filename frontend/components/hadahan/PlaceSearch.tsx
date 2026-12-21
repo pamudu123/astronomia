@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { type Place, fill, searchPlaces } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BirthForm.module.css";
 
@@ -75,6 +76,7 @@ export function PlaceSearch({
 }: Props) {
   const ownId = useId();
   const id = inputId ?? ownId;
+  const hydrated = useHydrated();
   const listId = `${id}-list`;
   const [query, setQuery] = useState(value ? placeLabel(value, lang) : "");
   const [results, setResults] = useState<Place[]>([]);
@@ -198,6 +200,7 @@ export function PlaceSearch({
           className={`${styles.input} ${styles.searchInput}`}
           type="text"
           role="combobox"
+          disabled={!hydrated}
           aria-expanded={open && results.length > 0}
           aria-controls={open && results.length > 0 ? listId : undefined}
           aria-autocomplete="list"

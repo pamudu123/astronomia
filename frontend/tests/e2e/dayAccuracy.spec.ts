@@ -190,3 +190,23 @@ test.describe("a visitor abroad", () => {
     await expect(page.getByRole("combobox")).toHaveValue("");
   });
 });
+
+test("daily place and date controls wait until a typed value can be kept", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((ok) => { release = ok; });
+  await page.route(api, (r) => r.fulfill({ json: colombo }));
+  await page.route("**/_next/static/chunks/**/*.js", async (r) => {
+    await gate;
+    await r.continue();
+  });
+  const input = page.getByRole("combobox", { name: "Place" });
+  try {
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(input).toBeDisabled();
+    await expect(page.locator("#nakath-date")).toBeDisabled();
+  } finally {
+    release();
+  }
+  await input.fill("London");
+  await expect(page.getByRole("listbox").getByRole("option").first()).toContainText("London");
+});
