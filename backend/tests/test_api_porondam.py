@@ -258,3 +258,50 @@ def test_directory_marks_a_softened_essential_check(client: TestClient) -> None:
     row = next(m for m in rows if m["nakshatra"] == "ashlesha" and 3 in m["padas"])
     rajju = next(c for c in row["hard_checks"] if c["id"] == "rajju")
     assert rajju["passed"] and rajju["medium"] and rajju["softened_by"] == ["rajju_direction"]
+
+
+def test_same_or_neutral_lords_are_not_called_friends(client: TestClient) -> None:
+    from app.engine.marriage import relation
+
+    # Ashwini 1 is in Mars's Aries, Krittika 2 in Venus's Taurus.
+    assert relation("mars", "venus") == "neutral"
+    for lang, word in (("en", "neither treats the other as an enemy"), ("si", "සතුරන්")):
+        result = client.post(
+            "/v1/porondam",
+            json={
+                "bride": {"nakshatra": "ashwini", "pada": 1},
+                "groom": {"nakshatra": "krittika", "pada": 2},
+                "lang": lang,
+            },
+        ).json()
+        factors = {f["id"]: f for f in result["match"]["factors"]}
+        for name in ("gana", "rashi"):
+            assert factors[name]["softened_by"] == ["lords_friendly"]
+            assert word in factors[name]["softened_text"][0]
+            assert factors[name]["medium"] and factors[name]["passed"]
+
+
+def test_old_softening_is_reworded_without_rescoring_or_rewriting(client: TestClient) -> None:
+    from copy import deepcopy
+
+    from app.api.snapshots import open_porondam
+
+    response = client.post(
+        "/v1/porondam",
+        json={
+            "bride": {"nakshatra": "ashwini", "pada": 1},
+            "groom": {"nakshatra": "krittika", "pada": 2},
+            "lang": "en",
+        },
+    ).json()
+    for f in response["match"]["factors"]:
+        if f["softened_by"]:
+            f["softened_text"] = ["An earlier explanation."]
+    snapshot = {"result": {"en": response}}
+    original = deepcopy(snapshot)
+    view = open_porondam(snapshot, "en").match
+    assert view and view.score.model_dump() == response["match"]["score"]
+    for item in view.factors:
+        if item.softened_by:
+            assert "Sidera" in item.softened_text[0]
+    assert snapshot == original

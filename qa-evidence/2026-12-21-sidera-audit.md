@@ -114,6 +114,14 @@ The biggest risks were an old guest session able to move a linked account's paid
 | U03 continued | Medium | An open Astro panel cuts the Sinhala name of the kendara search after part of the last word. Both widths also show the clipped text measurement. | Let the name wrap in the header. |
 | U04 continued | Low | On light cream, gold and coral text measure 4.36 and 4.33 to 1. The feedback count measures 3.53 to 1. Road and chat labels mix with the background. | Use the darker end of the existing colours and increase opacity. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R09 | Medium | Ashwini 1 and Krittika 2 soften Gana and Rashi. Their Mars and Venus are neutral in the marriage and Astro tables. The explanation and AI notes call them friends. They also attribute unverified exceptions to tradition in general. | Describe the non-enemy test and identify the exceptions as Sidera’s choices. Keep the points and original saved decisions. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R09 continued | Medium | Astro’s match and comparison instructions say all twenty tests use only stars and Moon signs. The weekday and rising-sign tests need more input. The Graha guidance also treats a neutral result as friendship. | Align the instructions with the inputs and two out of four threshold. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

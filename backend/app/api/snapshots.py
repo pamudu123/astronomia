@@ -29,7 +29,7 @@ from app.api.report_requests import NEEDS_CHOICE, HadahanReport, PorondamReport
 from app.api.timeresolve import TimeResolveResponse
 from app.engine.chart import TimeSensitivity
 from app.engine.zodiac import Body
-from app.explain.labels import Lang
+from app.explain.labels import Lang, labels
 from app.reports.format import coordinates_line, format_time, place_line
 
 LANGS: tuple[Lang, ...] = ("en", "si")
@@ -232,6 +232,13 @@ def open_porondam(snapshot: dict[str, Any], lang: Lang) -> PorondamResponse:
     result = PorondamResponse.model_validate(snapshot["result"][lang])
     if result.match:
         result.match.provisional = True
+        # Use today's explanation of the same exception. Preserve every recorded
+        # decision and keep the saved text for versions with unfamiliar codes.
+        explanations = labels(lang)["porondam_softening"]
+        for factor in [*result.match.factors, *result.match.hard_checks]:
+            codes = factor.softened_by
+            if codes and all(code in explanations for code in codes):
+                factor.softened_text = [explanations[code] for code in codes]
     if result.kuja:
         result.kuja.bride.provisional = result.kuja.groom.provisional = True
     return result

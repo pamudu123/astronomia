@@ -68,3 +68,22 @@ def test_skill_file_is_valid(folder) -> None:  # type: ignore[no-untyped-def]
     assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", meta["name"])
     assert 0 < len(meta["description"]) <= 1024
     assert text[match.end() :].strip(), "the skill needs instructions after the frontmatter"
+
+
+@pytest.mark.parametrize("skill", ["explain-match", "compare-matches"])
+def test_match_notes_distinguish_full_birth_inputs(skill: str) -> None:
+    note = (SKILLS_DIR / skill / "SKILL.md").read_text(encoding="utf-8")
+    text = note.lower()
+    assert "the twenty factors come from the" not in text
+    assert "weekday" in text and "rising" in text
+    assert "ruling your two moon signs are friends" not in text
+
+
+def test_ruler_checks_allow_neutral_as_well_as_friendly() -> None:
+    for skill in ("birth-chart", "explain-match"):
+        note = (SKILLS_DIR / skill / "reference.md").read_text(encoding="utf-8")
+        for name in ("Graha", "Rashyadhipathi"):
+            row = next(line for line in note.splitlines() if line.startswith(f"| {name} "))
+            assert "neutral" in row.lower(), (skill, name)
+            if name == "Graha":
+                assert "two of four" in row.lower()

@@ -209,17 +209,17 @@ porondam_reason:
 # Traditional exceptions that soften a factor that does not agree (dosha bhanga). Information
 # only: the factor still counts as not agreeing.
 porondam_softening:
-  rashi_and_lords_agree: "Tradition softens this because the Rashi and Rashyadhipathi factors agree."
-  lords_friendly: "Tradition softens this because the rulers of the two Moon signs are friendly (Rashyadhipathi agrees)."
-  vruksha_and_nadi_agree: "Tradition softens this for family growth because the Vruksha and Nadi factors agree."
-  rashi_and_graha_agree: "Tradition softens this because the Rashi and Graha factors agree."
-  rashi_and_yoni_agree: "Tradition softens this because the Rashi and Yoni factors agree."
-  different_star_or_pada: "Tradition softens this because the two birth stars, or their padas, are different."
-  main_factors_agree: "Tradition softens this because Gana, Yoni, Rashi and Nadi all agree."
-  yoni_and_rashi_agree: "Tradition softens this because the Yoni and Rashi factors agree."
-  graha_agrees: "Tradition softens this because the Graha factor agrees."
-  same_star_different_pada: "Tradition softens this because, although the birth star is the same, the padas are different."
-  same_sign_different_star: "Tradition softens this because the Moon sign is the same but the birth stars are different."
+  rashi_and_lords_agree: "Sidera counts this as medium because the Rashi and Rashyadhipathi factors agree."
+  lords_friendly: "Sidera counts this as medium because the Moon sign rulers pass Rashyadhipathi. They can be the same, or neither treats the other as an enemy."
+  vruksha_and_nadi_agree: "Sidera counts this as medium for family growth because the Vruksha and Nadi factors agree."
+  rashi_and_graha_agree: "Sidera counts this as medium because the Rashi and Graha factors agree."
+  rashi_and_yoni_agree: "Sidera counts this as medium because the Rashi and Yoni factors agree."
+  different_star_or_pada: "Sidera counts this as medium because the two birth stars, or their padas, are different."
+  main_factors_agree: "Sidera counts this as medium because Gana, Yoni, Rashi and Nadi all agree."
+  yoni_and_rashi_agree: "Sidera counts this as medium because the Yoni and Rashi factors agree."
+  graha_agrees: "Sidera counts this as medium because the Graha factor agrees."
+  same_star_different_pada: "Sidera counts this as medium because, although the birth star is the same, the padas are different."
+  same_sign_different_star: "Sidera counts this as medium because the Moon sign is the same but the birth stars are different."
   rajju_direction: "Some astrologers soften this because one star is ascending and the other descending in the rajju. This is a named variant, not the usual rule."
 
 # Month names for dates in the PDF report.

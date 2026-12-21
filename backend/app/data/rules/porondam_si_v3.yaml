@@ -206,10 +206,10 @@ factors:
 # (Rajju) too: a softened Rajju passes as medium (owner's decision, 2026-12-06).
 # Provisional. Traditions differ on which exceptions count.
 #
-# Sources: lankaastrology.com's twenty factor articles and "porondam-nogalapunoth-vivaha-weema-
-# dosha-bhanga" (November 2026). The Nadi, Gana and Rashi exceptions are also the classical ones
-# (same star with a different pada, or the same Moon sign with a different star, for Nadi; the
-# Moon sign lords being friends for Gana and Rashi). The others are as that site gives them.
+# These are Sidera's provisional variants. Compare the factor articles on
+# lankaastrology.com and B. V. Raman, Muhurtha, chapter on marriage. They differ
+# on several tests. In particular, lords_friendly means that Rashyadhipathi
+# passes, which also allows the same ruler and neutral relations.
 #
 # Types:
 # - factors_agree: every factor listed was checked and agrees.
