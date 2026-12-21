@@ -175,7 +175,7 @@ type DetailsProps = Pick<Props, "lang" | "t" | "day"> & {
 function DayDetails({ lang, t, day, shown, facts }: DetailsProps) {
   return (
     <>
-      <DayAnswer t={t} shown={shown} />
+      <DayAnswer t={t} shown={shown} lang={lang} />
       <div className={dayStyles.pair}>
         <DayForYou lang={lang} t={t} day={day} shown={shown} />
         <DayMoon t={t} shown={shown} />

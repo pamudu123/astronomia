@@ -1612,6 +1612,7 @@
     "ourTitle": "Our calculation"
   },
   "nakath": {
+    "noSunset": "Sunrise is at {time}. There is no sunset available to calculate Rahu kalaya.",
     "eyebrow": "දිනපතා නැකත්",
     "title": "Today's nakath",
     "dateTitle": "Nakath for {date}",
@@ -1630,7 +1631,7 @@
     "next": "Next day",
     "sunrise": "Sunrise",
     "sunset": "Sunset",
-    "noSunrise": "The Sun does not rise here on this day.",
+    "noSunrise": "There is no sunrise here on this date, so Rahu kalaya cannot be calculated.",
     "rahu": "Rahu kalaya",
     "weekday": "Day",
     "thithi": "Thithi",
