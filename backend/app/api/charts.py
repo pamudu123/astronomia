@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Path, status
 from pydantic import BaseModel, Field, StrictBool
 
 from app.api.birth import BirthInput, ResolvedBirth, resolve_birth
-from app.api.deps import PlacesDb
+from app.api.deps import PlacesDb, SettingsDep
 from app.api.guardian import MISSING, is_child, record_consent
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
@@ -121,7 +121,7 @@ class KujaOut(BaseModel):
     reduced: bool
     houses: list[int]  # the houses where Mars counts, for drawing
     points: list[KujaPointOut]
-    cancellations: list[CancellationOut]
+    cancellations: list[CancellationOut]  # omitted from the free version (empty list)
     reasons: list[str]
 
 
@@ -331,11 +331,14 @@ def build_hadahan(body: HadahanRequest, db: pathlib.Path) -> HadahanBuild:
 
 
 @router.post("/v1/hadahan", response_model=HadahanResponse)
-def hadahan(body: HadahanRequest, db: PlacesDb) -> HadahanResponse:
+def hadahan(body: HadahanRequest, db: PlacesDb, settings: SettingsDep) -> HadahanResponse:
     """The full birth chart page: chart, vimshottari dasha and Kuja dosha."""
     if is_child(body.date) and body.guardian_consent:
         record_consent("hadahan", body.lang)
-    return build_hadahan(body, db).response
+    result = build_hadahan(body, db).response
+    if settings.paid_reports and result.kuja:
+        result.kuja.cancellations = []
+    return result
 
 
 @router.get("/v1/labels/{lang}", tags=["meta"])

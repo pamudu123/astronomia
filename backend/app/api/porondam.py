@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.birth import BirthInput, resolve_birth
 from app.api.charts import EPHEMERIS, KujaOut, kuja_out
-from app.api.deps import PlacesDb
+from app.api.deps import PlacesDb, SettingsDep
 from app.api.guardian import is_child
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
@@ -105,6 +105,10 @@ class KujaPairOut(BaseModel):
     groom: KujaOut
     comparison: Literal["both", "neither", "bride_only", "groom_only"]
     reason: str
+
+    def omit_conditions(self) -> None:
+        self.bride.cancellations = []
+        self.groom.cancellations = []
 
 
 class MatchOut(BaseModel):
@@ -260,9 +264,12 @@ def build_porondam(body: PorondamRequest, db: Path) -> PorondamBuild:
 
 
 @router.post("/v1/porondam", response_model=PorondamResponse)
-def porondam(body: PorondamRequest, db: PlacesDb) -> PorondamResponse:
+def porondam(body: PorondamRequest, db: PlacesDb, settings: SettingsDep) -> PorondamResponse:
     """Match two people. Each is either full birth details or a birth star and pada."""
-    return build_porondam(body, db).response
+    result = build_porondam(body, db).response
+    if settings.paid_reports and result.kuja:
+        result.kuja.omit_conditions()
+    return result
 
 
 class CheckOut(BaseModel):

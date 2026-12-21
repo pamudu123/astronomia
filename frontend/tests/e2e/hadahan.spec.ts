@@ -727,3 +727,26 @@ test("a slow new offset never leaves the previous offset on the edited form", as
   }
   await expect(page.getByText("Time zone on that date: UTC+06:30")).toBeVisible();
 });
+
+test("a paid chart gets its detailed Mars conditions for the exact report and can retry", async ({ page }) => {
+  await mockBackend(page, "en");
+  const hadahan = JSON.parse(fixture("hadahan-en.json"));
+  await page.route("**/api/v1/hadahan", (route) =>
+    route.fulfill({ json: { ...hadahan, kuja: { ...hadahan.kuja, cancellations: [] } } }),
+  );
+  let attempts = 0;
+  const reports: unknown[] = [];
+  await page.route("**/api/v1/reports/result", (route) => {
+    reports.push(route.request().postDataJSON());
+    return ++attempts === 1 ? route.fulfill({ status: 503 }) : route.fulfill({ json: { hadahan } });
+  });
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  const panel = page.locator('[data-card="kuja"]');
+  await panel.locator("summary").click();
+  await panel.getByRole("button", { name: "Try again" }).click({ timeout: 6000 });
+  await expect(panel.getByText(hadahan.kuja.cancellations[0].reason, { exact: true })).toBeVisible();
+  expect(reports).toHaveLength(2);
+  expect(reports[1]).toMatchObject({ kind: "hadahan", name: "Nimali", birth: { lang: "en", date: "1995-04-19" } });
+});

@@ -214,11 +214,11 @@ function MarsFlow({ kuja, labels, t }: { kuja: Kuja; labels: Labels; t: Words })
             </ul>
           ),
         },
-        {
+        ...(kuja.cancellations.length ? [{
           label: t.marsRules,
           value: fill(t.marsRulesCount, { count: applying.length, total: kuja.cancellations.length }),
           note: applying.map((c) => labels.kuja_rule[c.id] ?? c.id).join(" · "),
-        },
+        }] : []),
         { label: t.marsResult, value: status, tone: kuja.present ? "attention" : "good" },
       ]}
     />

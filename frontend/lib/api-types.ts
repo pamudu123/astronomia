@@ -641,6 +641,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Full Result
+         * @description Rebuild the complete report only for the account and inputs entitled to it.
+         */
+        post: operations["full_result_v1_reports_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/pdf": {
         parameters: {
             query?: never;
@@ -2293,6 +2313,11 @@ export interface components {
              * @default
              */
             name: string;
+        };
+        /** FullResult */
+        FullResult: {
+            hadahan?: components["schemas"]["HadahanResponse"] | null;
+            porondam?: components["schemas"]["PorondamResponse"] | null;
         };
         /**
          * GlanceRow
@@ -5907,6 +5932,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KendaraResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    full_result_v1_reports_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullResult"];
                 };
             };
             /** @description Validation Error */

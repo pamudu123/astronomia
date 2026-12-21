@@ -154,7 +154,7 @@ update sidera.orders set status = 'void' where provider = 'mock';
 
 | # | Gap |
 |---|---|
-| 1 | The Kuja dosha rules (`full_detail`) are hidden by the page only: the free chart answer still carries them, as before. The PDF, the AI chapters and the AI reading are locked on the server |
+| 1 | Closed 21 December. While paid reports are on, plain results and shared links omit the detailed Kuja conditions. A saved report checks the current order. The page asks for the exact unlocked report at POST /v1/reports/result. The free summary, reference houses, strength and reasons stay available. Wedding and personal year requests use the same account token. |
 | 2 | Docs/20, gap 1 is still open: an account that unlocked one report could ask the AI for another chart's chapters by crafting requests |
 | 3 | No receipt is sent. A guest has no email |
 | 4 | The new Sinhala text needs the Sinhala reviewer, and the changed privacy and terms lines need the legal reviewer |

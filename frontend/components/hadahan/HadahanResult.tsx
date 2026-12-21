@@ -9,7 +9,10 @@ import { ArrowRight } from "@/components/Icons";
 import { ReportButton } from "@/components/ReportButton";
 import { SaveButton } from "@/components/account/SaveButton";
 import { DetailLocked, FullReport } from "@/components/paid/FullReport";
-import { PaidOnly, ReportScope } from "@/components/paid/ReportAccess";
+import { PaidOnly, ReportScope, useCanUse, useReportAccess } from "@/components/paid/ReportAccess";
+import { SectionState } from "@/components/SectionState";
+import { fetchMarsChecks } from "@/lib/report";
+import { useSection } from "@/lib/useSection";
 import { FreeNote, GetFullReport, VersionBadge } from "@/components/paid/ReportStatus";
 import { SaveGate } from "@/components/account/SaveGate";
 import { ShareButton } from "@/components/ShareButton";
@@ -112,7 +115,7 @@ function HadahanResultPage({
   lang,
   t,
   labels,
-  result,
+  result: snapshot,
   name,
   date,
   time,
@@ -130,6 +133,19 @@ function HadahanResultPage({
   child,
 }: Props & { child: boolean }) {
   const [mode, setMode] = useState<"rashi" | "navamsha">("rashi");
+  // Public results have no detailed Mars conditions. A later unlock supplies them
+  // for this report only. Keep the saved values and dates the user is reading.
+  const { report } = useReportAccess();
+  const full = useCanUse("full_detail");
+  const missing = full && report?.kind === "hadahan" && !snapshot.kuja?.cancellations.length;
+  const checks = useSection(fetchMarsChecks, report, lang, missing);
+  const conditions = missing && checks.status === "ready" ? checks.value : null;
+  const result = useMemo(
+    () => conditions && snapshot.kuja
+      ? { ...snapshot, kuja: { ...snapshot.kuja, cancellations: conditions } }
+      : snapshot,
+    [snapshot, conditions],
+  );
   // What the AI assistant sees: this result, with no birth details.
   useAssistantContext(chartContext(result, labels, lang, !request));
   // The diagrams Astro may show: drawn in the browser, from what this page shows.
@@ -531,20 +547,33 @@ function HadahanResultPage({
             <KujaDials kuja={kuja} labels={labels} t={t} />
             {kuja.present && (
               <PaidOnly feature="full_detail" locked={child ? null : <DetailLocked lang={lang} />}>
-                <h3 className={styles.subTitle}>{t.kujaChecks}</h3>
-                <ul className={styles.checks}>
-                  {kuja.cancellations.map((check) => (
-                    <li key={check.id} className={check.applies ? styles.checkOn : styles.checkOff}>
-                      <span className={styles.checkHead}>
-                        <span>{labels.kuja_rule[check.id]}</span>
-                        <span className={check.applies ? styles.checkYes : styles.checkNo}>
-                          {check.applies ? t.applies : t.notApplies}
-                        </span>
-                      </span>
-                      <span className="soft">{check.reason}</span>
-                    </li>
-                  ))}
-                </ul>
+                {missing && checks.status !== "ready" ? (
+                  <SectionState
+                    id="mars-rules"
+                    title={t.kujaChecks}
+                    status={checks.status}
+                    t={t.road.load}
+                    onRetry={checks.retry}
+                    height="short"
+                  />
+                ) : (
+                  <>
+                    <h3 className={styles.subTitle}>{t.kujaChecks}</h3>
+                    <ul className={styles.checks}>
+                      {kuja.cancellations.map((check) => (
+                        <li key={check.id} className={check.applies ? styles.checkOn : styles.checkOff}>
+                          <span className={styles.checkHead}>
+                            <span>{labels.kuja_rule[check.id]}</span>
+                            <span className={check.applies ? styles.checkYes : styles.checkNo}>
+                              {check.applies ? t.applies : t.notApplies}
+                            </span>
+                          </span>
+                          <span className="soft">{check.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </PaidOnly>
             )}
           </details>

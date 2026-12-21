@@ -29,6 +29,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import Accounts, Admin, Chapters, Chats, Feedbacks, Orders, PlacesDb, Tokens
+from app.api.deps import SettingsDep as SettingsDep
 from app.api.porondam import PorondamResponse
 from app.api.report_requests import HadahanReport, PorondamReport, ReportRequest
 from app.api.snapshots import (
@@ -39,7 +40,7 @@ from app.api.snapshots import (
     porondam_snapshot,
 )
 from app.auth import BadToken, Caller, KeysUnavailable, TokenChecker, bearer_token
-from app.config import Settings, get_settings
+from app.config import Settings
 from app.explain.labels import Lang
 from app.store.accounts import AlreadyLinked, LimitReached, NewReport, SavedSummary, User
 from app.tiers import report_access, save_access
@@ -73,9 +74,6 @@ def _set_hint(response: Response, settings: Settings, count: int) -> None:
 
 
 # Dependencies
-
-
-SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 @dataclass(frozen=True)
@@ -564,6 +562,8 @@ def open_saved(
     report_id: uuid.UUID,
     session: Current,
     accounts: Accounts,
+    orders: Orders,
+    settings: SettingsDep,
     lang: Annotated[Lang, Query()] = "en",
 ) -> SavedDetail:
     """One saved report in one language, with the request it was made from."""
@@ -582,10 +582,19 @@ def open_saved(
         )
     )
     detail = SavedDetail(**out.model_dump(), request=_REQUEST.validate_python(found.input))
+    # The snapshot predates today's access check. Do not change the stored copy.
+    user = session.found.user if session.found else None
+    full = report_access(
+        orders, user, detail.request.kind, input_hash(found.input), settings.paid_reports
+    ).allows("full_detail")
     if found.kind == "hadahan":
         detail.hadahan_result = open_hadahan(found.snapshot, lang)
+        if not full and detail.hadahan_result.result.kuja:
+            detail.hadahan_result.result.kuja.cancellations = []
     else:
         detail.porondam_result = open_porondam(found.snapshot, lang)
+        if not full and detail.porondam_result.kuja:
+            detail.porondam_result.kuja.omit_conditions()
     return detail
 
 

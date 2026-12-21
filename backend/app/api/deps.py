@@ -17,6 +17,8 @@ from app.store.feedback import FeedbackStore, postgres_feedback, sqlite_feedback
 from app.store.orders import OrderStore, postgres_orders, sqlite_orders
 from app.store.shares import PostgresShareStore, ShareStore, Store
 
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
 
 @lru_cache
 def _built_index(path: Path) -> Path:

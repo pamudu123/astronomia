@@ -1799,6 +1799,63 @@
         }
       }
     },
+    "/v1/reports/result": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Full Result",
+        "description": "Rebuild the complete report only for the account and inputs entitled to it.",
+        "operationId": "full_result_v1_reports_result_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HadahanReport-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PorondamReport"
+                  }
+                ],
+                "title": "Body",
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "hadahan": "#/components/schemas/HadahanReport-Input",
+                    "porondam": "#/components/schemas/PorondamReport"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/reports/pdf": {
       "post": {
         "tags": [
@@ -6603,6 +6660,32 @@
           "time"
         ],
         "title": "FullPerson"
+      },
+      "FullResult": {
+        "properties": {
+          "hadahan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HadahanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "porondam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PorondamResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "FullResult"
       },
       "GlanceRow": {
         "properties": {
