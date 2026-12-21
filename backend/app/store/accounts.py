@@ -113,6 +113,31 @@ class _Dialect:
         return statement.format(**names).replace("?", self.placeholder)
 
 
+def match_checks(match: dict[str, Any]) -> dict[str, Any]:
+    """The outcomes on a card must come from the stored calculation, even after rules change."""
+    checks = match.get("hard_checks", [])
+    if {row.get("id") for row in checks} != {"rajju", "vedha"}:
+        return {}  # Do not guess the result of a missing check on an old card.
+    return {
+        "essential": {
+            row["id"]: "failed"
+            if not row["passed"]
+            else "exception"
+            if row.get("softened_by")
+            else "passed"
+            for row in checks
+        },
+        "checked": sum(row.get("checked", True) for row in checks + match["factors"]),
+    }
+
+
+# Old summary rows have only the total. Both stores support JSON field access. Read
+# just the original match when needed, without shipping a private snapshot to the browser.
+_LEGACY_MATCH = (
+    "CASE WHEN kind = 'porondam' AND summary -> 'essential' IS NULL "
+    "THEN snapshot -> 'result' -> 'en' -> 'match' END"
+)
+
 _SQLITE = _Dialect(placeholder="?", schema=None)
 _POSTGRES = _Dialect(placeholder="%s", schema=postgres.SCHEMA)
 
@@ -354,8 +379,8 @@ class AccountStore:
         self._delete_expired(db, user_id, now)
         existing = self._run(
             db,
-            "SELECT id, kind, title, summary, created_at, purchase_id, expires_at "
-            "FROM {saved_reports} WHERE user_id = ? AND input_hash = ?",
+            "SELECT id, kind, title, summary, created_at, purchase_id, expires_at, "
+            f"{_LEGACY_MATCH} FROM {{saved_reports}} WHERE user_id = ? AND input_hash = ?",
             (user_id, report.input_hash),
         ).fetchone()
         if existing is not None:
@@ -367,8 +392,10 @@ class AccountStore:
                     "updated_at = ? WHERE id = ?",
                     (purchase_id, self._ts(now), existing[0]),
                 )
-                return self._summary((*existing[:5], purchase_id, None), report.input), False
-            return self._summary(existing, report.input), False
+                return self._summary(
+                    (*existing[:5], purchase_id, None), report.input, existing[7]
+                ), False
+            return self._summary(existing[:7], report.input, existing[7]), False
         paid = purchase_id is not None
         same_kind = "purchase_id IS NOT NULL" if paid else "purchase_id IS NULL"
         (count,) = self._run(
@@ -404,9 +431,13 @@ class AccountStore:
         summary = SavedSummary(report_id, report.kind, "", report.summary, now, paid, expires_at)
         return summary, True
 
-    def _summary(self, row: Sequence[Any], request: dict[str, Any]) -> SavedSummary:
+    def _summary(
+        self, row: Sequence[Any], request: dict[str, Any], recorded: Any = None
+    ) -> SavedSummary:
         report_id, kind, title, summary, created, purchase_id, expires = row
         details = self._read_json(summary)
+        if recorded and "essential" not in details:
+            details = {**details, **match_checks(self._read_json(recorded))}
         # Old cards copied only the bride's mode. A single star-only side
         # makes a quick match. Keep both the stored card and snapshot intact.
         if kind == "porondam" and details.get("mode") == "full":
@@ -429,11 +460,14 @@ class AccountStore:
             rows = self._run(
                 db,
                 "SELECT id, kind, title, summary, created_at, purchase_id, expires_at, "
-                "CASE WHEN kind = 'porondam' THEN input END "
+                f"CASE WHEN kind = 'porondam' THEN input END, {_LEGACY_MATCH} "
                 "FROM {saved_reports} WHERE user_id = ? ORDER BY created_at DESC, id",
                 (user_id,),
             ).fetchall()
-        return [self._summary(row[:7], self._read_json(row[7]) if row[7] else {}) for row in rows]
+        return [
+            self._summary(row[:7], self._read_json(row[7]) if row[7] else {}, row[8])
+            for row in rows
+        ]
 
     def count_saved(self, user_id: str) -> int:
         with self._connect() as db:
@@ -472,7 +506,9 @@ class AccountStore:
         if row is None:
             return None
         request = self._read_json(row[7])
-        summary = self._summary(row[:7], request)
+        snapshot = self._read_json(row[8])
+        recorded = snapshot.get("result", {}).get("en", {}).get("match")
+        summary = self._summary(row[:7], request, recorded)
         return SavedReport(
             id=summary.id,
             kind=summary.kind,
@@ -480,7 +516,7 @@ class AccountStore:
             summary=summary.summary,
             created_at=summary.created_at,
             input=request,
-            snapshot=self._read_json(row[8]),
+            snapshot=snapshot,
             paid=summary.paid,
             expires_at=summary.expires_at,
         )

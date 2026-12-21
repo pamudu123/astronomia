@@ -1,5 +1,6 @@
+import type { Dictionary } from "@/app/[lang]/dictionaries";
 import type { components } from "./api-types";
-import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, isChild, loadSession, saveSession } from "./hadahan";
+import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, fill, isChild, loadSession, saveSession } from "./hadahan";
 import type { Locale } from "./i18n";
 import { SEARCH_TIMEOUT_MS } from "./request";
 
@@ -7,6 +8,27 @@ export type Porondam = components["schemas"]["PorondamResponse"];
 export type Match = NonNullable<Porondam["match"]>;
 export type Factor = Match["factors"][number];
 export type Person = NonNullable<Porondam["bride"]>;
+
+/** Use the same warning on the original match and the short card on My reports. */
+export function essentialAnswer(
+  checks: { id: string; passed: boolean; exception: boolean }[],
+  labels: Labels,
+  t: Dictionary["porondam"]["result"],
+) {
+  const failed = checks.filter(check => !check.passed);
+  const exceptions = checks.filter(check => check.passed && check.exception);
+  const nameOf = (id: string) => labels.porondam_factor[id]?.name ?? id;
+  const concerns = [
+    ...(failed.length > 1 ? [t.essentialBoth]
+      : failed.map(check => fill(t.essentialAttention, { name: nameOf(check.id) }))),
+    ...exceptions.map(check => fill(t.essentialException, { name: nameOf(check.id) })),
+  ];
+  return {
+    answer: concerns.length ? concerns.join(". ") : t.essentialClear,
+    concern: failed.length ? "failed" : exceptions.length ? "exception" : "clear",
+    nextStep: failed.length ? t.reviewNext : exceptions.length ? t.exceptionNext : t.clearNext,
+  };
+}
 
 export type QuickInput = { name: string; nakshatra: string; pada: number };
 export type FullInput = BirthRequest & { name: string };

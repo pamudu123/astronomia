@@ -42,7 +42,14 @@ from app.api.snapshots import (
 from app.auth import BadToken, Caller, KeysUnavailable, TokenChecker, bearer_token
 from app.config import Settings
 from app.explain.labels import Lang
-from app.store.accounts import AlreadyLinked, LimitReached, NewReport, SavedSummary, User
+from app.store.accounts import (
+    AlreadyLinked,
+    LimitReached,
+    NewReport,
+    SavedSummary,
+    User,
+    match_checks,
+)
 from app.tiers import report_access, save_access
 
 router = APIRouter(tags=["saved"])
@@ -247,6 +254,8 @@ class PorondamCard(BaseModel):
     passed: int
     total: int
     mode: Literal["full", "quick"]
+    checked: int | None = None
+    essential: dict[str, Literal["passed", "exception", "failed"]] | None = None
 
 
 class SavedOut(BaseModel):
@@ -340,6 +349,7 @@ def _new_report(body: HadahanReport | PorondamReport, db: Path) -> NewReport:
         summary = {
             "bride": en["bride"]["name"],
             "groom": en["groom"]["name"],
+            **match_checks(en["match"]),
             "passed": en["match"]["score"]["passed"],
             "total": en["match"]["score"]["total"],
             "mode": "quick"

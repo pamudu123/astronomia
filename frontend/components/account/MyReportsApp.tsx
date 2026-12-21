@@ -19,6 +19,7 @@ import {
 } from "@/lib/account";
 import { type Labels, fetchLabels, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { essentialAnswer } from "@/lib/porondam";
 
 import { GoogleSignIn, useWho } from "./GoogleSignIn";
 import styles from "./MyReports.module.css";
@@ -212,7 +213,24 @@ function summaryOf(item: SavedItem, dict: Dictionary, labels: Labels): string {
   }
   const match = item.porondam!;
   const score = fill(dict.share.summaryPorondam, { passed: match.passed, total: match.total });
-  return [score, match.mode === "quick" && dict.saved.quick, dict.saved.openChecks].filter(Boolean).join(" · ");
+  const t = dict.porondam.result;
+  const { checked, essential } = match;
+  const answer = essential?.rajju && essential.vedha
+    ? essentialAnswer(
+        Object.entries(essential).map(([id, state]) => ({
+          id, passed: state !== "failed", exception: state === "exception",
+        })),
+        labels,
+        t,
+      ).answer
+    : dict.saved.openChecks;
+  return [
+    answer,
+    score,
+    match.mode === "quick" && dict.saved.quick,
+    checked != null && checked < match.total && fill(t.onlyChecked, { count: checked }),
+    dict.saved.provisional,
+  ].filter(Boolean).join(" · ");
 }
 
 type CardProps = {

@@ -233,7 +233,7 @@ test("My reports lists, renames and deletes", async ({ page }) => {
   await expect(match).toContainText("Saved 15 November 2026");
   const chart = page.locator('[data-saved-report="hadahan"]');
   await expect(chart).toContainText("Nimali's birth chart");
-  await expect(chart).toContainText("Lagna Simha · Rashi Vrischika · Jyeshtha");
+  await expect(chart).toContainText("Rising sign Simha · Moon sign Vrischika · Birth star Jyeshtha");
   await expect(page.getByText("Your reports are kept on this browser.")).toBeVisible();
   // Deleting a report and deleting its share link are separate, and the page says so.
   await expect(page.locator("[data-shares-separate]")).toContainText(

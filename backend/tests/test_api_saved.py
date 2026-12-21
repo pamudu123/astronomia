@@ -105,6 +105,8 @@ def test_save_a_match(me: TestClient) -> None:
         "groom": "Kasun",
         "passed": 14,
         "total": 20,
+        "checked": 20,
+        "essential": {"rajju": "passed", "vedha": "passed"},
         "mode": "full",
     }
     body = me.get(f"/v1/saved/{created['id']}").json()

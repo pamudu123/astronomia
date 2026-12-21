@@ -400,3 +400,32 @@ def test_old_paid_mixed_match_card_recovers_its_mode(store: AccountStore) -> Non
     assert store.saved_inputs(user, "porondam")[0][0].summary["mode"] == "quick"
     again, created = store.save(user, original, limit=10)
     assert not created and again.id == saved.id and again.summary["mode"] == "quick"
+
+
+def test_old_paid_match_lists_its_original_checks_without_recalculation(
+    store: AccountStore,
+) -> None:
+    user = new_user(store)
+    facts = {
+        "hard_checks": [
+            {"id": "vedha", "passed": False},
+            {"id": "rajju", "passed": True, "softened_by": ["older_exception"]},
+        ],
+        "factors": [{"checked": False}, {"checked": False}] + [{"passed": True}] * 16,
+    }
+    original = NewReport(
+        kind="porondam",
+        input={"match": {"bride": {"nakshatra": "ashwini"}, "groom": {"nakshatra": "jyeshtha"}}},
+        input_hash="legacy-checks",
+        snapshot={"result": {"en": {"match": facts}}},
+        summary={"passed": 13, "total": 20, "mode": "quick"},
+        rules="porondam_si_v3",
+    )
+    saved, _ = store.save(user, original, limit=10, purchase_id=str(uuid.uuid4()))
+    card = store.list_saved(user)[0]
+    assert card.summary["essential"] == {"rajju": "exception", "vedha": "failed"}
+    assert card.summary["checked"] == 18
+    assert card.paid and card.id == saved.id
+    opened = store.get_saved(user, saved.id)
+    assert opened and opened.snapshot == original.snapshot
+    assert opened.summary == card.summary

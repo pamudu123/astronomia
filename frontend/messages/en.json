@@ -808,7 +808,7 @@
     "loading": "Opening the shared result…",
     "anonHadahan": "A hadahan",
     "anonPorondam": "A porondam match",
-    "summaryHadahan": "Lagna {lagna} · Rashi {rashi} · {star}",
+    "summaryHadahan": "Rising sign {lagna} · Moon sign {rashi} · Birth star {star}",
     "summaryPorondam": "{passed} of {total} factors agree",
     "whatsappText": "{title} on Sidera:",
     "metaHadahan": "Lagna {lagna} · Rashi {rashi}",
@@ -818,6 +818,7 @@
     "deletedText": "Nobody can open it now. Nothing from it is kept."
   },
   "saved": {
+    "provisional": "Provisional rules",
     "openChecks": "Open to check Rajju and Vedha",
     "salesRecord": "Sales records stay on file without the account link.",
     "save": "Save",

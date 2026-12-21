@@ -3616,6 +3616,12 @@ export interface components {
              * @enum {string}
              */
             mode: "full" | "quick";
+            /** Checked */
+            checked?: number | null;
+            /** Essential */
+            essential?: {
+                [key: string]: "passed" | "exception" | "failed";
+            } | null;
         };
         /** PorondamPdf */
         PorondamPdf: {

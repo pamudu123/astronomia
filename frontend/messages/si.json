@@ -808,7 +808,7 @@
     "loading": "බෙදාගත් ප්‍රතිඵලය විවෘත කරමින්…",
     "anonHadahan": "හඳහනක්",
     "anonPorondam": "පොරොන්දම් ගැළපීමක්",
-    "summaryHadahan": "ලග්නය {lagna} · රාශිය {rashi} · {star}",
+    "summaryHadahan": "ලග්නය {lagna} · චන්ද්‍ර රාශිය {rashi} · උපන් නැකත {star}",
     "summaryPorondam": "කරුණු {total} න් {passed} ක් ගැළපේ",
     "whatsappText": "Sidera හි {title}:",
     "metaHadahan": "ලග්නය {lagna} · රාශිය {rashi}",
@@ -818,6 +818,7 @@
     "deletedText": "දැන් කිසිවෙකුට එය විවෘත කළ නොහැක. එයින් කිසිවක් තබා නොගැනේ."
   },
   "saved": {
+    "provisional": "තවම තහවුරු කර නැති රීති",
     "openChecks": "රජ්ජු සහ වේධ බලන්න වාර්තාව විවෘත කරන්න",
     "salesRecord": "ගිණුමට ඇති සම්බන්ධය ඉවත් කළ පසුත් විකුණුම් වාර්තා ඉතිරි වෙනවා.",
     "save": "සුරකින්න",

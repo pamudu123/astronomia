@@ -32,6 +32,7 @@ import {
   type Porondam,
   type PorondamRequest,
   type Timeline,
+  essentialAnswer,
   fetchTimeline,
   filterFactors,
   isCounted,
@@ -198,15 +199,11 @@ function PorondamResultPage({
   const uncounted = match.factors.filter((factor) => !isCounted(factor)).length;
   const anyMedium = [...match.factors, ...match.hard_checks].some((factor) => stateOf(factor) === "medium");
   const notes = scoreNotes(match);
-  const failed = match.hard_checks.filter(check => !check.passed);
-  const exceptions = match.hard_checks.filter(check => check.passed && check.softened_by?.length);
-  const concerns = [
-    ...(failed.length > 1 ? [t.essentialBoth]
-      : failed.map(check => fill(t.essentialAttention, { name: factorName(check).name }))),
-    ...exceptions.map(check => fill(t.essentialException, { name: factorName(check).name })),
-  ];
-  const essential = concerns.length ? concerns.join(". ") : t.essentialClear;
-  const nextStep = failed.length ? t.reviewNext : exceptions.length ? t.exceptionNext : t.clearNext;
+  const { answer: essential, concern, nextStep } = essentialAnswer(
+    match.hard_checks.map(check => ({ id: check.id, passed: check.passed, exception: !!check.softened_by?.length })),
+    labels,
+    t,
+  );
   const limited = notes && notes.checked < match.score.total;
   const score = fill(t.scoreLabel, { passed: match.score.passed, total: match.score.total });
 
@@ -245,7 +242,7 @@ function PorondamResultPage({
       <section className={`rise ${styles.couple}`}>
         <VersionBadge />
         <h1 className={`display ${styles.title}`}>{title}</h1>
-        <div className={styles.answer} data-match-answer data-concern={failed.length ? "failed" : exceptions.length ? "exception" : "clear"}>
+        <div className={styles.answer} data-match-answer data-concern={concern}>
           <p className={styles.essential} data-essential>{essential}</p>
           <p><strong>{score}.</strong> {nextStep}</p>
           {limited && (
