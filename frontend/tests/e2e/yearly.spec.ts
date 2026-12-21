@@ -210,3 +210,15 @@ test("yearly discards a late forecast when the guardian withdraws", async ({ pag
   await expect(submit).toBeEnabled();
   await expect(panel).not.toContainText("Your lagna: Simha");
 });
+
+test("the forecast leads with the top theme and its limit before the planet tables", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.goto("/en/forecast/2027/makara");
+  const answer = page.locator('[data-year="lagna"] [data-year-answer]');
+  await expect(answer).toContainText("Marriage and partnership");
+  await expect(answer).toContainText(/provisional/i);
+  await expect(answer).toContainText(/does not predict/i);
+  await expect(page.locator("main")).toContainText(/rising sign/i);
+  await expect(page.locator("main")).toContainText(/Marriage and partnership.*All 12 lagnas/s);
+  await noSidewaysScroll(page);
+});

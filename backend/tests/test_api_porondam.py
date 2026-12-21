@@ -305,3 +305,41 @@ def test_old_softening_is_reworded_without_rescoring_or_rewriting(client: TestCl
         if item.softened_by:
             assert "Sidera" in item.softened_text[0]
     assert snapshot == original
+
+
+def test_short_match_summary_covers_half_and_exceptions(client: TestClient) -> None:
+    from typing import Literal
+
+    from app.api.snapshots import open_porondam
+
+    bride = {"nakshatra": "ashwini", "pada": 1}
+    cases: tuple[tuple[Literal["en", "si"], str, str, str], ...] = (
+        ("en", "Exactly half", "Rajju passes only by an exception", "Only 18 checked"),
+        ("si", "හරි අඩක්", "විශේෂ නියමයක් නිසා පමණක්", "පරීක්ෂා කළේ කරුණු 18 ක් පමණයි"),
+    )
+    for language, half, exception, limit in cases:
+        for star, quarter, count, phrase in (
+            ("krittika", 2, 10, half),
+            ("ashlesha", 1, 16, exception),
+            ("jyeshtha", 1, 13, exception),
+        ):
+            body = client.post(
+                "/v1/porondam",
+                json={
+                    "bride": bride,
+                    "groom": {"nakshatra": star, "pada": quarter},
+                    "lang": language,
+                },
+            ).json()
+            original = body["match"]
+            assert original["score"] == {"passed": count, "total": 20}
+            text = original["summary_text"]
+            assert phrase in text
+            assert limit in text
+            if star == "jyeshtha" and language == "en":
+                assert "Vedha needs review" in text
+            original["summary_text"] = "Old explanation"
+            restored = open_porondam({"result": {language: body}}, language)
+            assert restored.match and restored.match.summary_text == text
+            assert restored.match.score.passed == count
+            assert original["summary_text"] == "Old explanation"

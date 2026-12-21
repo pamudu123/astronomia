@@ -210,3 +210,28 @@ test("daily place and date controls wait until a typed value can be kept", async
   await input.fill("London");
   await expect(page.getByRole("listbox").getByRole("option").first()).toContainText("London");
 });
+
+test("opening a Colombo calendar day cannot silently use a previous London lookup", async ({ page }) => {
+  await page.route(api, (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    return r.fulfill({ json: q.get("place_id") === "2643743" ? london : colombo });
+  });
+  const month = fixture("litha-2026-12-colombo-en");
+  await page.route("**/api/v1/panchanga/month?*", (r) =>
+    r.fulfill({ json: { ...month, year: 2027, month: 4, days: [{ ...month.days[13], date: colombo.date, rahu_kalaya: colombo.rahu_kalaya }] } }),
+  );
+  await page.goto(path);
+  await expect(page.locator(where)).toContainText("Colombo");
+  await chooseLondon(page);
+  await expect(page.locator(where)).toContainText("London");
+  await page.goto("/en/litha/2027-04");
+  const day = page.locator('[data-day="2027-04-14"]');
+  await expect(day).toContainText(colombo.rahu_kalaya.start.clock);
+  await day.click();
+  await expect(page.locator(where)).toContainText("Colombo");
+  await expect(page.locator(rahu)).toContainText(colombo.rahu_kalaya.start.clock);
+  await page.reload();
+  await expect(page.locator(where)).toContainText("Colombo");
+  await chooseLondon(page);
+  await expect(page.locator(where)).toContainText("London");
+});

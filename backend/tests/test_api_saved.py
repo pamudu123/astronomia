@@ -481,3 +481,23 @@ def test_one_star_only_makes_a_saved_quick_match(me: TestClient, role: str) -> N
     assert detail["porondam_result"]["kuja"] is None
     for card in (created, listed, detail):
         assert card["porondam"]["mode"] == "quick"
+
+
+def test_match_card_includes_the_recorded_essential_checks(me: TestClient) -> None:
+    body = {
+        "kind": "porondam",
+        "match": {
+            "bride": {"nakshatra": "ashwini", "pada": 1},
+            "groom": {"nakshatra": "jyeshtha", "pada": 1},
+        },
+    }
+    created = save(me, body)
+    for card in (
+        created,
+        me.get("/v1/saved").json()["reports"][0],
+        me.get(f"/v1/saved/{created['id']}").json(),
+    ):
+        match = card["porondam"]
+        assert match["passed"] == 13
+        assert match["essential"] == {"vedha": "failed", "rajju": "exception"}
+        assert match["checked"] == 18

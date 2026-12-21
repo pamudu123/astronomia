@@ -191,6 +191,14 @@ The biggest risks were an old guest session able to move a linked account's paid
 | B30 | High | A single-day miss rules out all births since 1900. The 1996 search describes 1997 as searched and calls all windows UTC+06:00, including May when the offset went from +05:30 to +06:30. | Keep the existing exclusive limit for clients. Report the last day covered separately and use the clocks on each window. |
 | B31 | High | For London, 2 of 8 first-letters dates and 6 of 10 wedding dates from a February 2027 search use UTC+01:00, but the headings explicitly label all times UTC+00:00. | Show each offset in a list that spans a clock change. Continue to show one offset when all suggestions agree. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B32 | High | Choosing London in Daily nakath, then opening 14 April from the Colombo litha, shows the London times. The calendar and the selected day disagree. | Open the day for the place shown on the calendar. Keep a subsequent city choice. |
+| B33 | High | 481 star-only pairs get 10 of 20 with both essentials passing, but the English summary says fewer than half. In 768 pairs with both essentials passing, Rajju counts only by exception. The short summary omits it. | Correct the summary for the existing score, including saved reports and AI. |
+| B34 | High | A saved 13/20 quick match shows no failed Vedha, no Rajju exception and no count of missing checks until opened. | Include the recorded outcomes before the score, with a safe fallback for very old reports. |
+| U09 | Medium | The forecast leads with three links, repeats lagna before explaining it and leaves the origin and limit of its themes below the tables. | Lead with the top theme and explain how it was chosen. |
+| U10 | Medium | The home lead promises precision without defining the two choices. The month starts with four unfamiliar terms, with the provisional warning after up to 31 entries. | Explain the choices and calendar in plain words. Put provisional status first. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

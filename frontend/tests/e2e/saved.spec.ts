@@ -873,3 +873,17 @@ test("collapsing the free PDF choice unlinks the hidden area", async ({ page }) 
   await pdf.click();
   await expect(pdf).not.toHaveAttribute("aria-controls", /.+/);
 });
+
+test("saved cards put a failed check and a Rajju exception ahead of a high quick score", async ({ page }) => {
+  await page.route("**/api/v1/labels/*", (route) => route.fulfill(json("labels-en.json")));
+  const porondam = {
+    ...matchItem.porondam, passed: 13, total: 20, checked: 18,
+    essential: { rajju: "exception", vedha: "failed" },
+  };
+  await page.route("**/api/v1/saved", (r) => r.fulfill(reply(200, { reports: [{ ...matchItem, porondam }] })));
+  await page.goto("/en/my");
+  const card = page.locator('[data-saved-report="porondam"]');
+  await expect(card).toContainText(/Vedha needs review.*Rajju passes only by an exception.*13 of 20/i);
+  await expect(card).toContainText(/only 18 checked/i);
+  await expect(card).toContainText(/provisional/i);
+});

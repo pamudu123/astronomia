@@ -404,3 +404,10 @@ def test_the_chart_pdf_explains_a_reduction_and_warns_about_the_time(client: Tes
     assert "Check the birth time" in cover
     reduced = post(client, hadahan())
     assert "A reduction means an exception applies" in flat(reduced)
+
+
+def test_print_half_the_score_is_not_less_than_half(client: TestClient) -> None:
+    body = porondam({"nakshatra": "ashwini", "pada": 1}, {"nakshatra": "krittika", "pada": 2})
+    printed = " ".join(text(post(client, body)).split())
+    assert "fewer than half" not in printed
+    assert "Exactly half" in printed
