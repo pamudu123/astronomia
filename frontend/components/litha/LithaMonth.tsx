@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
-import { fill } from "@/lib/hadahan";
+import { fill, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { COLOMBO, type MonthDay, type MonthPanchanga, fetchMonth } from "@/lib/nakath";
+import { COLOMBO, DAILY_CITY_KEY, type MonthDay, type MonthPanchanga, fetchMonth } from "@/lib/nakath";
 
 import { useAssistantContext } from "@/components/assistant/PageContext";
 import { monthContext } from "@/lib/assistant/pages";
@@ -143,6 +143,9 @@ function Day({ lang, t, day, today }: { lang: Locale; t: Dictionary["litha"]; da
       id={today ? TODAY : undefined}
       href={`/${lang}/nakath/${day.date}`}
       className={classes}
+      // A day on this calendar is always for Colombo. Only reset the previous city
+      // when following this link here, never while rendering or prefetching.
+      onNavigate={() => saveSession(DAILY_CITY_KEY, null)}
       data-day={day.date}
       aria-current={today ? "date" : undefined}
     >

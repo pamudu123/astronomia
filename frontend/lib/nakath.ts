@@ -2,6 +2,9 @@ import type { components } from "./api-types";
 import type { Locale } from "./i18n";
 import { SEARCH_TIMEOUT_MS, ensureOk } from "./request";
 
+// A date selected on the Colombo calendar and the daily place search share one tab setting.
+export const DAILY_CITY_KEY = "sidera.nakath.place";
+
 export type Panchanga = components["schemas"]["PanchangaResponse"];
 export type PanchangaPart = components["schemas"]["PanchangaPartOut"];
 export type LocalTime = components["schemas"]["LocalTimeOut"];

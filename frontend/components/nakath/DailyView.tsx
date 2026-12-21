@@ -10,7 +10,7 @@ import { type Place, loadSession, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { failureText } from "@/lib/request";
 import {
-  COLOMBO, NAKATH_YEARS, SRI_LANKA, type Panchanga, type PanchangaPart, fetchPanchanga, hasNakathDay, todayIn,
+  COLOMBO, DAILY_CITY_KEY, NAKATH_YEARS, SRI_LANKA, type Panchanga, type PanchangaPart, fetchPanchanga, hasNakathDay, todayIn,
 } from "@/lib/nakath";
 import { useNow } from "@/lib/useNow";
 
@@ -60,12 +60,10 @@ function Parts({ title, means, parts, day, t, lang }: PartsProps) {
   );
 }
 
-const CITY_KEY = "sidera.nakath.place";
-
 // Remember only the public city selected for this tab's almanac. Birth forms
 // and the private birth-star selection never change the almanac's city.
 function lastCity(): Place | null {
-  const city = loadSession<Place>(CITY_KEY);
+  const city = loadSession<Place>(DAILY_CITY_KEY);
   if (!city || !Number.isSafeInteger(city.id) || city.id < 1 || typeof city.timezone !== "string") return null;
   if (typeof city.name !== "string" || typeof city.country_name !== "string") return null;
   try {
@@ -171,7 +169,7 @@ export function DailyView({ lang, t, day: date, initial, today = false }: Props)
             onChange={(next) => {
               setFailed(null);
               setChosen(next);
-              saveSession(CITY_KEY, next);
+              saveSession(DAILY_CITY_KEY, next);
             }}
             placeholder={shown?.place.name ?? undefined}
           />
