@@ -3,7 +3,7 @@
 A month of panchanga asks where the Sun and Moon are more than 12,000 times. Both move so
 smoothly that a Chebyshev curve through ten exact positions gives a whole day's motion to about
 0.00000001 degrees: less than a thousandth of a second in the time of any thithi, nakatha, yoga
-or karana change, where the search itself stops at 15 seconds.
+or karana change. The printed boundaries are found on whole minutes.
 """
 
 import math

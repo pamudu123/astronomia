@@ -4,6 +4,7 @@ Only keys live here. Names in Sinhala and English come from the label files (ste
 """
 
 import math
+from bisect import bisect_right
 from enum import StrEnum
 
 
@@ -98,6 +99,9 @@ NAKSHATRA_LORD: tuple[Body, ...] = tuple(_LORD_CYCLE[i % 9] for i in range(27))
 DEGREES_PER_SIGN = 30.0
 DEGREES_PER_NAKSHATRA = 360.0 / 27  # 13 deg 20 min
 DEGREES_PER_PADA = 360.0 / 108  # 3 deg 20 min, also one navamsha
+# Round each mathematical boundary just once. A second division or multiplication
+# can put an exact edge on the wrong side, even at 110 / 3 degrees.
+_QUARTER_STARTS = tuple(i * 360 / 108 for i in range(1, 108))
 
 
 def normalize(longitude: float) -> float:
@@ -115,8 +119,8 @@ def degree_in_sign(longitude: float) -> float:
 
 
 def _pada_number(longitude: float) -> int:
-    """0 to 107 around the zodiac. Multiplying first keeps exact boundaries exact."""
-    return math.floor(normalize(longitude) * 108 / 360) % 108
+    """0 to 107 around the zodiac. The edge belongs to the new quarter."""
+    return bisect_right(_QUARTER_STARTS, normalize(longitude))
 
 
 def nakshatra_index(longitude: float) -> int:

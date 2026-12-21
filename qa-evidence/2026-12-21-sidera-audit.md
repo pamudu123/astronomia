@@ -55,6 +55,15 @@ The biggest risks were an old guest session able to move a linked account's paid
 | P08 | High | If the buyer leaves before the notice arrives, a saved free copy still expires even after payment. No saved copy is created for a new report. A cleared tab cannot get back to the exact report. | Tie recovery to the existing account and exact payment. Explain the save before approval and promote the saved result on confirmation, even for delayed notices. |
 | B07 | High | The coupon dialog promises “My reports” and Google storage when the backend answers with no saved copy. A lookup after a changed basket relies on the most recent report in that tab. | Carry the actual saved ID or say that saving failed. Verify the returned order before opening anything. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R05 | High | A year of synthetic dates in Colombo found seven wedding and one first-letters windows with changing yoga or karana. Six endpoints had an occupied eighth house despite the day-plan filter. The 14 April arrival uses the Sun's position at noon after it has changed sign. | Check the sky at the event, split on every fact shown and preserve old versions. |
+| R06 | Medium | At 9 of the 108 exact boundaries even the chart puts the first angle of a new quarter in the previous one. The wedding calculation also disagrees with the chart on 16 edges. | Use a single set of representable boundaries in all three calculations. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R07 | High | Colombo 29 April 2037 has an afternoon engagement window after a combustion period ends. The sunrise check rejects the entire day. On 13 March 2041 it admits minutes after combustion begins. A separate result on 29 March 2025 ends four minutes before sunset while all its conditions hold. | Test both sides of the change and include all eligible minutes up to sunset. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

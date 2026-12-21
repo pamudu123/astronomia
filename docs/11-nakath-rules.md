@@ -43,7 +43,7 @@ Not reachable: meteo.gov.lk (the Department of Meteorology sunrise tables) reset
 | Night Rahu kalaya | S2 and S3 show one, but their night spans do not follow one rule we could find (S3 uses a night of 17:43 to 05:27 for a 17:50 sunset) | Unclear | Not shown |
 | Horawa (planetary hours) | Not needed by the Avurudu or wedding rules found | Not needed | Not built |
 
-The engine lives in `backend/app/engine/panchanga.py`, the rules in `panchanga_v1.yaml`. The observed answers from S1 are kept in `backend/tests/golden/panchanga_observed.json` and replayed by the tests.
+The engine lives in `backend/app/engine/panchanga.py`, the rules in `panchanga_v2.yaml`. Version 2 finds the first whole minute of each new part in both directions. The older 15-second search could leave a one-minute gap or overlap. Star, quarter and yoga edges use the first representable value of each mathematical boundary. The observed answers from S1 are kept in `backend/tests/golden/panchanga_observed.json` and replayed by the tests.
 
 ## 3. Avurudu (Sinhala and Tamil New Year)
 
