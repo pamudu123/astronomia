@@ -59,7 +59,9 @@ The engine lives in `backend/app/engine/panchanga.py`, the rules in `panchanga_v
 
 The official lists are data in `backend/app/data/rules/avurudu_v1.yaml`, with the source of each year. Past years are shown with our calculated dawn and punya kalaya beside the official ones, and the difference in minutes.
 
-## 4. Wedding nakath (used in the finder, rules in `wedding_si_v1.yaml`)
+## 4. Wedding nakath (used in the finder, rules in `wedding_si_v2.yaml`)
+
+Version 2 keeps the traditional choices in v1. Both ceremony finders split windows when any displayed detail changes. They include the last eligible minute before sunset. Search intervals include the start and exclude the end. The wedding finder checks when Venus or Jupiter crosses the configured limit during daylight. It also checks the relevant planet signs around an ingress. The other events use one-minute steps so the window ends before Rahu kalaya or a different rising sign. All events still assume the ceremony location.
 
 | Rule | Sources | Agreement | Used |
 |---|---|---|---|
@@ -117,7 +119,7 @@ The official lists are data in `backend/app/data/rules/avurudu_v1.yaml`, with th
 
 ## 7. First letters ceremony (akuru kiyaweema)
 
-Used in the first letters finder (set D, file 10). Rules in `first_letters_si_v1.yaml`. Free for now. Research done on 2026-11-13.
+Used in the first letters finder (set D, file 10). Rules in `first_letters_si_v2.yaml`. Free for now. Research done on 2026-11-13.
 
 ### Sources
 

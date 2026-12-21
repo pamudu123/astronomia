@@ -32,7 +32,7 @@ Seven AI chapters read the deeper checks: `match.ashtakoota`, `match.doshas`, `m
 
 | Part | Where |
 |---|---|
-| Rules (every table, with its sources) | `backend/app/data/rules/marriage_v1.yaml`; the day plan in `wedding_si_v1.yaml`, `day_plan` |
+| Rules (every table, with its sources) | `backend/app/data/rules/marriage_v1.yaml`; the day plan in `wedding_si_v2.yaml`, `day_plan` |
 | Engine | `backend/app/engine/marriage.py`; sandhi and good years in `couple.py`; the day plan in `wedding.py` |
 | Endpoints | `POST /v1/porondam/deeper` (`backend/app/api/marriage.py`, 402 without the full report); `POST /v1/wedding-nakath/day` (`api/wedding.py`) |
 | Words | `marriage` and `wedding.day` in `backend/app/data/labels/{en,si}.yaml`; buttons in `frontend/messages` |

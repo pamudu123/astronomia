@@ -172,7 +172,7 @@ def test_the_finder_for_a_child(client: TestClient) -> None:
         },
     ).json()
     assert body["status"] == "ok"
-    assert (body["rule_set"], body["provisional"]) == ("first_letters_si_v1", True)
+    assert (body["rule_set"], body["provisional"]) == ("first_letters_si_v2", True)
     assert body["child"] == {"star": "purva_ashadha", "star_name": "Purva Ashadha", "mode": "full"}
     assert (body["first"], body["last"]) == ("2026-07-01", "2026-07-31")
     assert body["place"]["name"] == "Colombo" and body["place"]["offset"] == "UTC+05:30"

@@ -250,7 +250,7 @@ Category C is nakath (auspicious times). Rules and sources are in `docs/11-nakat
 **Done in one pull request:** C1, the nakath engine.
 
 - **Sunrise and sunset** (`ephemeris.py`): the upper edge of the Sun with standard refraction, behind the `Ephemeris` protocol. A place where the Sun does not rise that day gets none.
-- **Panchanga** (`backend/app/engine/panchanga.py`, rules in `panchanga_v1.yaml`): the weekday counted from sunrise, thithi, nakatha, yoga and karana, each with its start and end to the minute, and Rahu kalaya. A day runs from one sunrise to the next. Each day at each place is worked out once and kept; 60 days take under a second.
+- **Panchanga** (`backend/app/engine/panchanga.py`, rules in `panchanga_v2.yaml`): the weekday counted from sunrise, thithi, nakatha, yoga and karana, each with its start and end to the minute, and Rahu kalaya. A day runs from one sunrise to the next. Each day at each place is worked out once and kept; 60 days take under a second.
 - **Times to the minute** follow the Sri Lankan sites: sunrise drops the seconds, a change is shown at the first whole minute it holds, and Rahu kalaya is counted in whole minutes.
 - **Endpoint:** `GET /v1/panchanga?date=&place_id=` (or latitude, longitude and time zone). A place and a date are not personal, so it is cached for an hour. Every time comes in UTC and local time, with the offset.
 - **Checked against** porondam.lk for 40 made-up moments (thithi, nakatha, yoga, karana and weekday all 40 of 40; sunrise 39 of 40) and 10 change times (all within a minute), Rahu kalaya from two Sri Lankan sites, and drikpanchang.com (within 3 minutes).
@@ -268,7 +268,7 @@ Category C is nakath (auspicious times). Rules and sources are in `docs/11-nakat
 
 **Done in a third pull request:** C3, the wedding nakath finder. A paid feature, open to everyone for now (file 07, section 4.7).
 
-- **Rules** in `rules/wedding_si_v1.yaml`: the nakathas for each ceremony, thithis and karana to avoid, weekdays, tara bala and chandra bala for both people, Rahu kalaya, daylight only, Venus and Jupiter not combust, and for the poruwa no malefic in the 7th house from the lagna. Weaker points (some sources only) are shown as cautions, not hidden.
+- **Rules** in `rules/wedding_si_v2.yaml`: the nakathas for each ceremony, thithis and karana to avoid, weekdays, tara bala and chandra bala for both people, Rahu kalaya, daylight only, Venus and Jupiter not combust, and for the poruwa no malefic in the 7th house from the lagna. Weaker points (some sources only) are shown as cautions, not hidden.
 - **Engine** (`backend/app/engine/wedding.py`): days that cannot pass are dropped by cheap checks first, then daylight is scanned in 5 minute steps and each window's edges are found to the minute. The best day in each week is kept, then the best 8. Two years for all three ceremonies take about 3 seconds.
 - **Endpoint:** `POST /v1/wedding-nakath` with both people (full birth details or a birth star, as in porondam), the place, 3, 6, 12 or 24 months, and the ceremonies wanted. It depends on `wedding_access()`.
 - **Page:** "Wedding nakath for this couple" on the porondam result. It searches only when asked. Each date shows its time window, nakatha, thithi and lagna, any weaker points, and every rule it passes in plain words.
@@ -296,7 +296,7 @@ Category D is baby and child. Tables and sources are in `docs/12-baby-rules.md`.
 
 **Done in a third pull request:** D3, the first letters ceremony finder (free for now, file 07, section 4.8).
 
-- **Rules** in `rules/first_letters_si_v1.yaml`: twelve nakathas, a good tara from the child's birth star, Wednesday to Friday (Monday and Sunday as cautions), a dual lagna with an empty 8th house, no rikta thithi, new moon or Vishti karana, outside Rahu kalaya, in daylight. Sources and conflicts are in file 11, section 7.
+- **Rules** in `rules/first_letters_si_v2.yaml`: twelve nakathas, a good tara from the child's birth star, Wednesday to Friday (Monday and Sunday as cautions), a dual lagna with an empty 8th house, no rikta thithi, new moon or Vishti karana, outside Rahu kalaya, in daylight. Sources and conflicts are in file 11, section 7.
 - **Engine** (`backend/app/engine/first_letters.py`): the same scan as the wedding finder, reusing its moment and tara. Six months take about two seconds.
 - **Endpoint:** `POST /v1/first-letters` with the child's birth details or birth star (and birth date for the age), the place, and 1, 3 or 6 months. It depends on `first_letters_access()`. The place lookup is shared with the wedding finder.
 - **Page:** `/{lang}/first-letters`, linked from the baby names pages, the home page and the footer.

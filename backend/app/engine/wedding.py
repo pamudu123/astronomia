@@ -5,14 +5,14 @@ A paid feature (docs/07), open to everyone for now. The access check is in app/a
 For each day in the search range, the day is first dropped when it cannot pass (an avoided
 weekday, no usable nakatha in daylight, Venus or Jupiter combust). The daylight of the days
 left is scanned in steps; a moment passes when every rule holds for both people. Steps that
-pass with the same nakatha, thithi and lagna make a window, whose edges are then found to
+pass with the same displayed sky details make a window, whose edges are then found to
 the minute. Each day gives at most one window per ceremony: the best one.
 
-The rules are in rules/wedding_si_v1.yaml and are provisional (docs/11).
+The rules are in rules/wedding_si_v2.yaml and are provisional (docs/11).
 """
 
-import math
 import zoneinfo
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
@@ -21,7 +21,7 @@ from typing import Any
 
 import yaml
 
-from app.engine.ephemeris import Ephemeris, julian_day
+from app.engine.ephemeris import BodyPosition, Ephemeris, julian_day
 from app.engine.panchanga import (
     WEEKDAYS,
     YOGA_KEYS,
@@ -33,11 +33,12 @@ from app.engine.panchanga import (
     thithi_index,
     yoga_index,
 )
-from app.engine.zodiac import DEGREES_PER_PADA, NAKSHATRA, Body, sign_index, whole_sign_house
+from app.engine.skycurve import sun_moon
+from app.engine.zodiac import NAKSHATRA, Body, pada, sign_index, whole_sign_house
 from app.engine.zodiac import RASHI as RASHI_NAMES
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-DEFAULT_RULES = "wedding_si_v1"
+DEFAULT_RULES = "wedding_si_v2"
 CEREMONIES = ("engagement", "poruwa", "homecoming")
 TARA_NAMES = (
     "janma", "sampat", "vipat", "kshema", "pratyari", "sadhaka", "naidhana", "mitra",
@@ -101,22 +102,28 @@ class Suggestion:
 
 
 @dataclass(frozen=True)
+class _Conditions:
+    malefic_signs: frozenset[int]
+    combust: bool
+
+
+@dataclass(frozen=True)
 class _Day:
     day: date
     weekday: str
     sunrise: datetime
     sunset: datetime
     rahu: tuple[datetime, datetime]
-    malefic_signs: frozenset[int]
+    conditions: Callable[[datetime], _Conditions]
 
 
-def moment_at(ephemeris: Ephemeris, when: datetime, place: Place) -> Moment:
+def moment_at(ephemeris: Ephemeris, when: datetime, place: Place, *, scan: bool = False) -> Moment:
     jd = julian_day(when)
-    sun, moon = ephemeris.sun_moon(jd)
+    sun, moon = sun_moon(ephemeris, jd) if scan else ephemeris.sun_moon(jd)
     return Moment(
         thithi=thithi_index(sun, moon) + 1,
         nakatha=NAKSHATRA[nakatha_index(moon)],
-        pada=math.floor(moon / DEGREES_PER_PADA) % 4 + 1,
+        pada=pada(moon),
         karana=karana_key(karana_index(sun, moon)),
         yoga=YOGA_KEYS[yoga_index(sun, moon)],
         moon_sign=sign_index(moon),
@@ -125,8 +132,11 @@ def moment_at(ephemeris: Ephemeris, when: datetime, place: Place) -> Moment:
 
 
 def _combust(ephemeris: Ephemeris, when: datetime) -> bool:
+    return _combust_from(ephemeris.positions(julian_day(when)))
+
+
+def _combust_from(positions: dict[Body, BodyPosition]) -> bool:
     orbs = load_rules()["common"]["combust_degrees"]
-    positions = ephemeris.positions(julian_day(when))
     sun = positions[Body.SUN].longitude
 
     def distance(body: Body) -> float:
@@ -160,10 +170,25 @@ def _day(ephemeris: Ephemeris, day: date, place: Place) -> _Day | None:
     if sunset is None:
         return None
     weekday = WEEKDAYS[day.weekday()]
-    noon = sunrise + (sunset - sunrise) / 2
-    positions = ephemeris.positions(julian_day(noon))
-    malefics = frozenset(sign_index(positions[Body(b)].longitude) for b in load_rules()["malefics"])
-    return _Day(day, weekday, sunrise, sunset, rahu_kalaya(sunrise, sunset, weekday), malefics)
+    # The day plan can start before sunrise or run into the evening. Cache the
+    # slow planets within this search only. In an hour containing an ingress
+    # or a combustion boundary, test the actual minute instead of using noon.
+    bodies = [Body(name) for name in load_rules()["malefics"]]
+
+    @lru_cache(maxsize=128)
+    def at(when: datetime) -> _Conditions:
+        positions = ephemeris.positions(julian_day(when))
+        signs = frozenset(sign_index(positions[b].longitude) for b in bodies)
+        return _Conditions(signs, _combust_from(positions))
+
+    def conditions(when: datetime) -> _Conditions:
+        hour = when.replace(minute=0, second=0, microsecond=0)
+        start = at(hour)
+        if start == at(hour + timedelta(hours=1)):
+            return start
+        return at(when)
+
+    return _Day(day, weekday, sunrise, sunset, rahu_kalaya(sunrise, sunset, weekday), conditions)
 
 
 def _check(
@@ -186,7 +211,10 @@ def _check(
             return None
         if whole_sign_house(moment.moon_sign, person.moon_sign) in common["avoid_moon_house"]:
             return None
-    if own["seventh_house_free"] and (moment.lagna + 6) % 12 in day.malefic_signs:
+    sky = day.conditions(when)
+    if sky.combust:
+        return None
+    if own["seventh_house_free"] and (moment.lagna + 6) % 12 in sky.malefic_signs:
         return None
     cautions = []
     if day.weekday in own["weak_weekday"]:
@@ -204,7 +232,7 @@ def _check(
 
 def _key(moment: Moment, cautions: tuple[str, ...]) -> tuple[object, ...]:
     """Steps with the same key belong to one window."""
-    return (moment.nakatha, moment.pada, moment.thithi, moment.lagna, moment.moon_sign, cautions)
+    return (moment, cautions)
 
 
 def _edge(
@@ -266,10 +294,8 @@ def _best_window(
             start = _edge(
                 ephemeris, place, ceremony, day, (bride, groom), key, start, steps[first - 1][0]
             )
-        if last < len(steps) - 1:
-            end = _edge(
-                ephemeris, place, ceremony, day, (bride, groom), key, end, steps[last + 1][0]
-            )
+        outside = steps[last + 1][0] if last < len(steps) - 1 else day.sunset
+        end = _edge(ephemeris, place, ceremony, day, (bride, groom), key, end, outside)
         end = min(
             end + timedelta(minutes=1), day.sunset
         )  # the window runs to the end of its last minute
@@ -318,7 +344,7 @@ def _may_pass(ephemeris: Ephemeris, day: _Day, ceremonies: tuple[str, ...]) -> t
         _, moon = ephemeris.sun_moon(julian_day(when))
         stars.add(NAKSHATRA[nakatha_index(moon)])
     open_ = [c for c in open_ if stars & set(rules[c]["nakatha"])]
-    if not open_ or _combust(ephemeris, day.sunrise):
+    if not open_ or (day.conditions(day.sunrise).combust and day.conditions(day.sunset).combust):
         return ()
     return tuple(open_)
 
@@ -348,7 +374,7 @@ def find_dates(
         steps = []
         when = day.sunrise
         while when < day.sunset:
-            steps.append((when, moment_at(ephemeris, when, place)))
+            steps.append((when, moment_at(ephemeris, when, place, scan=True)))
             when += step
         for ceremony in chosen:
             best = _best_window(ephemeris, place, ceremony, day, bride, groom, steps)
@@ -401,7 +427,8 @@ def _day_time_ok(
     for person in (bride, groom):
         if whole_sign_house(lagna, person.moon_sign) in rules["avoid_lagna_house"]:
             return False
-    return not any((lagna + h - 1) % 12 in day.malefic_signs for h in rules["malefic_free_houses"])
+    malefics = day.conditions(when).malefic_signs
+    return not any((lagna + h - 1) % 12 in malefics for h in rules["malefic_free_houses"])
 
 
 def _lagna_at(ephemeris: Ephemeris, when: datetime, place: Place) -> int:

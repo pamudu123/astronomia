@@ -13,7 +13,7 @@ export type FirstLetters = components["schemas"]["FirstLettersResponse"];
 export type FirstLettersSuggestion = FirstLetters["suggestions"][number];
 export type Months = 1 | 3 | 6;
 
-/** Must match search_months in backend/app/data/rules/first_letters_si_v1.yaml. */
+/** Must match search_months in backend/app/data/rules/first_letters_si_v2.yaml. */
 export const MONTHS: Months[] = [1, 3, 6];
 
 /** The child: full birth details, or a birth star and pada (with the birth date if known). */

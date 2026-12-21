@@ -7,7 +7,7 @@ import { CEREMONIES, MONTHS } from "@/lib/wedding";
 import en from "@/messages/en.json";
 import si from "@/messages/si.json";
 
-const rules = readFileSync(join(__dirname, "..", "..", "..", "backend", "app", "data", "rules", "wedding_si_v1.yaml"), "utf-8");
+const rules = readFileSync(join(__dirname, "..", "..", "..", "backend", "app", "data", "rules", "wedding_si_v2.yaml"), "utf-8");
 
 describe("wedding finder", () => {
   it("offers the ceremonies and ranges the backend rules allow", () => {
