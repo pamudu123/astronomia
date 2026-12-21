@@ -49,11 +49,11 @@ export function chapterFitsReport(id: string, report: unknown): boolean {
 }
 
 /**
- * Chapters written from something the person can change after paying: the wedding dates are
- * those of the latest search. A paid report keeps the newest text of these, and they are
+ * Chapters written from something the person can change after paying: the wedding search and
+ * the first three years from the selected wedding date. A paid report keeps the newest text of these, and they are
  * written again when their facts change. Every other chapter is written once. The backend
  * knows the same list (backend/app/api/chapters.py).
  */
 export function isRewrittenChapter(id: string): boolean {
-  return id === "match.wedding";
+  return id === "match.wedding" || id === "match.timing";
 }

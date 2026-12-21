@@ -46,6 +46,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | P07 | High | A full report still says it is paid and shows its extra sections after a session change and a failed check. Both browser sizes failed the retry test. | Drop the previous answer on failure, guard late responses and offer the existing retry. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B06 | High | Selecting a different wedding date still returns the first kept timing chapter. The selected three-year window had changed. The route test returned the old text. | Treat this date-dependent chapter like the wedding search. Rebuild the timing for the selected date and keep other chapters unchanged. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

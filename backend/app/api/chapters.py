@@ -38,10 +38,10 @@ class ChaptersOut(BaseModel):
     keeps: bool
 
 
-# Chapters written from something the person can change after paying: the wedding dates are
-# those of the latest search. The newest text replaces the kept one; every other chapter is
-# written once. The website knows the same list (frontend/lib/entitlements.ts).
-REWRITTEN = frozenset({"match.wedding"})
+# Chapters written from something the person can change after paying: wedding dates and
+# the first three years from the selected wedding date. Keep the latest reading of these.
+# The website knows the same list (frontend/lib/entitlements.ts).
+REWRITTEN = frozenset({"match.wedding", "match.timing"})
 # Each kind of report has its own chapters.
 PREFIX = {"hadahan": "chart.", "porondam": "match."}
 
