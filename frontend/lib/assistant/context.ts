@@ -182,7 +182,13 @@ export function matchContext(
         .filter((f) => !isCounted(f))
         .map((f) => factorSummary(f, labels).name),
       mars_check: kuja
-        ? { bride: kuja.bride.present, groom: kuja.groom.present, comparison: kuja.reason }
+        ? {
+            bride: kuja.bride.present,
+            bride_reduced: kuja.bride.reduced,
+            groom: kuja.groom.present,
+            groom_reduced: kuja.groom.reduced,
+            comparison: kuja.reason,
+          }
         : "not checked: the Mars check needs full birth details for both people",
       ...(weddingSearch && { wedding_dates: WEDDING_SEARCH }),
     },

@@ -545,6 +545,8 @@ function PorondamResultPage({
         </h2>
         {result.kuja ? (
           <>
+            <p>{t.marsGuide}</p>
+            {(result.kuja.bride.reduced || result.kuja.groom.reduced) && <p className="soft">{t.marsReduction}</p>}
             <div className={styles.kujaGrid}>
               {(
                 [

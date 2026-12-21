@@ -321,6 +321,11 @@
       "lagnaMark": "Lagna"
     },
     "result": {
+      "marsReduction": "A reduction means an exception applies. Sidera applies it to the whole chart. Traditions differ.",
+      "marsGuide": "Kuja dosha describes where Mars sits in a chart. It cannot predict harm or decide a marriage.",
+      "checkDetails": "Check the birth details below before reading the chart.",
+      "checkTime": "Check the birth time",
+      "answer": "{lagna} was rising in the east at birth. The Moon was in {moon}, in quarter {pada} of the birth star {star}.",
       "dashaOutside": "The calculation date falls outside the periods shown. Each period takes its name from a planet.",
       "child": "This child’s chart is private. You can download it. Saving, sharing and AI are off.",
       "forecastNote": "Sidera chose the themes for each house. This guidance is provisional.",
@@ -362,8 +367,8 @@
           "retry": "Try again"
         },
         "title": "Life road",
-        "lead": "Your life periods drawn as a road: wide and bright in good times, narrow in hard times.",
-        "canvasLabel": "A night road running toward the horizon. Good years are wide and lit with lamps, hard years are narrow, dark and broken. Signposts mark major years.",
+        "lead": "The road shows life periods. Wider stretches suggest more support, narrower ones suggest taking care.",
+        "canvasLabel": "A night road with signposts. Light and width show how supportive Sidera rates each period.",
         "age": "age",
         "roadNow": "Road now",
         "words": {
@@ -522,6 +527,8 @@
       "notFound": "A place was not found. Please search again."
     },
     "result": {
+      "marsReduction": "A reduction means an exception applies. Sidera applies it to the whole chart. Traditions differ.",
+      "marsGuide": "Kuja dosha describes where Mars sits in a chart. It cannot predict harm or decide a marriage.",
       "pointsGuide": "This counts how many checks agree. A score cannot predict a marriage.",
       "essentialLink": "See both checks",
       "legacyChecks": "This earlier report uses its original count. Open the checks below to see what was included.",
@@ -666,8 +673,8 @@
     },
     "road": {
       "title": "Your road together",
-      "lead": "Both life roads side by side: {bride} on the left, {groom} on the right. They run apart before today and together after it. Each side is wide and lit where that person's going is good, narrow and broken where it is hard.",
-      "canvasLabel": "Two night roads running toward the horizon, one for each person. Each is wide and lit in good years and narrow, dark and broken in hard years. Signposts mark major years.",
+      "lead": "On the left is {bride} and on the right is {groom}. The roads join today. Sidera draws them wider where its rules suggest more support and narrower where they suggest care.",
+      "canvasLabel": "Two night roads with signposts. Light and width show how supportive Sidera rates each period for each person.",
       "mapLabel": "Position on the couple's road, by year",
       "ages": "{bride} {brideAge} · {groom} {groomAge}",
       "together": "Together",

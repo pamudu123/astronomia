@@ -261,6 +261,20 @@
   gap: 14px;
 }
 
+.chartAnswer {
+  max-width: 64ch;
+  display: grid;
+  gap: 10px;
+  font-size: clamp(17px, 2vw, 20px);
+  line-height: 1.55;
+}
+
+.timeWarning {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--coral);
+  font-size: 16px;
+}
+
 .pageNote {
   max-width: 68ch;
   color: var(--ink-soft);

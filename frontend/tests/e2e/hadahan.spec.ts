@@ -750,3 +750,23 @@ test("a paid chart gets its detailed Mars conditions for the exact report and ca
   expect(reports).toHaveLength(2);
   expect(reports[1]).toMatchObject({ kind: "hadahan", name: "Nimali", birth: { lang: "en", date: "1995-04-19" } });
 });
+
+test("the first chart answer names the three starting points and flags a sensitive time", async ({ page }) => {
+  await mockBackend(page, "en");
+  const response = JSON.parse(fixture("hadahan-en.json"));
+  response.chart.time_check = { stable: false, reason: "The star could change." };
+  await page.route("**/api/v1/hadahan", route => route.fulfill({ json: response }));
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await expect(page.locator('[data-card="lagna"]')).toBeVisible();
+  const answer = page.locator("[data-chart-answer]");
+  await expect(answer).toContainText("Simha");
+  await expect(answer).toContainText("Vrischika");
+  await expect(answer).toContainText("Jyeshtha");
+  await expect(answer.locator("[data-time-warning]")).toBeInViewport({ ratio: 1 });
+  await expect(answer).toContainText("The star could change.");
+  const first = page.locator('[data-chart-answer], [data-card="details"], main button').first();
+  await expect(first).toHaveAttribute("data-chart-answer");
+  await expect(page.locator('[data-card="kuja"]')).toContainText("A reduction means an exception applies");
+});

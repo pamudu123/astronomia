@@ -71,7 +71,10 @@
       {% endfor %}
     </tbody>
   </table>
-  {% if kuja %}<p class="soft" style="margin-top: 2mm">{{ kuja.reason }}</p>{% endif %}
+  {% if kuja %}
+  <p class="soft" style="margin-top: 2mm">{{ kuja.reason }}</p>
+  <p class="small">{{ r.mars_guide }}{% if kuja.reduced %} {{ r.mars_reduction }}{% endif %}</p>
+  {% endif %}
 </section>
 
 <section id="factors">

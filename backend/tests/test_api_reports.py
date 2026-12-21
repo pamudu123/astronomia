@@ -396,3 +396,11 @@ def test_the_quick_pdf_explains_the_count_without_a_cover(client: TestClient) ->
     assert "2 points come from exceptions" in first
     assert "Medium counts as a full point" in first
     assert "birth weekdays" in first
+
+
+def test_the_chart_pdf_explains_a_reduction_and_warns_about_the_time(client: TestClient) -> None:
+    reader = post(client, hadahan(time="06:00"))
+    cover = " ".join(reader.pages[0].extract_text().split())
+    assert "Check the birth time" in cover
+    reduced = post(client, hadahan())
+    assert "A reduction means an exception applies" in flat(reduced)

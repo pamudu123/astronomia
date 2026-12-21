@@ -159,3 +159,15 @@ it("keeps each warning with the correct partner without sending the birth time",
   expect(JSON.stringify(context)).not.toContain("nakshatra_changes_within");
   expect(summary(quickResult).bride.birth_time_check).toBeUndefined();
 });
+
+it("keeps each person's Mars reduction with the result Astro will explain", () => {
+  const match = structuredClone(fullResult);
+  match.kuja!.bride.reduced = true;
+  match.kuja!.groom.reduced = false;
+  expect(summary(match).mars_check).toMatchObject({
+    bride: match.kuja!.bride.present,
+    bride_reduced: true,
+    groom: match.kuja!.groom.present,
+    groom_reduced: false,
+  });
+});

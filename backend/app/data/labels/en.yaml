@@ -289,6 +289,9 @@ report:
   medium_point: "Medium counts as a full point."
   exception_one: "One point comes from an exception."
   exception_points: "{count} points come from exceptions."
+  check_time: "Check the birth time"
+  mars_guide: "Kuja dosha describes where Mars sits in a chart. It cannot predict harm or decide a marriage."
+  mars_reduction: "A reduction means an exception applies. Sidera applies it to the whole chart. Traditions differ."
   score: "{passed} of {total} factors agree"
   essential: Essential checks
   pass: Pass

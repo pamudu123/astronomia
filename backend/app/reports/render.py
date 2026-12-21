@@ -365,6 +365,7 @@ def render_hadahan(
         "any_retrograde": any(p.retrograde for p in chart.planets),
         "kuja": {
             "status": kuja_status,
+            "reduced": kuja.reduced,
             "reasons": kuja.reasons,
             "checks": [
                 {
@@ -385,6 +386,7 @@ def render_hadahan(
             else "",
         },
         "time_check": chart.time_check.reason,
+        "sensitive": not chart.time_check.stable,
         "dasha": _two_columns(
             [
                 {
@@ -480,6 +482,7 @@ def render_porondam(
                 f"{people[1]['name']}: {_kuja_status(k.groom, lang)}",
             ],
             "reason": k.reason,
+            "reduced": k.bride.reduced or k.groom.reduced,
         }
         rule_sets.append(k.bride.rule_set)
 

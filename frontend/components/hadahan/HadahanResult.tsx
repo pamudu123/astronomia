@@ -251,12 +251,25 @@ function HadahanResultPage({
             <VersionBadge />
           </span>
           <h1 className={`display ${styles.title}`}>{title}</h1>
+          <div data-chart-answer className={styles.chartAnswer}>
+            <p>{fill(t.answer, {
+              lagna: sign(lagna.sign).name,
+              moon: sign(moon.sign).name,
+              star: labels.nakshatra[moon.nakshatra],
+              pada: moon.pada,
+            })}</p>
+            {!chart.time_check.stable ? (
+              <p className={styles.timeWarning} data-time-warning>
+                <strong>{t.checkTime}.</strong> {chart.time_check.reason}
+              </p>
+            ) : date && <p className={styles.pageNote}>{t.checkDetails}</p>}
+          </div>
           {child && request && <p className={styles.pageNote}>{t.child}</p>}
           <p className={styles.pageNote} data-card="note">{t.pageNote}</p>
         </div>
       </section>
 
-      {/* What the chart was worked out from, first, so a wrong time or place is caught early.
+      {/* What the chart was worked out from, so a wrong time or place is caught early.
           A shared page whose sender hid the birth details has none to show. */}
       {date && (
       <section className={`rise ${styles.details}`} aria-label={t.detailsUsed} data-card="details">
@@ -538,6 +551,8 @@ function HadahanResultPage({
             <h2 className={`display ${styles.panelTitle}`}>{t.kuja}</h2>
             <span className={kuja.present ? styles.badgeCoral : styles.badgeTeal}>{kujaStatus}</span>
           </div>
+          <p>{t.marsGuide}</p>
+          {kuja.reduced && <p className="soft">{t.marsReduction}</p>}
           {kuja.reasons.map((text) => (
             <p key={text}>{text}</p>
           ))}

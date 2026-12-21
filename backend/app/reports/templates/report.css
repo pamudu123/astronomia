@@ -423,6 +423,12 @@ h1 + .banner {
 .cover-chart .cover-signs {
   margin-top: 7mm;
 }
+.cover-alert {
+  margin-top: 3mm;
+  color: #e8b84b;
+  font-size: 10pt;
+  font-weight: 700;
+}
 .cover-chart .cover-foot {
   bottom: 51mm;
 }
