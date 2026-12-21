@@ -150,7 +150,9 @@ export function parseHandoff(raw: string, target: Handoff["target"]): Handoff | 
 }
 
 /** The local date and time at the middle of a window, in the window's own UTC offset. */
-export function middleOf(match: Pick<KendaraMatch, "start" | "end">): { date: string; time: string } {
+export function middleOf(match: Pick<KendaraMatch, "start" | "end" | "middle">): { date: string; time: string } {
+  if (match.middle) return { date: match.middle.date, time: match.middle.clock };
+  // Older responses have just the two endpoints.
   const offset = /([+-])(\d{2}):(\d{2})$/.exec(match.start.local);
   const minutes = offset ? (offset[1] === "-" ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) : 0;
   const middle = (Date.parse(match.start.utc) + Date.parse(match.end.utc)) / 2;

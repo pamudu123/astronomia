@@ -185,7 +185,9 @@ def test_windows_without_the_star_do_not_use_up_the_limit() -> None:
 
 
 def test_the_time_limit_says_how_far_the_search_got(monkeypatch: pytest.MonkeyPatch) -> None:
-    clock = itertools.count(0.0, 4.0)  # each look at the clock is 4 seconds later
+    # The deadline is now checked every two hours of chart time. Let the fake
+    # clock cover the first April and expire in the second, as before.
+    clock = itertools.count(0.0, 0.01)
     monkeypatch.setattr("app.kendara.search.time", SimpleNamespace(monotonic=lambda: next(clock)))
     end = datetime(1995, 1, 1, tzinfo=UTC)
     result = search(EPHEMERIS, load(), april_to(end), limits(1000, seconds=5))

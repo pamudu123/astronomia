@@ -7470,6 +7470,16 @@
       },
       "KendaraMatchOut": {
         "properties": {
+          "middle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalTimeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "start": {
             "$ref": "#/components/schemas/LocalTimeOut"
           },

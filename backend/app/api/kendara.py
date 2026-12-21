@@ -95,6 +95,7 @@ class StarOut(BaseModel):
 
 
 class KendaraMatchOut(BaseModel):
+    middle: LocalTimeOut | None = None
     start: LocalTimeOut
     end: LocalTimeOut
     minutes: int
@@ -192,6 +193,7 @@ def _match(match: engine.Match, zone: zoneinfo.ZoneInfo, lang: Lang) -> KendaraM
     names = labels(lang)["nakshatra"]
     start, end = match.start.astimezone(zone), match.end.astimezone(zone)
     return KendaraMatchOut(
+        middle=time_out(match.start + (match.end - match.start) / 2, zone),
         start=time_out(match.start, zone),
         end=time_out(match.end, zone),
         minutes=int((match.end - match.start).total_seconds() // 60),

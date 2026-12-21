@@ -68,6 +68,12 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B08 | Medium | Two birth times in the same minute, 14:35:00 and 14:35:59, produce the same comparison key. Saved chart text and PDF formatting discard the entered seconds even though the chart uses them. | Preserve supplied precision in comparisons and reports. Keep ordinary times as hours and minutes. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R08 | High | 101 of 160 search windows include a wrong start minute. Ten star-span endpoint checks failed. The finder missed five of 144 short high-latitude examples even with both diagrams. | Grade exact whole minutes, end at the first excluded minute and use the same measurements for the stars. |
+| B09 | High | A simulated time limit expired within one continuous three-day search. The response still said it had finished. With no planet filter, a single run can cover the entire table. | Observe the limit inside the run and keep the star filter ahead of the cap. |
+| B10 | High | A Colombo window from 23:51 on 24 May 1996 to 02:38 on 25 May gives 00:44 for the middle. That time did not exist. The midpoint is 01:44. | Convert the actual midpoint using the time zone that applies at that instant. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

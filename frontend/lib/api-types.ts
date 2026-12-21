@@ -2601,6 +2601,7 @@ export interface components {
         };
         /** KendaraMatchOut */
         KendaraMatchOut: {
+            middle?: components["schemas"]["LocalTimeOut"] | null;
             start: components["schemas"]["LocalTimeOut"];
             end: components["schemas"]["LocalTimeOut"];
             /** Minutes */

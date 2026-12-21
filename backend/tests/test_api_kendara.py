@@ -33,7 +33,7 @@ def post(client: TestClient, **body: object) -> dict:  # type: ignore[type-arg]
 def test_search_finds_the_birth(client: TestClient) -> None:
     body = post(client, rashi=NIMALI, place_id=KANDY)
     assert body["status"] == "ok"
-    assert body["rule_set"] == "kendara_v1"
+    assert body["rule_set"] == "kendara_v2"
     assert body["place"]["name"] == "Kandy"
     assert body["first"] == "1900-01-01"
     hits = [

@@ -19,8 +19,8 @@ So a drawing is the lagna sign plus the house of each planet. The house turns in
    - It is built once, like the place index: in the Docker image, and on first use if missing (about 10 seconds, 750 KB).
    - A day is kept when every planet's path that day passes through its sign, widened by the edge margin.
 3. **Minutes, from the ephemeris.**
-   - Each run of kept days is stepped through every 5 minutes at the birth place, checking every planet, the lagna and, when given, the navamsha boxes.
-   - Window edges are then found to the minute.
+   - Version 2 checks every whole minute at the birth place, including short windows between the old five-minute samples. It rules out an impossible rising sign before calculating the planets.
+   - A window includes the first matching minute and stops at the first excluded minute. Stars use the same measurements. The deadline is checked every two hours of chart time even during a continuous run of candidate days. Only complete windows with the requested star count towards the cap.
 4. **Grade each window.**
    - "Exact": everything is inside its box.
    - "Near": something only fits within the edge margin. The result names it.
@@ -30,7 +30,7 @@ A full search from 1900 to today takes well under a second for a complete drawin
 
 The navamsha narrows each window from about 2 hours to about 13 minutes. Usually only one window is left.
 
-## The edge margins (`backend/app/data/rules/kendara_v1.yaml`, provisional)
+## The edge margins (`backend/app/data/rules/kendara_v2.yaml`, provisional)
 
 - **Signs:** 2 degrees, for the planets and the lagna.
 - **Navamsha boxes:** 1 degree, since each one is only 3 degrees 20 minutes wide.
@@ -59,7 +59,7 @@ Each window in the results has three buttons:
 
 How it works:
 
-- **The time:** the middle of the window, in the place's own UTC offset (`middleOf()` in `frontend/lib/kendara.ts`). A window longer than half an hour says so, and points to the hadahan's birth time check, which shows what may change inside the window.
+- **The time:** the middle of the window, converted on the server to the local time in effect at that midpoint, including a clock change inside the window (`middleOf()` in `frontend/lib/kendara.ts`). A window longer than half an hour says so, and points to the hadahan's birth time check, which shows what may change inside the window.
 - **The place:** the place given on the kendara form, or Colombo when none was given, the same default as the search.
 - **Nothing is sent yet:** the form opens filled in, with a line saying where the values came from. The person checks them and presses the button.
 - **Handing over:** the details go through session storage, never the URL. The form reads them once and removes them, so a reload shows an empty form. A saved earlier result does not override them.

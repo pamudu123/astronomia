@@ -4,9 +4,9 @@ Two passes:
 
 1. Days, from the planet table. A day is kept when every planet, between 00:00 UTC that day and
    the next, passes through its sign (widened by the edge margin). Fast: no ephemeris calls.
-2. Minutes, from the ephemeris. Each run of kept days is stepped through every few minutes at the
-   birth place, checking every planet, the lagna and, when given, the navamsha boxes. The edges of
-   each window are then found to the minute.
+2. Whole minutes, from the ephemeris. First check the lagna at the birth place. Only for a
+   possible rising sign do we need to check each planet and any navamsha boxes. The returned
+   windows include the first matching minute and exclude the first non-matching one.
 
 A window where everything sits inside its sign is "exact". A window where one or more planets
 only fit within the edge margin is "near", and names them: older horoscopes may use another
@@ -18,12 +18,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
+from itertools import groupby
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
 
 from app.engine.ephemeris import Ephemeris, julian_day
+from app.engine.skycurve import sun_moon
 from app.engine.zodiac import (
     Body,
     nakshatra_index,
@@ -35,7 +37,7 @@ from app.engine.zodiac import (
 from app.kendara.table import PlanetTable
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-RULE_SET = "kendara_v1"
+RULE_SET = "kendara_v2"
 
 # The search order for pass 1: the slow planets rule out most days first.
 _DAY_ORDER = (
@@ -207,62 +209,79 @@ class _Moment:
     moon: float
 
 
+_OUT = _Moment(OUT, (), 0.0)
+_MINUTE = timedelta(minutes=1)
+
+
 def _moment(ephemeris: Ephemeris, query: Query, at: datetime, rules: dict[str, Any]) -> _Moment:
     jd = julian_day(at)
-    positions = ephemeris.positions(jd)
     ascendant = ephemeris.ascendant(jd, query.latitude, query.longitude)
     margin, navamsha_margin = rules["sign_margin"], rules["navamsha_margin"]
     statuses: list[tuple[Body | Literal["lagna"], int]] = [
         ("lagna", _status(ascendant, query.rashi.lagna, margin, sign_index))
     ]
-    for body, sign in query.rashi.planets.items():
-        statuses.append((body, _status(positions[body].longitude, sign, margin, sign_index)))
-    if query.navamsha is not None:
-        navamsha = query.navamsha
+    navamsha = query.navamsha
+    if navamsha is not None:
         statuses.append(
             ("lagna", _status(ascendant, navamsha.lagna, navamsha_margin, navamsha_sign_index))
         )
+    if any(status == OUT for _, status in statuses):
+        return _OUT
+
+    # A sketch with only the Sun or Moon can cover a great many days. Use the
+    # same daily curves as the calendar. The star comes from this same minute.
+    needed = set(query.rashi.planets)
+    if navamsha:
+        needed.update(navamsha.planets)
+    if needed <= {Body.SUN, Body.MOON}:
+        sun, moon = sun_moon(ephemeris, jd)
+        angles = {Body.SUN: sun, Body.MOON: moon}
+    else:
+        positions = ephemeris.positions(jd)
+        angles = {body: value.longitude for body, value in positions.items()}
+    for body, sign in query.rashi.planets.items():
+        statuses.append((body, _status(angles[body], sign, margin, sign_index)))
+    if navamsha is not None:
         for body, sign in navamsha.planets.items():
-            longitude = positions[body].longitude
-            statuses.append((body, _status(longitude, sign, navamsha_margin, navamsha_sign_index)))
+            statuses.append(
+                (body, _status(angles[body], sign, navamsha_margin, navamsha_sign_index))
+            )
     worst = max(status for _, status in statuses)
     near = tuple(dict.fromkeys(name for name, status in statuses if status == NEAR))
-    return _Moment(worst, near, positions[Body.MOON].longitude)
+    return _Moment(worst, near, angles[Body.MOON])
 
 
-def _edge(inside: datetime, outside: datetime, keep: Callable[[datetime], bool]) -> datetime:
-    """The last moment still kept, between a kept moment and one that is not, to the minute."""
-    while abs(outside - inside) > timedelta(minutes=1):
-        middle = inside + (outside - inside) / 2
-        if keep(middle):
-            inside = middle
-        else:
-            outside = middle
-    return inside.replace(second=0, microsecond=0)
+_Sample = tuple[datetime, _Moment]
 
 
-def _star_spans(
-    ephemeris: Ephemeris, start: datetime, end: datetime, step: timedelta
-) -> list[StarSpan]:
-    """The Moon's star and pada through a window, each with when it holds."""
+def _star(sample: _Sample) -> tuple[int, int]:
+    moon = sample[1].moon
+    return nakshatra_index(moon), pada(moon)
 
-    def star_at(at: datetime) -> tuple[int, int]:
-        moon = ephemeris.positions(julian_day(at))[Body.MOON].longitude
-        return nakshatra_index(moon), pada(moon)
 
-    spans: list[StarSpan] = []
-    current, since, at = star_at(start), start, start
-    while at < end:
-        following = min(at + step, end)
-        star = star_at(following)
-        if star != current:
-            change = _edge(at, following, lambda t, c=current: star_at(t) == c)  # type: ignore[misc]
-            change += timedelta(minutes=1)
-            spans.append(StarSpan(current[0], current[1], since, change))
-            current, since = star, change
-        at = following
-    spans.append(StarSpan(current[0], current[1], since, end))
-    return spans
+def _windows(stretch: list[_Sample], star: int | None, upper: datetime) -> list[Match]:
+    """Prefer exact runs within a stretch. A wholly near stretch gets its own result."""
+    exact = any(moment.worst == EXACT for _, moment in stretch)
+    windows = []
+    for status, group in groupby(stretch, key=lambda s: s[1].worst):
+        if exact and status != EXACT:
+            continue
+        samples = list(group)
+        spans = []
+        for (nakshatra, quarter), portion in groupby(samples, key=_star):
+            if star is not None and star != nakshatra:
+                continue
+            minutes = list(portion)
+            start = minutes[0][0]
+            end = min(minutes[-1][0] + _MINUTE, upper)
+            spans.append(StarSpan(nakshatra, quarter, start, end))
+        if not spans:
+            continue
+        start, end = spans[0].start, spans[-1].end
+        middle = (start - samples[0][0] + (end - start) / 2) // _MINUTE
+        near = samples[middle][1].near
+        windows.append(Match(start, end, "exact" if exact else "near", near, tuple(spans)))
+    return windows
 
 
 def search(
@@ -276,96 +295,33 @@ def search(
     problems = check_drawing(query.rashi)
     if problems:
         raise ImpossibleChart(problems)
-    step = timedelta(minutes=rules["step_minutes"])
     deadline = time.monotonic() + rules["time_limit_seconds"]
     limit = rules["max_matches"]
     days = candidate_days(table, query, rules["sign_margin"])
-
-    def status_at(at: datetime) -> _Moment:
-        return _moment(ephemeris, query, at, rules)
-
-    def starred(found: list[Match]) -> list[Match]:
-        """The windows with their stars, cut to the birth star asked for, when there is one."""
-        kept = []
-        for match in found:
-            stars = _star_spans(ephemeris, match.start, match.end, step)
-            start, end = match.start, match.end
-            if query.nakshatra is not None:
-                stars = [span for span in stars if span.nakshatra == query.nakshatra]
-                if not stars:
-                    continue
-                start, end = stars[0].start, stars[-1].end
-            kept.append(Match(start, end, match.grade, match.near, tuple(stars)))
-        return kept
-
     matches: list[Match] = []
-    stopped_at = None
     for first, last in _runs(days):
-        # Only windows that hold the birth star count towards the limit.
-        if len(matches) > limit:
-            break
-        if time.monotonic() > deadline:
-            stopped_at = max(table.day_start(first), query.start)
-            break
-        found: list[Match] = []
         lower = max(table.day_start(first), query.start)
         upper = min(table.day_start(last + 1), query.end)
-        # Step through the run, collecting stretches of moments that fit.
-        stretch: list[tuple[datetime, _Moment]] = []
-        at = lower
-        while at <= upper:
-            moment = status_at(at)
+        at = lower.replace(second=0, microsecond=0)
+        if at < lower:
+            at += _MINUTE
+        stretch: list[_Sample] = []
+        # A partial drawing can produce a single run spanning the entire table.
+        # Check the time inside it. Only finished, star-filtered windows count.
+        next_check = at
+        while at < upper:
+            if at >= next_check:
+                if time.monotonic() > deadline:
+                    reached = stretch[0][0] if stretch else at
+                    return Result(matches, True, len(days), reached)
+                next_check = at + timedelta(hours=2)
+            moment = _moment(ephemeris, query, at, rules)
             if moment.worst <= NEAR:
                 stretch.append((at, moment))
-            elif stretch:
-                found.extend(_windows(stretch, step, status_at, lower, upper))
+            if stretch and (moment.worst == OUT or at + _MINUTE >= upper):
+                matches.extend(_windows(stretch, query.nakshatra, upper))
+                if len(matches) > limit:
+                    return Result(matches[:limit], True, len(days), None)
                 stretch = []
-            at += step
-        if stretch:
-            found.extend(_windows(stretch, step, status_at, lower, upper))
-        matches.extend(starred(found))
-
-    matches.sort(key=lambda m: m.start)
-    over = len(matches) > limit
-    return Result(matches[:limit], over or stopped_at is not None, len(days), stopped_at)
-
-
-def _windows(
-    stretch: list[tuple[datetime, _Moment]],
-    step: timedelta,
-    status_at: Callable[[datetime], _Moment],
-    lower: datetime,
-    upper: datetime,
-) -> list[Match]:
-    """One stretch of fitting moments, one step apart, as windows with edges to the minute.
-
-    Each run of exact moments is an exact window. A stretch with no exact moment at all is one
-    near window, naming what only fits within the margin."""
-
-    def window(
-        first: datetime, last: datetime, keep: Callable[[datetime], bool]
-    ) -> tuple[datetime, datetime]:
-        start = first if first <= lower else _edge(first, max(first - step, lower), keep)
-        end = last if last >= upper else _edge(last, min(last + step, upper), keep)
-        return start, end
-
-    exact_runs: list[list[datetime]] = []
-    previous = None
-    for at, moment in stretch:
-        if moment.worst == EXACT:
-            if previous is not None and at - previous == step and exact_runs:
-                exact_runs[-1].append(at)
-            else:
-                exact_runs.append([at])
-            previous = at
-        else:
-            previous = None
-    if exact_runs:
-        windows = []
-        for run in exact_runs:
-            start, end = window(run[0], run[-1], lambda t: status_at(t).worst == EXACT)
-            windows.append(Match(start, end, "exact", (), ()))
-        return windows
-    middle = stretch[len(stretch) // 2][1]
-    start, end = window(stretch[0][0], stretch[-1][0], lambda t: status_at(t).worst <= NEAR)
-    return [Match(start, end, "near", middle.near, ())]
+            at += _MINUTE
+    return Result(matches, False, len(days), None)
