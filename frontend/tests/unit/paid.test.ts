@@ -83,6 +83,12 @@ describe("what the full report includes", () => {
     expect(fullReportIncludes(match(full, star))).toContain("readingStars");
   });
 
+  it("lists only what a site with the assistant switched off can deliver", () => {
+    expect(fullReportIncludes(chart, true, false)).toEqual(["kuja", "pdfOnly", "year", "kept", "aiOff"]);
+    expect(fullReportIncludes(match(full, star), false, false)).toEqual(["deeperStars", "pdfOnly", "wedding", "kept", "aiOff"]);
+    expect(fullReportIncludes(match(full, full), false, false)).toEqual(["deeper", "pdfOnly", "wedding", "kept", "aiOff"]);
+  });
+
   it("says about how many pages the full PDF has", () => {
     expect(pdfPages(chart)).toBe(25);
     expect(pdfPages(match(full, full))).toBe(30);

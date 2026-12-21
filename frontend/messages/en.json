@@ -892,18 +892,21 @@
     "keepNote": "Free reports are kept for 7 days. Paid reports are kept for as long as you have your account, on any device. Paid matches that share a bride or a groom can be compared, from the bottom of the match's page."
   },
   "paid": {
+    "detailOnly": "See every Kuja dosha rule and get the full PDF.",
     "title": "Get the full report",
     "leadHadahan": "Everything about this chart, kept in My reports.",
     "leadPorondam": "Everything about this match, kept in My reports.",
     "perReport": "for this report",
     "includes": {
+      "pdfOnly": "The full PDF with diagrams and checks. Length varies.",
+      "aiOff": "AI readings and Explain buttons are unavailable here.",
       "reading": "The full AI reading, chapter by chapter",
       "readingStars": "The full AI reading, from the two birth stars",
       "explain": "Explain buttons on every main place",
       "kuja": "Every Kuja dosha rule, in full",
       "deeper": "Deeper checks: Ashtakoota, Papa samya, Naga dosha, both navamsha charts, children, career and the good years to marry",
       "deeperStars": "The 36-point Ashtakoota count beside the 20 porondam",
-      "pdf": "The full PDF with the AI reading, about {pages} pages",
+      "pdf": "Full PDF. About {pages} pages with a sample reading. Length varies with the chapters.",
       "year": "Your own 2027, counted from this chart",
       "wedding": "Wedding nakath for this couple: engagement, poruwa and homecoming",
       "kept": "Kept in My reports, and on any device if you sign in"

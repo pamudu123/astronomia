@@ -1,5 +1,7 @@
 "use client";
 
+import { useAssistantOn } from "@/components/assistant/PageContext";
+
 import Link from "next/link";
 import { useContext, useId } from "react";
 
@@ -23,10 +25,11 @@ function scrollIfAsked(node: HTMLElement | null) {
 /** In place of detail that only the full report shows. */
 export function DetailLocked({ lang }: { lang: Locale }) {
   const t = useContext(PaidText);
+  const assistant = useAssistantOn();
   if (!t) return null;
   return (
     <div data-locked="full_detail">
-      <BuyInvite lang={lang} detail={t.detailLocked} />
+      <BuyInvite lang={lang} detail={assistant ? t.detailLocked : t.detailOnly} />
     </div>
   );
 }
@@ -39,6 +42,7 @@ export function DetailLocked({ lang }: { lang: Locale }) {
  */
 export function FullReport({ lang }: { lang: Locale }) {
   const t = useContext(PaidText);
+  const assistant = useAssistantOn();
   const { access, report, kuja } = useReportAccess();
   const base = useId();
 
@@ -69,6 +73,7 @@ export function FullReport({ lang }: { lang: Locale }) {
             {t.openMyReports}
           </Link>
         </p>
+        {!assistant && <p className="soft">{t.includes.aiOff}</p>}
         {account === "guest" && <SaveWithGoogle lang={lang} next={`/${lang}/my`} />}
       </section>
     );
@@ -98,7 +103,7 @@ export function FullReport({ lang }: { lang: Locale }) {
       </div>
 
       <ul className={styles.includes}>
-        {fullReportIncludes(report, kuja).map((line) => (
+        {fullReportIncludes(report, kuja, assistant).map((line) => (
           <li key={line}>{fill(t.includes[line], { pages: pdfPages(report) })}</li>
         ))}
       </ul>

@@ -104,6 +104,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B16 | Medium | On 1 June 2027 a saved chart from November 2026 still labels the Sun and Jupiter combination as “Now”. Jupiter ended on 18 February. With an empty current list the timeline promises a highlighted period that does not exist. Both sizes failed. | Describe the period at calculation. Label a dated snapshot for Astro too. Explain the empty case without moving anyone’s dates. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| U05 continued | High | Even with AI switched off, all four checkout tests advertise an AI reading and Explain buttons. The same promise appears in the full report card, the PDF choice and the locked Mars explanation. With AI on, “about” gives no basis for the page estimate. | Show actual availability throughout the buying flow. Give an illustrative length only when readings are available. Keep prices and access unchanged. |
+| U03 continued | Medium | On the saved Sinhala chart at 390 pixels the Share button paints over the fixed bottom navigation when the PDF choices are open. | Check the stacking order while scrolling, keyboard access and the phone menu. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

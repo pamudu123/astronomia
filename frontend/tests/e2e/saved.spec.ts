@@ -660,13 +660,16 @@ test("the full report of a chart with Kuja dosha promises its rules", async ({ p
     route.fulfill(reply(200, { ...PAID_ACCESS, paid: false, features: [] })),
   );
   await openSavedHadahan(page, "en", null);
+  const mars = page.locator('[data-card="kuja"] details');
+  await mars.locator("summary").click();
+  await expect(mars).toContainText("See every Kuja dosha rule and get the full PDF.");
+  await expect(mars).not.toContainText("with the AI reading");
   await expect(page.locator('[data-card="full-report"] li')).toHaveText([
-    "The full AI reading, chapter by chapter",
-    "Explain buttons on every main place",
     "Every Kuja dosha rule, in full",
-    "The full PDF with the AI reading, about 25 pages",
+    "The full PDF with diagrams and checks. Length varies.",
     "Your own 2027, counted from this chart",
     "Kept in My reports, and on any device if you sign in",
+    "AI readings and Explain buttons are unavailable here.",
   ]);
 });
 
@@ -688,12 +691,11 @@ test("the full report of a match made from full details promises no Kuja dosha r
   );
   await page.goto(`/en/my/${MATCH_ID}`);
   await expect(page.locator('[data-card="full-report"] li')).toHaveText([
-    "The full AI reading, chapter by chapter",
-    "Explain buttons on every main place",
     "Deeper checks: Ashtakoota, Papa samya, Naga dosha, both navamsha charts, children, career and the good years to marry",
-    "The full PDF with the AI reading, about 30 pages",
+    "The full PDF with diagrams and checks. Length varies.",
     "Wedding nakath for this couple: engagement, poruwa and homecoming",
     "Kept in My reports, and on any device if you sign in",
+    "AI readings and Explain buttons are unavailable here.",
   ]);
 });
 

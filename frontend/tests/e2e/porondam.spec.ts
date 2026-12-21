@@ -687,12 +687,11 @@ test("a star match's full report lists what it gains", async ({ page }) => {
   await page.getByRole("button", { name: "Match the charts" }).click();
 
   const lines = [
-    "The full AI reading, from the two birth stars",
-    "Explain buttons on every main place",
     "The 36-point Ashtakoota count beside the 20 porondam",
-    "The full PDF with the AI reading, about 20 pages",
+    "The full PDF with diagrams and checks. Length varies.",
     "Wedding nakath for this couple: engagement, poruwa and homecoming",
     "Kept in My reports, and on any device if you sign in",
+    "AI readings and Explain buttons are unavailable here.",
   ];
   const form = page.locator('[data-card="full-report"]');
   await expect(form.locator("li")).toHaveText(lines);
@@ -902,6 +901,7 @@ test("the free version says so at the top, and offers the full report there", as
   await pdf.click();
   const choice = top.locator("[data-pdf-choice]");
   await expect(choice).toContainText("Which PDF would you like?");
+  await expect(choice).toContainText("AI readings and Explain buttons are unavailable here.");
   const download = page.waitForEvent("download");
   await choice.getByRole("button", { name: "Download the free PDF" }).click();
   expect((await download).suggestedFilename()).toBe("sidera_free_porondam_Nimali_Kasun.pdf");

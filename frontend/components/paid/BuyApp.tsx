@@ -1,5 +1,7 @@
 "use client";
 
+import { useAssistantOn } from "@/components/assistant/PageContext";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -194,6 +196,7 @@ export function Checkout({ lang, t, paid, basket, access, onUnlocked, onPayment,
   const { retry } = useReportAccess();
   const base = useId();
   const { report } = basket;
+  const assistant = useAssistantOn();
   const { price, checkout, account } = access;
   const [code, setCode] = useState("");
   // The code the quote is for. The box is replaced by it until it is removed.
@@ -275,7 +278,7 @@ export function Checkout({ lang, t, paid, basket, access, onUnlocked, onPayment,
         )}
         <h3 className={styles.smallTitle}>{t.includesTitle}</h3>
         <ul className={styles.includes}>
-          {fullReportIncludes(report, basket.kuja).map((line) => (
+          {fullReportIncludes(report, basket.kuja, assistant).map((line) => (
             <li key={line}>{fill(paid.includes[line], { pages: pdfPages(report) })}</li>
           ))}
         </ul>

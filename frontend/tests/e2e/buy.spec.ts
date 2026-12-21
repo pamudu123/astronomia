@@ -416,3 +416,18 @@ test("an unsaved coupon unlock never promises a copy in My reports", async ({ pa
   await expect(page.locator("[data-buy-done]")).toContainText("could not save");
   await expect(page.locator("[data-buy-done]")).not.toContainText("kept in your Google account");
 });
+
+for (const lang of ["en", "si"]) {
+  test("the standalone checkout says when readings are unavailable in " + lang, async ({ page }) => {
+    await standInBackend(page);
+    await standInSupabase(page);
+    await open(page, lang);
+    const card = page.locator("[data-buy-report]");
+    await expect(card).toBeVisible();
+    await expect(card).not.toContainText("25 ");
+    await expect(card).toContainText(lang === "en"
+      ? "AI readings and Explain buttons are unavailable here."
+      : "මෙහි AI කියවීම් සහ පැහැදිලි කිරීමේ බොත්තම් ලබා ගත නොහැක.");
+    await expect(card).toContainText(lang === "en" ? "Length varies" : "පිටු ගණන වෙනස් වේ");
+  });
+}

@@ -934,3 +934,14 @@ test("the chat ignores the allowance from a slower earlier request", async ({ pa
   await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   await expect(top).toHaveText(/1 free question/);
 });
+
+test("an AI reading gives a sample length on the offer and at checkout", async ({ page }) => {
+  await mockAll(page, new Set(), { ...OPEN, features: [], paid_reports: true });
+  await quickMatch(page);
+  const offer = page.locator('[data-card="full-report"]');
+  await expect(offer).toContainText("The full AI reading, from the two birth stars");
+  await expect(offer).toContainText("Explain buttons on every main place");
+  await expect(offer).toContainText("About 20 pages with a sample reading. Length varies with the chapters.");
+  await offer.getByRole("button", { name: "Buy this report" }).click();
+  await expect(page.locator("[data-buy-report] li")).toHaveText(await offer.locator("li").allTextContents());
+});

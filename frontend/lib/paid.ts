@@ -113,6 +113,8 @@ export type Include =
   | "deeper"
   | "deeperStars"
   | "pdf"
+  | "pdfOnly"
+  | "aiOff"
   | "year"
   | "wedding"
   | "kept";
@@ -123,12 +125,14 @@ export type Include =
  * a birth star has no chart on that side to read from. A hadahan also opens "Your own 2027" for
  * that chart, and a match the wedding nakath finder for that couple.
  */
-export function fullReportIncludes(report: ReportRequest, kujaPresent = false): Include[] {
-  if (report.kind === "hadahan") {
-    return ["reading", "explain", ...(kujaPresent ? (["kuja"] as const) : []), "pdf", "year", "kept"];
-  }
+export function fullReportIncludes(report: ReportRequest, kujaPresent = false, assistant = true): Include[] {
   const stars = starMatch(report);
-  return [stars ? "readingStars" : "reading", "explain", stars ? "deeperStars" : "deeper", "pdf", "wedding", "kept"];
+  const lines: Include[] = assistant ? [stars ? "readingStars" : "reading", "explain"] : [];
+  if (report.kind === "porondam") lines.push(stars ? "deeperStars" : "deeper");
+  else if (kujaPresent) lines.push("kuja");
+  lines.push(assistant ? "pdf" : "pdfOnly", report.kind === "hadahan" ? "year" : "wedding", "kept");
+  if (!assistant) lines.push("aiOff");
+  return lines;
 }
 
 /** A match where at least one side is a birth star only: it has no charts to read. */
@@ -139,9 +143,8 @@ function starMatch(report: ReportRequest): boolean {
 }
 
 /**
- * About how many pages the full PDF has, for the buying dialog: measured with every chapter of
- * the reading at a usual length (300 words) and rounded down, so the PDF is never shorter than
- * promised by much. A match with full details: 32; by birth stars: 20; a birth chart: 26.
+ * Illustrative lengths only. The original samples used 300 words per chapter.
+ * With no reading the PDF can be much shorter, so that offer leaves out the estimate.
  */
 export function pdfPages(report: ReportRequest): number {
   if (report.kind === "hadahan") return 25;

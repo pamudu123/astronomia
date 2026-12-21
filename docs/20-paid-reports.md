@@ -35,6 +35,10 @@ has finished it, with the key only the two servers hold, so a browser cannot put
   `ASTRONOMIA_CHAT_KEY` (local runs) nothing is kept and the PDF prints what the page sent.
 - Deleting the saved report or the account deletes its chapters. The order stays.
 
+## What the buyer sees
+
+The assistant switch also controls the offer, the checkout and the PDF choice. With AI off the full PDF contains the calculated report. The offer says that readings and Explain buttons are unavailable. With AI on the page counts are examples using 300 words per chapter. The language, number of chapters, their length and the checks in this report all affect the actual count. The download uses the chosen language.
+
 ## The switch
 
 `ASTRONOMIA_PAID_REPORTS` on the backend. Off: everyone has every feature and the form is hidden.
