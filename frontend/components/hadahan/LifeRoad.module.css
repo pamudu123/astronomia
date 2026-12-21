@@ -315,7 +315,7 @@
   padding: 8px 6px;
   border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 999px;
-  background: rgb(0 0 0 / 35%);
+  background: rgb(0 0 0 / 70%);
   backdrop-filter: blur(6px);
   transform: translateY(-50%);
   cursor: default;
@@ -323,7 +323,7 @@
 
 .step {
   order: 1;
-  color: rgb(255 255 255 / 80%);
+  color: #fff;
   font-size: 12px;
   white-space: nowrap;
 }

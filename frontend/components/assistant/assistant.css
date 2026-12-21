@@ -382,7 +382,7 @@ html[lang="si"] .sidera-welcome-hero h3 {
 /* The note under the box: small and quiet, so it reads as a footnote. */
 .assistant-theme [data-copilotkit] .cpk\:text-center.cpk\:text-xs {
   color: var(--ink-soft);
-  opacity: 0.8;
+  opacity: 1;
   font-size: 0.75rem;
   line-height: 1.5;
 }
