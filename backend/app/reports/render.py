@@ -444,6 +444,9 @@ def _person(person: PersonOut, role: str, table: dict[str, Any], lang: Lang) -> 
         "star": f"{star} · {rashi}",
         "sign": rashi,
         "detail": detail,
+        "time_warning": person.time_check.reason
+        if person.time_check and not person.time_check.stable
+        else None,
         "art": rashi_uri(person.rashi),
     }
 

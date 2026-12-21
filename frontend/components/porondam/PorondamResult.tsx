@@ -232,6 +232,13 @@ function PorondamResultPage({
       <section className={`rise ${styles.couple}`}>
         <VersionBadge />
         <h1 className={`display ${styles.title}`}>{title}</h1>
+        {([bride, groom] as const).map((who, index) =>
+          who.time_check && !who.time_check.stable ? (
+            <p key={index} className={styles.note} data-time-warning={index === 0 ? "bride" : "groom"}>
+              <strong>{index === 0 ? f.bride : f.groom}</strong> · {who.time_check.reason}
+            </p>
+          ) : null,
+        )}
         <div className={styles.pairRow}>
           {person(bride, f.bride, styles.whoBride, request?.bride)}
           <span aria-hidden="true" className={styles.link}>

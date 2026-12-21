@@ -22,10 +22,12 @@ from app.api.charts import (
     PeriodOut,
     TimeCheckOut,
     build_hadahan,
+    time_check_out,
 )
 from app.api.porondam import PorondamResponse, build_porondam
 from app.api.report_requests import NEEDS_CHOICE, HadahanReport, PorondamReport
 from app.api.timeresolve import TimeResolveResponse
+from app.engine.chart import TimeSensitivity
 from app.engine.zodiac import Body
 from app.explain.labels import Lang
 from app.reports.format import coordinates_line, format_time, place_line
@@ -179,8 +181,16 @@ def porondam_snapshot(
     return {"result": results}
 
 
-def _correct_chart_review(chart: HadahanResponse | SharedHadahanResult) -> None:
+def _correct_chart_review(chart: HadahanResponse | SharedHadahanResult, lang: Lang) -> None:
     """Some legacy snapshots claimed review in error. Correct the response only."""
+    if chart.chart:
+        previous = chart.chart.time_check
+        check = TimeSensitivity(
+            previous.lagna_changes_within,
+            previous.nakshatra_changes_within,
+            previous.pada_changes_within,
+        )
+        chart.chart.time_check = time_check_out(check, lang)
     if chart.kuja:
         chart.kuja.provisional = True
     if chart.birth_table:
@@ -189,7 +199,7 @@ def _correct_chart_review(chart: HadahanResponse | SharedHadahanResult) -> None:
 
 def open_hadahan(snapshot: dict[str, Any], lang: Lang) -> SnapshotHadahan:
     result = HadahanResponse.model_validate(snapshot["result"][lang])
-    _correct_chart_review(result)
+    _correct_chart_review(result, lang)
     return SnapshotHadahan(
         name=snapshot["name"],
         date=snapshot["date"],
@@ -208,7 +218,7 @@ def open_shared_hadahan(snapshot: dict[str, Any], lang: Lang) -> SharedHadahan:
         result = deepcopy(result)
         _hide_hadahan_birth(result)
     view = SharedHadahanResult.model_validate(result)
-    _correct_chart_review(view)
+    _correct_chart_review(view, lang)
     return SharedHadahan(
         name="" if snapshot.get("names_hidden") else snapshot["name"],
         date=None if hidden else snapshot["date"],

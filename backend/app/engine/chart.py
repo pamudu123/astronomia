@@ -66,7 +66,11 @@ class TimeSensitivity:
 
     @property
     def stable(self) -> bool:
-        return self.lagna_changes_within is None and self.nakshatra_changes_within is None
+        return (
+            self.lagna_changes_within is None
+            and self.nakshatra_changes_within is None
+            and self.pada_changes_within is None
+        )
 
 
 @dataclass(frozen=True)

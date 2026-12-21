@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.birth import BirthInput, resolve_birth
-from app.api.charts import EPHEMERIS, KujaOut, kuja_out
+from app.api.charts import EPHEMERIS, KujaOut, TimeCheckOut, kuja_out, time_check_out
 from app.api.deps import PlacesDb, SettingsDep
 from app.api.guardian import is_child
 from app.api.instant import Instant
@@ -74,6 +74,8 @@ class PersonOut(BaseModel):
     # Each planet's sign and house, with full birth details only. For the marriage
     # combinations in each chart (docs/17, match chapter 5). No degrees.
     placements: list[PlacementOut] | None = None
+    # Absent on a birth-star-only input and on older saved matches.
+    time_check: TimeCheckOut | None = None
 
 
 class FactorOut(BaseModel):
@@ -225,13 +227,16 @@ def build_porondam(body: PorondamRequest, db: Path) -> PorondamBuild:
     lagnas = (b_chart.lagna.sign, g_chart.lagna.sign) if b_chart and g_chart else None
     result = match(b_moon, g_moon, weekdays=weekdays, lagnas=lagnas)
     lang = body.lang
+    if b_chart is not None:
+        b_out.time_check = time_check_out(b_chart.time_check, lang)
+    if g_chart is not None:
+        g_out.time_check = time_check_out(g_chart.time_check, lang)
     match_out = MatchOut(
         rule_set=result.rule_set,
         provisional=result.provisional,
         score=ScoreOut(passed=result.passed, total=len(result.scored)),
         hard_checks=[_factor_out(f, lang) for f in result.hard_checks],
-        # Every factor that is not an essential check, counted or not; the score counts only
-        # the checked ones.
+        # All 20 count in the denominator. Two are unchecked without full details.
         factors=[_factor_out(f, lang) for f in result.factors if not f.hard],
         summary=result.summary,
         summary_text=reason(lang, f"summary_{result.summary}", section="porondam_reason"),

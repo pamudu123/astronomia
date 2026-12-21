@@ -3373,6 +3373,7 @@ export interface components {
             offset_label: string | null;
             /** Placements */
             placements?: components["schemas"]["PlacementOut"][] | null;
+            time_check?: components["schemas"]["TimeCheckOut"] | null;
         };
         /** PersonSummary */
         PersonSummary: {

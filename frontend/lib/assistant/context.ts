@@ -92,6 +92,7 @@ function personSummary(person: Person, labels: Labels): { [key: string]: Json } 
     birth_star: labels.nakshatra[person.nakshatra] ?? person.nakshatra,
     birth_star_id: person.nakshatra,
     pada: person.pada,
+    ...(person.time_check && !person.time_check.stable && { birth_time_check: person.time_check.reason }),
     moon_sign: labels.rashi[person.rashi]?.name ?? person.rashi,
     ...(person.lagna ? { rising_sign: labels.rashi[person.lagna]?.name ?? person.lagna } : {}),
   };
@@ -181,7 +182,7 @@ export function matchContext(
         .map((f) => factorSummary(f, labels).name),
       mars_check: kuja
         ? { bride: kuja.bride.present, groom: kuja.groom.present, comparison: kuja.reason }
-        : "not checked: only the Mars check needs full birth details for both people",
+        : "not checked: the Mars check needs full birth details for both people",
       ...(weddingSearch && { wedding_dates: WEDDING_SEARCH }),
     },
   };

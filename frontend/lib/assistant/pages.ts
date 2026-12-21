@@ -83,9 +83,7 @@ export function chartContext(
       birth_star: labels.nakshatra[chart.moon.nakshatra] ?? chart.moon.nakshatra,
       birth_star_id: chart.moon.nakshatra,
       pada: chart.moon.pada,
-      birth_time_check: chart.time_check.stable
-        ? "the rising sign is the same for nearby birth times"
-        : chart.time_check.reason,
+      birth_time_check: chart.time_check.reason,
       // Each planet with its strength in its sign and the houses it rules.
       planets: planetFacts(chart, labels),
       // Each house with its ruler, where the ruler sits, and the planets in it and looking at it.

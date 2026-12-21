@@ -76,9 +76,11 @@ reason:
   kuja_not_mars_simha_kumbha: "Mars is in {sign}, not Simha or Kumbha."
   kuja_cancel_benefic_in_lagna: "Jupiter or Venus is in the lagna, {sign}."
   kuja_not_benefic_in_lagna: "Neither Jupiter nor Venus is in the lagna, {sign}."
-  time_stable: "The lagna and birth star stay the same even if the time is off by 15 minutes."
-  time_lagna: "The lagna changes if the birth time is off by {minutes} minutes. Check the time."
-  time_nakshatra: "The birth star changes if the birth time is off by {minutes} minutes."
+  time_stable: "The rising sign, birth star and its quarter stayed the same at 5 and 15 minutes either side of the time you entered."
+  time_lagna: "The rising sign (lagna) may change with a {minutes}-minute difference."
+  time_nakshatra: "The birth star may change with a {minutes}-minute difference."
+  time_pada: "The birth star’s quarter (pada) may change with a {minutes}-minute difference."
+  time_verify: "Check the recorded birth time."
 
 kuja_rule:
   lagna_kataka_simha: The lagna is Kataka or Simha

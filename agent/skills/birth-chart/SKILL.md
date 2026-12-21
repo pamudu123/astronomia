@@ -14,6 +14,8 @@ description: How to explain a birth chart (hadahan) and planet changes - rising 
 
 ## Answering
 
+Read `birth_time_check` before explaining the chart. State any sensitive rising sign, birth star or quarter with the result. It is a comparison at 5 and 15 minutes either side of the entered time. Never infer the actual birth time.
+
 This skill covers explaining the chart's parts and the planet changes. When the person asks what the chart means **for their life** (personality, work, love, money, family, studies, going abroad, the years ahead), also read the `personal-reading` skill and give a personal reading, not just a definition.
 
 1. Start from their chart: "Your rising sign is Kanya, so…". Say what the item is in one plain sentence, then what astrologers traditionally link it to, and what that can look like in real life.

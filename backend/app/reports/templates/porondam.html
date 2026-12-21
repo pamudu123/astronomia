@@ -41,6 +41,9 @@
   <h2>{{ r.ring_title }}</h2>
   {{ v.ring(ring, passed, total, r, score) }}
   <p class="lead">{{ summary }}</p>
+  {% for person in people %}
+    {% if person.time_warning %}<p class="small"><strong>{{ person.role }}</strong> · {{ person.time_warning }}</p>{% endif %}
+  {% endfor %}
   {% if same_star %}<p class="soft lead">{{ same_star }}</p>{% endif %}
 </section>
 

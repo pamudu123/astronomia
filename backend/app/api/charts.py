@@ -14,7 +14,7 @@ from app.api.guardian import MISSING, is_child, record_consent
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
 from app.engine.birthtable import BirthTable, birth_table
-from app.engine.chart import Chart, Point, compute_chart
+from app.engine.chart import Chart, Point, TimeSensitivity, compute_chart
 from app.engine.dasha import DashaTimeline, Period, vimshottari
 from app.engine.ephemeris import SwissEphemeris
 from app.engine.kuja import KujaResult, kuja_dosha, load_rules
@@ -171,14 +171,24 @@ class HadahanRequest(BirthInput):
 # ---------- building responses ----------
 
 
+def time_check_out(check: TimeSensitivity, lang: Lang) -> TimeCheckOut:
+    changes = (
+        ("time_lagna", check.lagna_changes_within),
+        ("time_nakshatra", check.nakshatra_changes_within),
+        ("time_pada", check.pada_changes_within),
+    )
+    lines = [reason(lang, key, {"minutes": n}) for key, n in changes if n is not None]
+    lines.append(reason(lang, "time_stable" if check.stable else "time_verify"))
+    return TimeCheckOut(
+        stable=check.stable,
+        lagna_changes_within=check.lagna_changes_within,
+        nakshatra_changes_within=check.nakshatra_changes_within,
+        pada_changes_within=check.pada_changes_within,
+        reason=" ".join(lines),
+    )
+
+
 def chart_out(chart: Chart, lang: Lang) -> ChartOut:
-    check = chart.time_check
-    if check.lagna_changes_within is not None:
-        text = reason(lang, "time_lagna", {"minutes": check.lagna_changes_within})
-    elif check.nakshatra_changes_within is not None:
-        text = reason(lang, "time_nakshatra", {"minutes": check.nakshatra_changes_within})
-    else:
-        text = reason(lang, "time_stable")
     return ChartOut(
         utc=chart.utc,
         latitude=chart.latitude,
@@ -195,13 +205,7 @@ def chart_out(chart: Chart, lang: Lang) -> ChartOut:
             )
             for p in chart.planets.values()
         ],
-        time_check=TimeCheckOut(
-            stable=check.stable,
-            lagna_changes_within=check.lagna_changes_within,
-            nakshatra_changes_within=check.nakshatra_changes_within,
-            pada_changes_within=check.pada_changes_within,
-            reason=text,
-        ),
+        time_check=time_check_out(chart.time_check, lang),
         method=MethodOut(
             ayanamsa=chart.method.ayanamsa,
             ayanamsa_degrees=round(chart.method.ayanamsa_degrees, 6),
