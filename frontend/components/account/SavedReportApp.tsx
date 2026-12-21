@@ -14,13 +14,16 @@ import { type SavedDetail, birthOf, getSaved, matchOf } from "@/lib/account";
 import { type Labels, fetchLabels, fill, formatDate, isChild } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { SRI_LANKA, todayIn } from "@/lib/nakath";
+import { RequestError } from "@/lib/request";
 
 import styles from "./MyReports.module.css";
+import { useAccountRevision } from "./useAccountRevision";
 import { savedTitle } from "./MyReportsApp";
 
 type View =
   | { kind: "loading" }
   | { kind: "gone" }
+  | { kind: "error" }
   | { kind: "ok"; saved: SavedDetail; labels: Labels };
 
 type Props = { lang: Locale; id: string; dict: Dictionary };
@@ -30,22 +33,34 @@ type Props = { lang: Locale; id: string; dict: Dictionary };
  * PDF and Share buttons work as on the result itself.
  */
 export function SavedReportApp(props: Props) {
-  return <SavedReport key={props.id} {...props} />;
+  const revision = useAccountRevision(true);
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <SavedReport
+      key={[props.lang, props.id, revision, attempt].join("/")}
+      {...props}
+      retry={() => setAttempt((n) => n + 1)}
+    />
+  );
 }
 
-function SavedReport({ lang, id, dict }: Props) {
+function SavedReport({ lang, id, dict, retry }: Props & { retry: () => void }) {
   const t = dict.saved;
   const consent = useGuardianConsent();
   const [view, setView] = useState<View>({ kind: "loading" });
 
   useEffect(() => {
     let current = true;
-    Promise.all([getSaved(id, lang), fetchLabels(lang)])
+    const detail = getSaved(id, lang).catch((error: unknown) => {
+      if (error instanceof RequestError && [403, 404, 410].includes(error.status)) return null;
+      throw error;
+    });
+    Promise.all([detail, fetchLabels(lang)])
       .then(([saved, labels]) => {
-        if (current) setView({ kind: "ok", saved, labels });
+        if (current) setView(saved ? { kind: "ok", saved, labels } : { kind: "gone" });
       })
       .catch(() => {
-        if (current) setView({ kind: "gone" });
+        if (current) setView({ kind: "error" });
       });
     return () => {
       current = false;
@@ -62,13 +77,23 @@ function SavedReport({ lang, id, dict }: Props) {
     );
   }
 
-  if (view.kind === "gone") {
+  if (view.kind === "gone" || view.kind === "error") {
+    const gone = view.kind === "gone";
     return (
       <main id="main" className={`container ${styles.page}`}>
-        <section className={`rise ${styles.empty}`} data-saved-gone>
+        <section className={`rise ${styles.empty}`} data-saved-gone={gone || undefined}>
           <Image src="/images/moon.png" alt="" width={160} height={160} className={styles.moon} />
-          <h1 className={`display ${styles.title}`}>{t.goneTitle}</h1>
-          <p className="soft">{t.goneText}</p>
+          <h1 className={`display ${styles.title}`}>{gone ? t.goneTitle : t.title}</h1>
+          {gone ? (
+            <p className="soft">{t.goneText}</p>
+          ) : (
+            <>
+              <p role="alert">{t.unavailable}</p>
+              <button type="button" className="btn btn-outline lift" data-saved-retry onClick={retry}>
+                {t.retry}
+              </button>
+            </>
+          )}
           <Link href={`/${lang}/my`} className="btn btn-primary lift">
             {t.back}
           </Link>

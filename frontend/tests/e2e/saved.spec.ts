@@ -696,3 +696,89 @@ test("the full report of a match made from full details promises no Kuja dosha r
     "Kept in My reports, and on any device if you sign in",
   ]);
 });
+
+for (const view of ["list", "detail"] as const) {
+  test(`signing out in a different tab removes the saved ${view} from view`, async ({ page, context }) => {
+    await standInSupabase(page, { google: "return" });
+    await mockTools(page);
+    await page.route("**/api/v1/saved", async (route) => {
+      const token = await route.request().headerValue("x-sidera-token");
+      return route.fulfill(reply(200, { reports: token ? [hadahanItem] : [] }));
+    });
+    await page.goto("/en/my");
+    await page.locator("#sign-in").getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page.locator('[data-saved-report="hadahan"]')).toBeVisible();
+
+    const second = await context.newPage();
+    await standInSupabase(second);
+    await mockTools(second);
+    await second.route("**/api/v1/saved**", async (route) => {
+      const token = await route.request().headerValue("x-sidera-token");
+      if (view === "list") return route.fulfill(reply(200, { reports: token ? [hadahanItem] : [] }));
+      if (!token) return route.fulfill(reply(404, {}));
+      return route.fulfill(reply(200, {
+        ...hadahanItem,
+        request: { kind: "hadahan", name: "Nimali", birth: { ...BIRTH, lang: "en" } },
+        hadahan_result: JSON.parse(fixture("share-hadahan-en.json")).hadahan,
+        porondam_result: null,
+      }));
+    });
+    await second.goto(view === "list" ? "/en/my" : "/en/my/" + ID);
+    const privatePart = second.locator(view === "list" ? "[data-saved-report]" : "[data-saved-banner]");
+    await expect(privatePart).toBeVisible();
+    await page.bringToFront();
+    await page.getByRole("button", { name: "Sign out of this phone" }).click();
+    await expect(page.locator("[data-saved-empty]")).toBeVisible();
+    await second.bringToFront();
+    await expect(privatePart).toHaveCount(0);
+    await expect(second.locator(view === "list" ? "[data-saved-empty]" : "[data-saved-gone]")).toBeVisible();
+    await expect(second.locator("body")).not.toContainText("Nimali");
+    await second.close();
+  });
+}
+
+test("a temporary error opening a saved report can be retried without declaring it gone", async ({ page }) => {
+  await mockTools(page);
+  let attempt = 0;
+  await page.route("**/api/v1/saved/**", (route) => {
+    if (!attempt++) return route.fulfill(reply(503, {}));
+    return route.fulfill(reply(200, {
+      ...hadahanItem,
+      request: { kind: "hadahan", name: "Nimali", birth: BIRTH },
+      hadahan_result: JSON.parse(fixture("share-hadahan-en.json")).hadahan,
+      porondam_result: null,
+    }));
+  });
+  await page.goto("/en/my/" + ID);
+  await expect(page.locator("[data-saved-retry]")).toBeVisible();
+  await expect(page.locator("[data-saved-gone]")).toHaveCount(0);
+  await page.locator("[data-saved-retry]").click();
+  await expect(page.locator("[data-saved-banner]")).toContainText("Nimali");
+});
+
+test("deleting in this tab removes the detail from a second tab", async ({ context, page }) => {
+  await mockTools(page);
+  let deleted = false;
+  await page.route("**/api/v1/saved", route => route.fulfill(reply(200, { reports: [hadahanItem] })));
+  await page.route("**/api/v1/saved/" + ID, route => {
+    deleted = true;
+    return route.fulfill({ status: 204 });
+  });
+  const second = await context.newPage();
+  await mockTools(second);
+  await second.route("**/api/v1/saved/**", route => route.fulfill(deleted ? reply(404, {}) : reply(200, {
+    ...hadahanItem,
+    request: { kind: "hadahan", name: "Nimali", birth: BIRTH },
+    hadahan_result: JSON.parse(fixture("share-hadahan-en.json")).hadahan,
+    porondam_result: null,
+  })));
+  await second.goto("/en/my/" + ID);
+  await expect(second.locator("[data-saved-banner]")).toBeVisible();
+  await page.goto("/en/my");
+  const card = page.locator("[data-saved-report]");
+  await card.getByRole("button", { name: "Delete", exact: true }).click();
+  await card.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.locator("[data-saved-empty]")).toBeVisible();
+  await expect(second.locator("[data-saved-gone]")).toBeVisible();
+  await second.close();
+});

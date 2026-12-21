@@ -22,6 +22,7 @@ import type { Locale } from "@/lib/i18n";
 
 import { GoogleSignIn, useWho } from "./GoogleSignIn";
 import styles from "./MyReports.module.css";
+import { useAccountRevision } from "./useAccountRevision";
 
 type View =
   | { kind: "loading" }
@@ -32,7 +33,12 @@ type View =
 type Props = { lang: Locale; dict: Dictionary };
 
 /** My reports: every result saved by whoever is signed in on this browser, grouped by tool. */
-export function MyReportsApp({ lang, dict }: Props) {
+export function MyReportsApp(props: Props) {
+  const revision = useAccountRevision(true);
+  return <MyReports key={props.lang + revision} {...props} />;
+}
+
+function MyReports({ lang, dict }: Props) {
   const t = dict.saved;
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);

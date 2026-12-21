@@ -855,3 +855,37 @@ test("the chat shows what is left at the top, and a paid report's questions are 
   await expect(closed.getByRole("button")).toHaveCount(0);
   await expect(page.locator('[data-card="full-reading"]:visible')).toBeVisible();
 });
+
+test("a change of account clears the previous conversation and its charts", async ({ page }) => {
+  await mockAll(page);
+  await page.unroute("**/api/copilotkit**");
+  const runs: string[] = [];
+  await page.route("**/api/copilotkit**", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (!body.includes('"agent/run"')) return route.continue();
+    if (body.includes('"agentId":"suggest"')) return route.fulfill({ status: 404, body: "" });
+    runs.push(body);
+    return route.fulfill({ contentType: "text/event-stream", body: shows(body, "ring", runs.length) });
+  });
+  const ready = chatReady(page);
+  await quickMatch(page);
+  await ready;
+  const launcher = page.getByRole("button", { name: "Ask Astro" });
+  await launcher.click();
+  const panel = page.locator(".copilotKitSidebar");
+  await ask(page, "My private question");
+  await expect(panel.getByText("Answer 1.")).toBeVisible();
+  await page.evaluate(() => {
+    window.dispatchEvent(new StorageEvent("storage", {
+      key: "sb-supabase-auth-token",
+      oldValue: JSON.stringify({ user: { id: "one" } }),
+      newValue: JSON.stringify({ user: { id: "two" } }),
+    }));
+  });
+  await expect(panel.getByText("Answer 1.")).toHaveCount(0);
+  await expect(page.locator("[data-chat-visual]")).toHaveCount(0);
+  await launcher.click();
+  await ask(page, "A new question");
+  await expect(panel.getByText("Answer 2.")).toBeVisible();
+  expect(runs[1]).not.toContain("My private question");
+});

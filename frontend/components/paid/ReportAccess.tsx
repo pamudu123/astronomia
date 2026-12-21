@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { useAccountRevision } from "@/components/account/useAccountRevision";
 import { useAssistantReport } from "@/components/assistant/PageContext";
 import { type Access, type AccessState, NO_REPORT, type Feature, canUse } from "@/lib/entitlements";
 import type { Locale } from "@/lib/i18n";
@@ -70,15 +71,14 @@ export function PaidTextProvider({
  * Asks the backend what this account may use on the report on the page (docs/18, section 6),
  * once per report. Everything inside reads the answer with useReportAccess or useCanUse.
  */
-export function ReportAccessProvider({
-  report,
-  kuja = false,
-  children,
-}: {
-  report: ReportRequest;
-  kuja?: boolean;
-  children: ReactNode;
-}) {
+type AccessProps = { report: ReportRequest; kuja?: boolean; children: ReactNode };
+
+export function ReportAccessProvider(props: AccessProps) {
+  const revision = useAccountRevision();
+  return <AccountAccess key={revision} {...props} />;
+}
+
+function AccountAccess({ report, kuja = false, children }: AccessProps) {
   const key = JSON.stringify(report);
   // One answer per report. A failed recheck replaces any earlier permission.
   const [found, setFound] = useState<{ key: string; access: Access | null } | null>(null);

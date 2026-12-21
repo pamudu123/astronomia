@@ -84,6 +84,18 @@ The biggest risks were an old guest session able to move a linked account's paid
 | B12 | High | A delayed refusal of an old sign-in signs out a new user and retries a save. Refused deletion looks successful. Local and global sign-out both discard an error returned by the provider. Four tests failed. | Check which token was refused. Do not retry on a different account or announce a failed change. |
 | B13 | High | Simulating a 503 while opening a saved report gives “This report is not here” with no retry. | Reserve “gone” for an absent or inaccessible report. Provide a retry on service failure. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P09 continued | Critical | A deleted report stayed open in another tab. After switching accounts, Astro still showed the earlier private question, answer and chart. | Invalidate saved views and start a fresh chat on account change. Preserve an ordinary sign-in refresh. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B11 continued | High | A simulated 200 price reply with the switch missing, null or zero opens an AI chapter on a share. The browser accepts invalid or contradictory access, including a string in place of the feature list. | Require an explicit switch and validate the same report permissions before use in both places. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B14 | Medium | Opening chat twice while the first reply is held changed the display from one question left back to three. | Apply only the latest status for the active report and limit the waiting time. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

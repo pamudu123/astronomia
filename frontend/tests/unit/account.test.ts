@@ -9,6 +9,7 @@ import {
   keepReminder,
   listSaved,
   matchOf,
+  onAccountChange,
   mergeGuest,
   saveReport,
   signOutEverywhere,
@@ -191,6 +192,33 @@ describe("the sign in goes with every account call", () => {
     expect(token(0)).toBe("old.guest.token");
     expect(token(1)).toBe("guest.token.1");
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores token renewal, invalidates account changes and unsubscribes", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const reload = vi.fn();
+    const stop = onAccountChange(reload);
+    const storage = (key: string | null, before: string | null, after: string | null) => {
+      const event = Object.assign(new Event("storage"), { key, oldValue: before, newValue: after });
+      window.dispatchEvent(event);
+    };
+    const authKey = "sb-test-auth-token";
+    const guest = JSON.stringify({ user: { id: "a", is_anonymous: true } });
+    const first = JSON.stringify({ user: { id: "a", is_anonymous: false } });
+    const second = JSON.stringify({ user: { id: "b", is_anonymous: false } });
+    storage("theme", null, "light");
+    storage(authKey, first, JSON.stringify({ ...JSON.parse(first), expires_at: 123 }));
+    window.dispatchEvent(new Event("focus"));
+    expect(reload).not.toHaveBeenCalled();
+    storage(authKey, guest, first);
+    storage(authKey, first, second);
+    storage(authKey, second, null);
+    storage(null, null, null);
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(reload).toHaveBeenCalledTimes(5);
+    stop();
+    storage(authKey, second, null);
+    expect(reload).toHaveBeenCalledTimes(5);
   });
 
   it("a late refusal cannot sign out a different account or repeat a save on it", async () => {
