@@ -228,5 +228,5 @@ def first_letters(body: FirstLettersRequest, db: PlacesDb, _: Access) -> FirstLe
         suggestions=[_suggestion(item, body.lang, zone, birth) for item in items],
         none_text=None if items else text["before_birth" if unborn else "none"],
         age_note=age_note,
-        note=text["note"],
+        note=text["note"] if items else None,
     )

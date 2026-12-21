@@ -336,3 +336,11 @@ def test_a_full_birth_bounds_the_search_too(client: TestClient) -> None:
 def test_no_birth_date_searches_the_whole_range(client: TestClient) -> None:
     body = search_for(client)
     assert body["first"] == "2026-07-01" and body["suggestions"]
+
+
+def test_no_advice_about_a_suggested_time_when_none_was_found(client: TestClient) -> None:
+    for lang in ("en", "si"):
+        body = search_for(client, birth_date="2027-01-01", lang=lang)
+        assert not body["suggestions"] and body["none_text"]
+        assert body["note"] is None
+    assert search_for(client)["note"]
