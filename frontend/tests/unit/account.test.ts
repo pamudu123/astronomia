@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SAVE_LOCK,
   birthOf,
+  deleteEverything,
   keepLabel,
   keepOf,
   keepReminder,
@@ -21,7 +22,7 @@ import si from "@/messages/si.json";
 const auth = vi.hoisted(() => ({
   token: null as string | null,
   guests: 0,
-  signOut: vi.fn<(options: unknown) => Promise<{ error: null }>>(async () => ({ error: null })),
+  signOut: vi.fn<(options: unknown) => Promise<{ error: Error | null }>>(async () => ({ error: null })),
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -190,6 +191,31 @@ describe("the sign in goes with every account call", () => {
     expect(token(0)).toBe("old.guest.token");
     expect(token(1)).toBe("guest.token.1");
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("a late refusal cannot sign out a different account or repeat a save on it", async () => {
+    auth.token = "old.token";
+    const { fetch } = recordedFetch(201);
+    fetch.mockImplementationOnce(async () => {
+      auth.token = "fresh.token";
+      return new Response(null, { status: 401 });
+    });
+    await expect(saveReport(body)).rejects.toMatchObject({ status: 401 });
+    expect(auth.token).toBe("fresh.token");
+    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refusal to delete does not claim that all the reports were wiped", async () => {
+    auth.token = "expired.token";
+    recordedFetch(401);
+    await expect(deleteEverything()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it.each(["global", "local"])("reports a failed %s sign out", async (scope) => {
+    vi.stubGlobal("window", new EventTarget());
+    auth.signOut.mockResolvedValueOnce({ error: new Error("offline") });
+    await expect(scope === "local" ? signOutHere() : signOutEverywhere()).rejects.toThrow("offline");
   });
 
   it("a refused token on a read signs out and does not loop", async () => {

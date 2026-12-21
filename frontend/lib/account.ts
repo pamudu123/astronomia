@@ -26,16 +26,18 @@ const JSON_HEADERS = { "content-type": "application/json" };
  */
 export const TOKEN_HEADER = "X-Sidera-Token";
 
-type Call = { method?: string; body?: unknown; signIn?: boolean; paymentId?: string };
+type Call = { method?: string; body?: unknown; signIn?: boolean; paymentId?: string; forToken?: string | null };
 
 /**
  * A call to the account API with this browser's access token. With `signIn`, a browser with no
  * sign in becomes a guest first. A token the backend refuses (a deleted account, a sign in
  * revoked elsewhere) signs this browser out, and a call that may sign in tries once more.
  */
-export async function accountCall(path: string, { method = "GET", body, signIn = false, paymentId }: Call = {}): Promise<Response> {
+export async function accountCall(path: string, options: Call = {}): Promise<Response> {
+  const { method = "GET", body, signIn = false, paymentId, forToken } = options;
   for (let attempt = 0; ; attempt++) {
     const token = signIn ? await signedInToken() : await accessToken();
+    if (forToken !== undefined && token !== forToken) throw new Error("sign in changed");
     const headers: Record<string, string> = body === undefined ? {} : { ...JSON_HEADERS };
     if (token) headers[TOKEN_HEADER] = token;
     if (paymentId) headers["X-Sidera-Payment"] = paymentId;
@@ -46,20 +48,29 @@ export async function accountCall(path: string, { method = "GET", body, signIn =
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.status !== 401 || !token) return response;
+    // An old request can finish after a sign-in in another tab. Neither sign
+    // out the new account nor submit the old user's report to that account.
+    if ((await accessToken()) !== token) return response;
     await signOutHere();
-    if (!signIn || attempt > 0) return response;
+    if (!signIn || attempt > 0 || (await accessToken())) return response;
   }
 }
 
 /** Forgets the sign in on this browser only. */
 export async function signOutHere(): Promise<void> {
-  if (signInConfigured()) await (await supabase()).auth.signOut({ scope: "local" });
-  announce();
+  await signOut("local");
 }
 
 /** "Sign out everywhere": ends the sign in on every device, this one included. */
 export async function signOutEverywhere(): Promise<void> {
-  if (signInConfigured()) await (await supabase()).auth.signOut({ scope: "global" });
+  await signOut("global");
+}
+
+async function signOut(scope: "local" | "global"): Promise<void> {
+  if (signInConfigured()) {
+    const { error } = await (await supabase()).auth.signOut({ scope });
+    if (error) throw error;
+  }
   announce();
 }
 
@@ -160,10 +171,9 @@ export async function deleteSaved(id: string): Promise<void> {
 
 /** Deletes the signed in account and every report in it, then signs this browser out. */
 export async function deleteEverything(): Promise<void> {
-  const response = await accountCall("/me", { method: "DELETE" });
-  // Nobody signed in here: there is nothing to delete.
-  if (response.status !== 401) await ensureOk(response);
-  await signOutHere();
+  const before = await accessToken();
+  await ensureOk(await accountCall("/me", { method: "DELETE", forToken: before }));
+  if ((await accessToken()) === before) await signOutHere();
 }
 
 // The backend also sets a small cookie, "sidera_saved=1", while this browser keeps reports. It

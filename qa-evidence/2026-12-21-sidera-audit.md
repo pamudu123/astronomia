@@ -74,6 +74,16 @@ The biggest risks were an old guest session able to move a linked account's paid
 | B09 | High | A simulated time limit expired within one continuous three-day search. The response still said it had finished. With no planet filter, a single run can cover the entire table. | Observe the limit inside the run and keep the star filter ahead of the cap. |
 | B10 | High | A Colombo window from 23:51 on 24 May 1996 to 02:38 on 25 May gives 00:44 for the middle. That time did not exist. The midpoint is 01:44. | Convert the actual midpoint using the time zone that applies at that instant. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P09 | Critical | After a Google sign-out in a second tab, a list or saved detail stayed visible, including its name. Both sizes reproduced it with the test sign-in provider. | Remove the previous account's view on identity changes, discard late replies and recheck access. |
+| B11 | High | An incomplete successful response from the access check crashes the saved reading in both browsers. | Verify permissions and price data before display. Keep free results and retry available. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B12 | High | A delayed refusal of an old sign-in signs out a new user and retries a save. Refused deletion looks successful. Local and global sign-out both discard an error returned by the provider. Four tests failed. | Check which token was refused. Do not retry on a different account or announce a failed change. |
+| B13 | High | Simulating a 503 while opening a saved report gives “This report is not here” with no retry. | Reserve “gone” for an absent or inaccessible report. Provide a retry on service failure. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
