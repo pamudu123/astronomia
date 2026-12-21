@@ -122,6 +122,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | R09 continued | Medium | Astro’s match and comparison instructions say all twenty tests use only stars and Moon signs. The weekday and rising-sign tests need more input. The Graha guidance also treats a neutral result as friendship. | Align the instructions with the inputs and two out of four threshold. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R10 | Medium | For Tromsø at 11:50 on 21 June and 21 December 2024 the almanac returns no sunrise. Baby letters says the birth followed sunrise. The calendar weekday itself is correct. | Describe the existing midnight fallback in both languages. Keep the letters. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
