@@ -15,6 +15,7 @@ import { ArrowRight } from "@/components/Icons";
 import { fill, isChild, loadSession, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { holdInView } from "@/lib/holdInView";
+import { SEARCH_TIMEOUT_MS } from "@/lib/request";
 import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
@@ -162,6 +163,16 @@ function PorondamForm({
     if (drafting) saveMatchDraft({ ...form, link });
   }, [drafting, form, link]);
 
+  // A fresh entry wins over an earlier result still loading in this tab.
+  const restoring = useRef<AbortController | null>(null);
+  function stopRestoring() {
+    if (!restoring.current) return;
+    restoring.current.abort();
+    restoring.current = null;
+    saveSession(PORONDAM_KEY, null);
+    setView({ kind: "form" });
+  }
+
   // Bring back the last match in this tab, in the current language. A link from the star
   // pages asks for a new match, so it wins, unless it is the link this match was made from.
   const fresh = Boolean(handoff);
@@ -169,17 +180,26 @@ function PorondamForm({
     if (fresh) return;
     const saved = loadSession<SavedMatch>(PORONDAM_KEY);
     if (!saved?.request || !keepsMatch(saved, link) || includesChild(saved.request)) return;
-    fetchPorondam(saved.request, lang)
+    const controller = new AbortController();
+    restoring.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(SEARCH_TIMEOUT_MS)]);
+    fetchPorondam(saved.request, lang, signal)
       .then((result) => {
+        if (controller.signal.aborted) return;
         if (result.status === "ok")
           setView({ kind: "result", saved: { ...saved, result } });
       })
       .catch((caught: { status?: number }) => {
+        if (controller.signal.aborted) return;
         // Refused: these details no longer work. Otherwise the service is only not answering
         // (it may be waking), so the match stays, and shows as it was in the same language.
         if (caught.status === 404 || caught.status === 422) saveSession(PORONDAM_KEY, null);
         else if (saved.lang === lang) setView({ kind: "result", saved });
       });
+    return () => {
+      controller.abort();
+      if (restoring.current === controller) restoring.current = null;
+    };
   }, [lang, fresh, link]);
 
   const missing = (role: Role): PersonField[] =>
@@ -240,6 +260,7 @@ function PorondamForm({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
+    stopRestoring();
     const bride = person("bride");
     const groom = person("groom");
     setChecked(true);
@@ -369,7 +390,10 @@ function PorondamForm({
             disabled={!hydrated || busy}
             aria-pressed={mode === value}
             className={mode === value ? styles.modeOn : styles.modeOff}
-            onClick={() => setForm((current) => ({ ...current, mode: value }))}
+            onClick={() => {
+              stopRestoring();
+              setForm((current) => ({ ...current, mode: value }));
+            }}
             data-mode={value}
           >
             <span className={styles.modeTitle}>
@@ -381,7 +405,7 @@ function PorondamForm({
         ))}
       </div>
 
-      <form onSubmit={submit} noValidate className={styles.form}>
+      <form onInputCapture={stopRestoring} onSubmit={submit} noValidate className={styles.form}>
         <fieldset className="form-lock" disabled={!hydrated || busy}>
           {filled && mode === "full" && (
             <p className={formStyles.note} data-notice>
@@ -408,6 +432,7 @@ function PorondamForm({
                   missing={checked ? missing(role) : []}
                   dateError={checked && future(role) ? dict.hadahan.errors.date : minor(role) && !future(role) ? f.adults : undefined}
                   onFull={(update) => {
+                    stopRestoring();
                     const next = update(full[role]);
                     if (next.date !== full[role].date) setAgreed(false);
                     setForm((current) => ({ ...current, full: { ...current.full, [role]: next } }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { clearHandoff, handoffSnapshot, parseHandoff } from "@/lib/kendara";
+import { SEARCH_TIMEOUT_MS } from "@/lib/request";
 import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
@@ -98,17 +99,32 @@ function HadahanPage({
     setFormKey((key) => key + 1);
   }
 
+  // A fresh entry wins over an earlier result still loading in this tab.
+  const restoring = useRef<AbortController | null>(null);
+  function stopRestoring() {
+    if (!restoring.current) return;
+    restoring.current.abort();
+    restoring.current = null;
+    saveResult(null);
+    setView({ kind: "form" });
+  }
+
   // Bring back the last result in this tab, in the current language.
   useEffect(() => {
     if (handoff) return; // a birth just sent here wins over an older result
     const saved = loadResult();
     if (!saved) return;
-    fetchHadahan(saved.request, lang)
+    const controller = new AbortController();
+    restoring.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(SEARCH_TIMEOUT_MS)]);
+    fetchHadahan(saved.request, lang, signal)
       .then((result) => {
+        if (controller.signal.aborted) return;
         if (result.status === "ok") setView({ kind: "result", saved: { ...saved, result, lang } });
         else fillForm(formFor(saved));
       })
       .catch((caught: { status?: number }) => {
+        if (controller.signal.aborted) return;
         // Refused: these details no longer work. Otherwise the service is only not answering
         // (it may be waking), so the chart stays, and shows as it was in the same language.
         const refused = caught.status === 404 || caught.status === 422;
@@ -116,6 +132,10 @@ function HadahanPage({
         if (!refused && saved.lang === lang) setView({ kind: "result", saved });
         else fillForm(formFor(saved));
       });
+    return () => {
+      controller.abort();
+      if (restoring.current === controller) restoring.current = null;
+    };
   }, [lang, handoff]);
 
   async function run(request: BirthRequest, pending: Omit<SavedResult, "result">) {
@@ -223,11 +243,13 @@ function HadahanPage({
       busy={busy || !labels}
       submitting={busy}
       onWithdraw={cancel}
+      onEdit={stopRestoring}
       error={error}
       onRetry={failed ? retry : undefined}
       preview={{ labels }}
       notice={filled ? kendara?.handoff.notice : undefined}
       onSubmit={(request, values, placeText) => {
+        stopRestoring();
         clearHandoff();
         setFilled(false);
         setForm(values);

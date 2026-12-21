@@ -46,6 +46,8 @@ type Props = {
   submitting?: boolean;
   onWithdraw?: () => void;
   onReplaceDate?: () => void;
+  /** Actual edits only, separate from updating the draft on initial render. */
+  onEdit?: () => void;
   error: string | null;
   /** Set when the form's names could not be loaded: says so, with a way to ask again. */
   onRetry?: () => void;
@@ -158,6 +160,7 @@ export function BirthForm({
   submitting = busy,
   onWithdraw,
   onReplaceDate,
+  onEdit,
   error,
   onRetry,
   onSubmit,
@@ -242,6 +245,7 @@ export function BirthForm({
   }, [values, onChange]);
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
+    onEdit?.();
     if (key === "date" && value !== values.date) {
       if (values.date) onReplaceDate?.();
       consent.reset();
@@ -517,7 +521,7 @@ export function BirthForm({
         )}
       </div>
 
-      <form className={styles.form} onSubmit={submit} noValidate>
+      <form className={styles.form} onInputCapture={onEdit} onSubmit={submit} noValidate>
         <fieldset className={`form-lock ${styles.formFields}`} disabled={!hydrated}>
           <div className={styles.columns}>
             <div className={styles.detailsColumn}>
