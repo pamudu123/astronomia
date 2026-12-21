@@ -86,6 +86,9 @@ export function PlaceSearch({
   const words = SEARCH_TEXT[lang];
   // A place that is already chosen needs no search until its text changes.
   const skipNext = useRef(value !== null);
+  // A manual search can overtake a pending suggestion lookup and vice versa.
+  const activeSearch = useRef<AbortController | null>(null);
+  useEffect(() => () => activeSearch.current?.abort(), []);
   const labels = distinctLabels(results, lang);
 
   useEffect(() => {
@@ -96,9 +99,12 @@ export function PlaceSearch({
     const text = query.trim();
     if (text.length < 2) return;
     const controller = new AbortController();
+    activeSearch.current = controller;
     const timer = setTimeout(() => {
+      if (controller.signal.aborted) return;
       searchPlaces(text, controller.signal)
         .then((found) => {
+          if (controller.signal.aborted) return;
           setResults(found);
           setActive(found.length ? 0 : -1);
           setSearched(true);
@@ -126,19 +132,26 @@ export function PlaceSearch({
     }
     const text = query.trim();
     if (text.length < 2) return;
+    activeSearch.current?.abort();
+    const controller = new AbortController();
+    activeSearch.current = controller;
     setState("searching");
-    searchPlaces(text)
+    searchPlaces(text, controller.signal)
       .then((found) => {
+        if (controller.signal.aborted) return;
         setResults(found);
         setSearched(true);
         setState("idle");
         if (found.length > 0) choose(found[0]);
         else setOpen(true);
       })
-      .catch(() => setState("failed"));
+      .catch(() => {
+        if (!controller.signal.aborted) setState("failed");
+      });
   }
 
   function choose(place: Place) {
+    activeSearch.current?.abort();
     skipNext.current = true;
     setQuery(placeLabel(place, lang));
     setOpen(false);
@@ -147,9 +160,10 @@ export function PlaceSearch({
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (searchLabel && event.key === "Enter" && (!open || results.length === 0)) {
+    if (event.key === "Enter" && !value && query.trim() && (!open || results.length === 0)) {
+      // Do not submit a surrounding birth form before the new options arrive.
       event.preventDefault();
-      searchNow();
+      if (searchLabel) searchNow();
       return;
     }
     if (!open || results.length === 0) return;
@@ -195,14 +209,14 @@ export function PlaceSearch({
           value={query}
           onChange={(event) => {
             const text = event.target.value.trim();
+            activeSearch.current?.abort();
             skipNext.current = false;
             setQuery(event.target.value);
             setSearched(false);
             setState(text.length < 2 ? "idle" : "searching");
-            if (text.length < 2) {
-              setResults([]);
-              setOpen(false);
-            }
+            setResults([]);
+            setActive(-1);
+            setOpen(false);
             if (value) onChange(null);
           }}
           onKeyDown={onKeyDown}
