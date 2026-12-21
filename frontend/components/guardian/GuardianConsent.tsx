@@ -13,11 +13,12 @@ import styles from "./GuardianConsent.module.css";
  * (docs/09). Kept in memory only and always starts unticked. The backend refuses the
  * calculation without it and logs that it was given (backend/app/api/guardian.py).
  */
-export function useGuardianConsent() {
+export function useGuardianConsent(onWithdraw?: () => void) {
   const [given, setGiven] = useState(false);
   // Counts the blocked tries, so each one moves the focus to the box again.
   const [blocked, setBlocked] = useState(0);
   const set = (value: boolean) => {
+    if (!value && given) onWithdraw?.();
     setGiven(value);
     setBlocked(0);
   };

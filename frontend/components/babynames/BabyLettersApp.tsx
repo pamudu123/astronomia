@@ -10,6 +10,7 @@ import { BirthForm, EMPTY_FORM, type FormValues } from "@/components/hadahan/Bir
 import { type BabyLetters, fetchBabyLetters } from "@/lib/babynames";
 import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BabyNames.module.css";
@@ -32,28 +33,26 @@ type Props = {
 export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
   const hydrated = useHydrated();
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clock, setClock] = useState(false);
   const [result, setResult] = useState<BabyLetters | null>(null);
-  const consent = useGuardianConsent();
+  const { busy, calculate, cancel } = useCalculation();
+  const consent = useGuardianConsent(cancel);
   // A hadahan made earlier in this tab saves typing. Read only after hydration.
   const saved = hydrated ? loadResult() : null;
 
   async function run(request: BirthRequest) {
     if (!consent.check()) return;
-    setBusy(true);
     setError(null);
     setClock(false);
-    try {
-      const answer = await fetchBabyLetters(request, lang, true);
-      if (answer.status === "ok") setResult(answer);
-      else setClock(true);
-    } catch {
-      setError(t.failed);
-    } finally {
-      setBusy(false);
-    }
+    await calculate(
+      (signal) => fetchBabyLetters(request, lang, true, signal),
+      (answer) => {
+        if (answer.status === "ok") setResult(answer);
+        else setClock(true);
+      },
+      () => setError(t.failed),
+    );
   }
 
   const chart = result?.chart;
@@ -201,6 +200,7 @@ export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
         error={error}
         askName={false}
         lookUpTime={consent.given}
+        onReplaceDate={consent.reset}
         embedded={{ title: t.formTitle, lead: t.formLead, submit: t.submit, working: t.working }}
         onSubmit={(request, values) => {
           setForm(values);

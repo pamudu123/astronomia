@@ -170,6 +170,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 | P10c | High | The pending child-chart reply can still appear after withdrawal. A separate match confirmation remains ticked after replacing a bride’s birth date. | Discard the pending chart and ask again when a birth changes. |
 | B27 | High | While the previous chart or match reloads, editing a new one can be lost to the old reply. Reproduced with an August 1996 date and an Ashwini match. | Only restore while the visitor has not started another entry. Preserve the new draft even after reload. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P10d | High | Replacing a date in either full birth form for Baby names or First letters leaves the first child’s consent ticked. | Require a fresh tick for a replacement date. Keep the first tick on initial date entry. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

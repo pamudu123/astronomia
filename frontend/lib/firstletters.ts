@@ -27,7 +27,12 @@ export type FirstLettersOptions = { months: Months; placeId?: number; guardianCo
  * The child's birth details go in the body of a POST, never in the URL. The backend refuses
  * them, and a birth date, without a guardian's consent.
  */
-export async function fetchFirstLetters(child: Child, options: FirstLettersOptions, lang: Locale): Promise<FirstLetters> {
+export async function fetchFirstLetters(
+  child: Child,
+  options: FirstLettersOptions,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<FirstLetters> {
   const body =
     child.mode === "full"
       ? { child: child.request }
@@ -45,7 +50,7 @@ export async function fetchFirstLetters(child: Child, options: FirstLettersOptio
       ...(options.placeId ? { place_id: options.placeId } : {}),
       lang,
     }),
-    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+    signal,
   });
   await ensureOk(response);
   return (await response.json()) as FirstLetters;

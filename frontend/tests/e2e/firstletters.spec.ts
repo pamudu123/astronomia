@@ -272,3 +272,14 @@ test("a typed ceremony place must be chosen before searching", async ({ page }) 
   await expect(page.locator(firstResult)).toBeVisible();
   expect(JSON.parse(posts[0])).toMatchObject({ place_id: 1241622 });
 });
+
+test("first letters require new permission when replacing a full birth date", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  await page.goto("/en/first-letters");
+  await consentBox(page).check();
+  const date = page.getByRole("textbox", { name: "Date of birth" });
+  await date.fill("2023-05-10");
+  await expect(consentBox(page)).toBeChecked();
+  await date.fill("2022-10-14");
+  await expect(consentBox(page)).not.toBeChecked();
+});

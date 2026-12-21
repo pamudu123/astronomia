@@ -42,6 +42,10 @@ type Props = {
   t: Dictionary["hadahan"];
   initial: FormValues;
   busy: boolean;
+  /** Keep inputs editable while labels load. Lock only a submitted birth. */
+  submitting?: boolean;
+  onWithdraw?: () => void;
+  onReplaceDate?: () => void;
   error: string | null;
   /** Set when the form's names could not be loaded: says so, with a way to ask again. */
   onRetry?: () => void;
@@ -151,6 +155,9 @@ export function BirthForm({
   t,
   initial,
   busy,
+  submitting = busy,
+  onWithdraw,
+  onReplaceDate,
   error,
   onRetry,
   onSubmit,
@@ -198,7 +205,7 @@ export function BirthForm({
   const [checked, setChecked] = useState(false);
   const f = t.form;
 
-  const consent = useGuardianConsent();
+  const consent = useGuardianConsent(onWithdraw);
   const child = Boolean(guardian && isChild(values.date));
   const lookUpTime = lookupEnabled && (!child || consent.given);
   const raw = toRequest(values);
@@ -235,7 +242,10 @@ export function BirthForm({
   }, [values, onChange]);
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
-    if (key === "date" && value !== values.date) consent.reset();
+    if (key === "date" && value !== values.date) {
+      if (values.date) onReplaceDate?.();
+      consent.reset();
+    }
     if (WHEN_AND_WHERE.has(key)) {
       setMoon(null);
       setZoneInfo(null);
@@ -270,6 +280,7 @@ export function BirthForm({
   const Heading = embedded ? "h2" : "h1";
   const fields = (
     <>
+      <fieldset className="form-lock" disabled={submitting}>
         {notice && (
           <p className={styles.note} data-notice>
             {notice}
@@ -329,9 +340,11 @@ export function BirthForm({
           </div>
         </div>
 
-        {guardian && child && (
-          <GuardianConsent t={guardian} lang={lang} tool="hadahan" consent={consent} />
-        )}
+      </fieldset>
+      {guardian && child && (
+        <GuardianConsent t={guardian} lang={lang} tool="hadahan" consent={consent} />
+      )}
+      <fieldset className="form-lock" disabled={submitting}>
         <label className={embedded ? styles.check : `${styles.check} ${styles.checkQuiet}`}>
           <input
             type="checkbox"
@@ -432,7 +445,7 @@ export function BirthForm({
             {values.manual ? f.usePlace : f.coordinates}
           </button>
         </div>
-
+      </fieldset>
     </>
   );
   const messages = (

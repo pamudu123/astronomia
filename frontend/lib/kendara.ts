@@ -1,6 +1,7 @@
 import type { components } from "./api-types";
 import { type Place, isChild } from "./hadahan";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 /** The request without its language, which fetchKendara adds. */
 export type KendaraRequest = Omit<components["schemas"]["KendaraRequest"], "lang">;
@@ -70,8 +71,13 @@ export function toDrawing(drawing: DrawingState): KendaraRequest["rashi"] | null
 }
 
 /** The drawing travels in the body of a POST, never in the URL. */
-export async function fetchKendara(request: KendaraRequest, lang: Locale): Promise<KendaraResult> {
+export async function fetchKendara(
+  request: KendaraRequest,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<KendaraResult> {
   const response = await fetch("/api/v1/kendara/search", {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...request, lang }),

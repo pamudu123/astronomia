@@ -26,6 +26,7 @@ import {
   windowLength,
 } from "@/lib/kendara";
 import { NAKSHATRA } from "@/lib/nakshatra";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 
 import { AiExplain } from "@/components/assistant/Explain";
@@ -59,7 +60,8 @@ export function KendaraApp({ lang, dict }: Props) {
   const [withNavamsha, setWithNavamsha] = useState(false);
   const [navamsha, setNavamsha] = useState<DrawingState>(EMPTY_DRAWING);
   const [facts, updateFacts] = useState<Facts>(NO_FACTS);
-  const consent = useGuardianConsent();
+  const { busy, calculate, cancel } = useCalculation();
+  const consent = useGuardianConsent(cancel);
   function setFacts(next: Facts) {
     consent.reset();
     updateFacts(next);
@@ -68,7 +70,6 @@ export function KendaraApp({ lang, dict }: Props) {
     ? facts.yearFrom && [facts.yearFrom, facts.yearTo].filter(Boolean).sort()[0]
     : facts.year;
   const child = isChild(facts.date || (earliest?.length === 4 ? earliest + "-01-01" : ""));
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ found: KendaraResult; place: Place | null } | null>(null);
   // What the AI assistant sees: this result, with no birth details.
@@ -109,21 +110,16 @@ export function KendaraApp({ lang, dict }: Props) {
     }
     if (facts.star) request.nakshatra = facts.star;
     if (facts.place) request.place_id = facts.place.id;
-    setBusy(true);
     setError(null);
-    try {
+    await calculate(
       // The forms need a place: the one chosen, or Colombo, the search's default.
-      const [found, place] = await Promise.all([
-        fetchKendara(request, lang),
-        facts.place ?? colombo(),
-      ]);
-      setResult({ found, place });
-      window.scrollTo({ top: 0 });
-    } catch {
-      setError(t.errors.failed);
-    } finally {
-      setBusy(false);
-    }
+      (signal) => Promise.all([fetchKendara(request, lang, signal), facts.place ?? colombo(signal)]),
+      ([found, place]) => {
+        setResult({ found, place });
+        window.scrollTo({ top: 0 });
+      },
+      () => setError(t.errors.failed),
+    );
   }
 
   if (result && labels) {
@@ -317,9 +313,9 @@ export function KendaraApp({ lang, dict }: Props) {
 }
 
 /** Colombo from the place index, or null if it cannot be found. */
-async function colombo(): Promise<Place | null> {
+async function colombo(signal: AbortSignal): Promise<Place | null> {
   try {
-    const places = await searchPlaces("Colombo");
+    const places = await searchPlaces("Colombo", signal);
     return places.find((place) => place.id === COLOMBO_ID) ?? places[0] ?? null;
   } catch {
     return null;

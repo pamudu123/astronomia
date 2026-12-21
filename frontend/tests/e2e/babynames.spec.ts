@@ -371,3 +371,14 @@ test("a pending baby result keeps the submitted birth together until retry", asy
   }
   await expect(page.getByLabel("Date of birth")).toBeEditable();
 });
+
+test("baby letters require new permission when replacing a full birth date", async ({ page }) => {
+  await mockBackend(page, "en", "baby-birth-near");
+  await page.goto("/en/baby-names");
+  await consentBox(page).check();
+  const date = page.getByRole("textbox", { name: "Date of birth" });
+  await date.fill("2023-05-10");
+  await expect(consentBox(page)).toBeChecked();
+  await date.fill("2022-10-14");
+  await expect(consentBox(page)).not.toBeChecked();
+});
