@@ -100,6 +100,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B15 | Medium | Saving a chart for the bride and only the groom’s star labels a partial match as full. Swapping their input types labels it quick. The API returns no Mars result either way. | Use both input types for the label on new and previously saved reports. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B16 | Medium | On 1 June 2027 a saved chart from November 2026 still labels the Sun and Jupiter combination as “Now”. Jupiter ended on 18 February. With an empty current list the timeline promises a highlighted period that does not exist. Both sizes failed. | Describe the period at calculation. Label a dated snapshot for Astro too. Explain the empty case without moving anyone’s dates. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

@@ -79,6 +79,24 @@ describe("chartContext", () => {
     expect(oddSummary.life_period.next).toBeUndefined();
   });
 
+  it("distinguishes an earlier saved or shared life period from today in chat and the reading", () => {
+    const snapshots = [
+      chartContext(chart, labels, "en", false, true),
+      chartReadingContext(chart, labels, "en", false, true),
+      chartContext(chart, labels, "en", true),
+      chartReadingContext(chart, labels, "en", true),
+    ];
+    for (const snapshot of snapshots) {
+      const period = (snapshot.result as { life_period: Record<string, unknown> }).life_period;
+      expect(period).toMatchObject({
+        at_calculation: labels.planet[chart.dasha!.current[0].lord].name,
+        sub_until: chart.dasha!.current[1].end,
+      });
+      expect(period).not.toHaveProperty("now");
+      for (const detail of birthDetails(chart)) expect(JSON.stringify(snapshot)).not.toContain(detail);
+    }
+  });
+
   it("marks someone else's shared chart", () => {
     expect(chartContext(chart, labels, "en", true).shared).toBe(true);
   });

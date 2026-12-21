@@ -63,6 +63,7 @@ export function chartContext(
   labels: Labels,
   language: Locale,
   shared = false,
+  snapshot = shared,
 ): PageContext {
   const { chart, dasha, kuja } = result;
   if (!chart) return { page: "chart", language, ...(shared && { shared }) };
@@ -95,7 +96,7 @@ export function chartContext(
       // Current and next life periods only: the first period starts at birth.
       life_period: now
         ? {
-            now: planet(labels, now.lord),
+            [snapshot ? "at_calculation" : "now"]: planet(labels, now.lord),
             until: now.end,
             ...(current[1] && { sub_period: planet(labels, current[1].lord), sub_until: current[1].end }),
             ...(next && { next: planet(labels, next.lord), next_from: next.start }),
@@ -120,8 +121,9 @@ export function chartReadingContext(
   labels: Labels,
   language: Locale,
   shared = false,
+  snapshot = shared,
 ): PageContext {
-  const context = chartContext(result, labels, language, shared);
+  const context = chartContext(result, labels, language, shared, snapshot);
   const { dasha, kuja, birth_table: table } = result;
   if (!context.result || typeof context.result !== "object" || Array.isArray(context.result)) return context;
   return {

@@ -790,3 +790,30 @@ test("an incomplete access response keeps a free report available with a retry",
   await expect(page.locator('[data-version="free"]')).toBeVisible();
   await expect(page.locator('[data-version="full"]')).toHaveCount(0);
 });
+
+test("a saved dasha names the original sub-period without calling it current", async ({ page }) => {
+  // The saved Jupiter sub-period ended in February 2027. It is now June.
+  await openSavedHadahan(page, "en", null);
+  const periods = page.locator("#periods");
+  await expect(periods.locator('[data-saved-time="frozen"]')).toContainText("15 November 2026");
+  await expect(periods).not.toContainText("Now: Sun main period, Jupiter sub period");
+  await expect(periods).not.toContainText("the one running now");
+  await expect(periods).toContainText("When calculated, the main period was Sun and the sub-period was Jupiter");
+  await expect(periods.locator('[aria-current="true"]')).toHaveCount(0);
+});
+
+test("a period outside the chart does not claim there is a current highlight", async ({ page }) => {
+  await mockTools(page);
+  const kept = JSON.parse(fixture("share-hadahan-en.json")).hadahan;
+  kept.result.dasha.current = [];
+  await page.route("**/api/v1/saved/**", route => route.fulfill(reply(200, {
+    ...hadahanItem,
+    request: { kind: "hadahan", name: "Nimali", birth: BIRTH },
+    hadahan_result: kept,
+    porondam_result: null,
+  })));
+  await page.goto("/en/my/" + ID);
+  await expect(page.locator("#periods")).toBeVisible();
+  await expect(page.locator("#periods")).not.toContainText("the one running now");
+  await expect(page.locator("#periods")).toContainText("outside the periods shown");
+});

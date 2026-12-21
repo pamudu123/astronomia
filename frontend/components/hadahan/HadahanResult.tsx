@@ -147,7 +147,8 @@ function HadahanResultPage({
     [snapshot, conditions],
   );
   // What the AI assistant sees: this result, with no birth details.
-  useAssistantContext(chartContext(result, labels, lang, !request));
+  const dated = Boolean(savedTimes || !request);
+  useAssistantContext(chartContext(result, labels, lang, !request, dated));
   // The diagrams Astro may show: drawn in the browser, from what this page shows.
   const birth = request?.date ?? date;
   // Compared by its words: a saved report's page makes the object anew on every render.
@@ -160,7 +161,7 @@ function HadahanResultPage({
   );
   // What the written reading gets: the same, with every later life period and the Mars
   // check's rules. Kept stable, so each chapter is written once per visit.
-  const reading = chartReadingContext(result, labels, lang, !request);
+  const reading = chartReadingContext(result, labels, lang, !request, dated);
   const readingKey = JSON.stringify(reading);
   const facts = useMemo(() => reading, [readingKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Two chapters also need the life road's Saturn periods and the planet changes ahead. The
