@@ -281,6 +281,7 @@ def test_a_payment_makes_an_order_only_once_paid(store: OrderStore, new_user: Ne
     user = new_user()
     store.create_coupon("sidera20", 20)
     payment = start(store, user, "SIDERA 20")
+    assert store.receipt(payment.id) is None
     assert (payment.amount, payment.percent_off, payment.status) == (64_000, 20, "pending")
     assert store.paid_order(user, "hadahan", "h1") is None
     assert store.payment(user, payment.id) == payment
@@ -289,6 +290,7 @@ def test_a_payment_makes_an_order_only_once_paid(store: OrderStore, new_user: Ne
     assert settle(store, payment).status == "paid"
     order = store.paid_order(user, "hadahan", "h1")
     assert order is not None
+    assert store.receipt(payment.id) == (user, order.id)
     assert (order.method, order.provider, order.coupon_code) == ("payment", "mock", "sidera20")
     assert (order.price, order.amount_paid, order.percent_off) == (LKR, 64_000, 20)
     # The same notice again makes nothing more.

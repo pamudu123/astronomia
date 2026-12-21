@@ -379,3 +379,40 @@ test("the buying dialog fits a phone", async ({ page }) => {
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
   await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
 });
+
+test("approval sends the exact buyer's copy before a late notice can outlive the tab", async ({ page }) => {
+  const { backend, dialog } = await openOnReport(page);
+  await dialog.getByRole("button", { name: "Pay LKR 800" }).click();
+  const protectedSave = page.waitForRequest((request) => request.url().endsWith("/api/v1/saved"), { timeout: 12000 });
+  await dialog.getByRole("button", { name: "Approve the test payment" }).click();
+  const save = await protectedSave;
+  await expect(dialog).toHaveAttribute("data-buy-dialog", "done");
+  expect(save.headers()["x-sidera-payment"]).toBe(PAYMENT);
+  expect(save.postDataJSON()).toEqual(backend.bodies[backend.calls.indexOf("POST /checkout")].report);
+  expect(backend.calls.indexOf("POST /saved")).toBeLessThan(backend.calls.indexOf(`POST /payments/${PAYMENT}/mock`));
+});
+
+test("after a cleared tab the receipt opens the exact buyer's saved report", async ({ page }) => {
+  await standInBackend(page);
+  await standInSupabase(page);
+  await page.route(`**/api/v1/payments/${PAYMENT}`, (route) =>
+    route.fulfill(reply(200, { status: "paid", id: PAYMENT, order_id: "order", saved_id: SAVED })),
+  );
+  await page.goto(`/en/buy/done?payment=${PAYMENT}`);
+  await expect(page.locator("[data-payment=paid] a").first()).toHaveAttribute("href", `/en/my/${SAVED}`);
+});
+
+test("an unsaved coupon unlock never promises a copy in My reports", async ({ page }) => {
+  const backend = await standInBackend(page);
+  await standInSupabase(page);
+  await page.route("**/api/v1/reports/unlock", (route) => {
+    // The subsequent access check must return the order that the coupon just created.
+    backend.paid = true;
+    return route.fulfill(reply(200, { saved: null, access: { ...LOCKED, account: "google", features: FEATURES, paid: true } }));
+  });
+  await open(page);
+  await apply(page, "freecode");
+  await order(page).getByRole("button", { name: "Unlock the report" }).click();
+  await expect(page.locator("[data-buy-done]")).toContainText("could not save");
+  await expect(page.locator("[data-buy-done]")).not.toContainText("kept in your Google account");
+});

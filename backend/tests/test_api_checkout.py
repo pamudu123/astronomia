@@ -508,3 +508,61 @@ def test_the_courier_posts_each_notice_to_the_webhook() -> None:
     finally:
         server.server_close()
     assert arrived == [(notice.body, notice.signature, None)]
+
+
+@pytest.mark.parametrize("webhook", [True, False])
+def test_confirming_payment_upgrades_a_saved_copy_without_returning_to_the_tab(
+    client: TestClient, webhook: bool
+) -> None:
+    # The browser that approved the payment never comes back. There is still a
+    # saved copy under this account, and a different account has a free one.
+    sign_in(client, "guest")
+    other = TestClient(client.app)
+    sign_in(other)
+    before = other.post("/v1/saved", json=hadahan()).json()
+    payment = start(client).json()["id"]
+    headers = {"X-Sidera-Payment": payment}
+    copy = client.post("/v1/saved", json=hadahan(), headers=headers).json()
+    assert copy["paid"] is False
+    choose(client, payment, delivery="twice")
+    assert locked(client)
+    for _, deliver, notice in held(client).take():
+        if webhook:
+            assert notify(client, notice).status_code == 200
+        else:
+            deliver(notice)
+    saved = client.get("/v1/saved").json()["reports"]
+    assert len(saved) == 1
+    assert saved[0]["paid"] and saved[0]["expires_at"] is None
+    assert saved[0]["id"] == copy["id"]
+    current = client.get(f"/v1/payments/{payment}").json()
+    assert current["saved_id"] == copy["id"]
+    assert current["order_id"] == access(client)["order_id"]
+    assert other.get(f"/v1/payments/{payment}").status_code == 404
+    assert other.get(f"/v1/saved/{before['id']}").json()["paid"] is False
+
+
+def test_only_the_buyers_exact_report_can_be_kept_for_a_payment(client: TestClient) -> None:
+    sign_in(client, "guest")
+    other = TestClient(client.app)
+    sign_in(other)
+    payment = start(client).json()["id"]
+    headers = {"X-Sidera-Payment": payment}
+    assert other.post("/v1/saved", json=hadahan(), headers=headers).status_code == 404
+    mismatch = client.post("/v1/saved", json=hadahan(name="Other"), headers=headers)
+    assert mismatch.status_code == 409
+    assert client.get("/v1/saved").json()["reports"] == []
+    assert other.get("/v1/saved").json()["reports"] == []
+
+
+def test_late_payment_does_not_restore_a_copy_the_user_removed(client: TestClient) -> None:
+    sign_in(client)
+    payment = start(client).json()["id"]
+    copy = client.post("/v1/saved", json=hadahan(), headers={"X-Sidera-Payment": payment}).json()
+    choose(client, payment, delivery="late")
+    assert client.delete(f"/v1/saved/{copy['id']}").status_code == 204
+    for _, _, notice in held(client).take():
+        assert notify(client, notice).status_code == 200
+    assert not locked(client)
+    assert client.get("/v1/saved").json()["reports"] == []
+    assert client.get(f"/v1/payments/{payment}").json()["saved_id"] is None

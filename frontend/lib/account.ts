@@ -26,18 +26,19 @@ const JSON_HEADERS = { "content-type": "application/json" };
  */
 export const TOKEN_HEADER = "X-Sidera-Token";
 
-type Call = { method?: string; body?: unknown; signIn?: boolean };
+type Call = { method?: string; body?: unknown; signIn?: boolean; paymentId?: string };
 
 /**
  * A call to the account API with this browser's access token. With `signIn`, a browser with no
  * sign in becomes a guest first. A token the backend refuses (a deleted account, a sign in
  * revoked elsewhere) signs this browser out, and a call that may sign in tries once more.
  */
-export async function accountCall(path: string, { method = "GET", body, signIn = false }: Call = {}): Promise<Response> {
+export async function accountCall(path: string, { method = "GET", body, signIn = false, paymentId }: Call = {}): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     const token = signIn ? await signedInToken() : await accessToken();
     const headers: Record<string, string> = body === undefined ? {} : { ...JSON_HEADERS };
     if (token) headers[TOKEN_HEADER] = token;
+    if (paymentId) headers["X-Sidera-Payment"] = paymentId;
     const response = await fetch(`${API}${path}`, {
       method,
       headers,
@@ -75,10 +76,11 @@ export async function mergeGuest(guestToken: string): Promise<Merged> {
 }
 
 /** Saves a result. Saving one already kept answers with that one (`created` is false). */
-export function saveReport(body: ReportRequest): Promise<SavedCreated> {
+export function saveReport(body: ReportRequest, paymentId?: string): Promise<SavedCreated> {
   return oneSaveAtATime(async () => {
-    const response = await ensureOk(await accountCall("/saved", { method: "POST", body, signIn: true }));
-    announce();
+    // Never create a different guest in the middle of a payment.
+    const response = await ensureOk(await accountCall("/saved", { method: "POST", body, signIn: !paymentId, paymentId }));
+    if (!paymentId) announce();
     return (await response.json()) as SavedCreated;
   });
 }

@@ -23,7 +23,7 @@ type Step =
   | { kind: "slow"; id: string }
   | { kind: "unpaid"; status: "failed" | "cancelled" }
   /** Paid for. `access` is the server's answer, given to the page as the dialog closes. */
-  | { kind: "done"; access: Access | null };
+  | { kind: "done"; access: Access; saved: boolean };
 
 /**
  * Buying the full report without leaving it (docs/23): the order, a code, the payment and the
@@ -69,8 +69,8 @@ export function BuyDialog({ lang, onClose }: { lang: Locale; onClose: () => void
     let current = true;
     const show = (result: PaymentResult) => {
       if (!current) return;
-      if (result.kind === "unlocked") setStep({ kind: "done", access: result.access });
-      else if (result.kind === "paid") setStep({ kind: "done", access: null });
+      if (result.kind === "unlocked") setStep({ kind: "done", access: result.access, saved: !!result.savedId });
+      else if (result.kind === "paid") setStep({ kind: "slow", id: checkingId });
       else if (result.kind === "unpaid") setStep(result);
       else setStep({ kind: "slow", id: checkingId });
     };
@@ -96,18 +96,19 @@ export function BuyDialog({ lang, onClose }: { lang: Locale; onClose: () => void
   let title = t.title;
   let body: ReactNode;
   if (done) {
+    const saved = step.kind === "done" ? step.saved : undefined;
     title = t.doneTitle;
     body = (
       <div className={styles.result} data-buy-done>
         <span className={buy.tick}>
           <Tick />
         </span>
-        <p className="soft">{fill(t.doneHere, { report: reportName(basket.report, t) })}</p>
+        <p className="soft">{fill(saved === false ? t.unsaved : saved ? t.doneHere : t.alreadyOpen, { report: reportName(basket.report, t) })}</p>
         <button type="button" className={`btn btn-primary lift ${buy.main}`} onClick={close} data-open-report>
           {t.readNow}
         </button>
-        {account === "google" ? (
-          <p className="soft">{t.inGoogle}</p>
+        {saved === false ? null : account === "google" ? (
+          saved && <p className="soft">{t.inGoogle}</p>
         ) : (
           <SaveWithGoogle lang={lang} next={back}>
             <button type="button" className={buy.linkButton} onClick={close} data-skip>
@@ -143,6 +144,7 @@ export function BuyDialog({ lang, onClose }: { lang: Locale; onClose: () => void
         lang={lang}
         t={t}
         payment={payment}
+        report={basket.report}
         onOwnPage={() => {
           // As a provider's own page: away from the report, and back through /buy/done.
           close();
@@ -197,7 +199,7 @@ export function BuyDialog({ lang, onClose }: { lang: Locale; onClose: () => void
         paid={paid}
         basket={basket}
         access={ready}
-        onUnlocked={(next) => setStep({ kind: "done", access: next })}
+        onUnlocked={(next, savedId) => setStep({ kind: "done", access: next, saved: !!savedId })}
         onPayment={(payment) => setStep({ kind: "pay", payment })}
       />
     </div>

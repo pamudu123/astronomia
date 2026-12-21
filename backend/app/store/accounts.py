@@ -435,6 +435,24 @@ class AccountStore:
             ).fetchone()
         return int(count)
 
+    def confirm_purchase(self, user_id: str, input_hash: str, order_id: str) -> str | None:
+        """Keep the matching live copy. A late or repeated notice never recreates a deletion."""
+        with self._connect() as db:
+            now = self._ts(self.clock())
+            self._run(
+                db,
+                "UPDATE {saved_reports} SET purchase_id = ?, expires_at = NULL, updated_at = ? "
+                "WHERE user_id = ? AND input_hash = ? AND purchase_id IS NULL AND expires_at > ?",
+                (order_id, now, user_id, input_hash, now),
+            )
+            row = self._run(
+                db,
+                "SELECT id FROM {saved_reports} WHERE user_id = ? AND input_hash = ? "
+                "AND purchase_id = ?",
+                (user_id, input_hash, order_id),
+            ).fetchone()
+        return str(row[0]) if row else None
+
     def get_saved(self, user_id: str, report_id: str) -> SavedReport | None:
         with self._connect() as db:
             row = self._run(

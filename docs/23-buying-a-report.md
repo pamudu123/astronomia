@@ -158,4 +158,10 @@ update sidera.orders set status = 'void' where provider = 'mock';
 | 2 | Closed on 21 December. The chapter writer uses the report verified by the server. See docs/20. |
 | 3 | No receipt is sent. A guest has no email |
 | 4 | The new Sinhala text needs the Sinhala reviewer, and the changed privacy and terms lines need the legal reviewer |
-| 5 | If a payment is confirmed but the tab's storage was cleared, the report is unlocked but not in My reports until it is opened and saved again |
+| 5 | The approval step now saves a copy under the normal free terms where space permits. A signed confirmation upgrades that exact copy, including when the tab has closed. A full free list still needs the tab until the paid copy saves. A deleted guest session cannot be recovered by a payment ID. |
+
+### Recovery after approval
+
+Opening the order, declining and cancelling do not save a new copy. The approval button explains the save. The site sends the current account and payment ID with the save. The server checks both the owner and the report hash. The provider receives no report data. A pending copy remains free under the same seven-day expiry and the same limit. Approval alone unlocks nothing.
+
+A verified notice upgrades any matching, unexpired saved copy. Processing a second notice is safe. The receipt gives the current buyer the matching order and saved report IDs. Another account gets 404. A later confirmation never recreates a removed copy. The page checks the order again before using a report in this tab. A full free list still permits the purchase and the usual save after payment. If a paid copy could not be saved, the result offers a download and does not promise storage.

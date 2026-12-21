@@ -524,6 +524,19 @@ class OrderStore:
             ).fetchone()
         return None if row is None else self._payment(row)
 
+    def receipt(self, payment_id: str) -> tuple[str, str] | None:
+        """Current owner and paid order for this payment, including after a guest merge."""
+        with self._connect() as db:
+            row = self._run(
+                db,
+                "SELECT p.user_id, o.id FROM {payments} p JOIN {orders} o "
+                "ON o.user_id = p.user_id AND o.report_kind = p.report_kind "
+                "AND o.report_hash = p.report_hash WHERE p.id = ? "
+                "AND p.status = 'paid' AND o.status = 'paid'",
+                (payment_id,),
+            ).fetchone()
+        return (str(row[0]), str(row[1])) if row else None
+
     def settle(
         self,
         provider: str,

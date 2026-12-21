@@ -12,7 +12,7 @@ import type { Access } from "./entitlements";
 import type { Locale } from "./i18n";
 import { fetchAccess } from "./paid";
 import type { ReportRequest } from "./report";
-import { ensureOk } from "./request";
+import { ensureOk, RequestError } from "./request";
 import { safeNext } from "./supabase";
 
 export type Payment = components["schemas"]["PaymentOut"];
@@ -36,13 +36,14 @@ export const buyPath = (lang: Locale) => `/${lang}/buy`;
 export const testPaymentPath = (lang: Locale, id: string) => `/${lang}/buy/test-payment?payment=${id}`;
 export const donePath = (lang: Locale, id: string) => `/${lang}/buy/done?payment=${id}`;
 
-export function keepBasket(basket: Basket): void {
-  saveSession(KEY, basket);
+export function keepBasket(basket: Basket, paymentId?: string): void {
+  saveSession(KEY, { ...basket, paymentId });
 }
 
 /** The report being bought in this tab, or null: opened by its address, or storage is off. */
-export function loadBasket(): Basket | null {
-  const found = loadSession<Partial<Basket>>(KEY);
+export function loadBasket(paymentId?: string): Basket | null {
+  const found = loadSession<Partial<Basket> & { paymentId?: string }>(KEY);
+  if (paymentId && found?.paymentId && paymentId !== found.paymentId) return null;
   const kind = found?.report?.kind;
   if (!found?.report || (kind !== "hadahan" && kind !== "porondam")) return null;
   return { report: found.report, kuja: found.kuja === true, back: found.back ?? "" };
@@ -83,7 +84,22 @@ export async function getPayment(id: string): Promise<Payment> {
  * Ends a test payment, on the stand-in provider's page. No money is taken. The answer is still
  * pending: the provider tells the server apart, as a real one calls its webhook.
  */
-export async function finishTestPayment(id: string, outcome: Outcome, delivery: Delivery = "now"): Promise<Payment> {
+export async function finishTestPayment(
+  id: string, outcome: Outcome, delivery: Delivery = "now", report?: ReportRequest | null,
+): Promise<Payment> {
+  if (outcome === "paid") {
+    // The buyer has asked to save. Keep this copy under the existing free rules
+    // until the signed confirmation arrives, even if the buyer now closes the tab.
+    const chosen = report ?? loadBasket(id)?.report;
+    if (!chosen) throw new Error("Return to the report before approving");
+    try {
+      await saveReport(chosen, id);
+    } catch (error) {
+      // A full free list must not take a paid place. Save on confirmation instead.
+      if (!(error instanceof RequestError) || error.detail !== "free_limit") throw error;
+      saveSession("sidera.save-after-payment", id);
+    }
+  }
   const response = await ensureOk(
     await accountCall(`/payments/${encodeURIComponent(id)}/mock`, { method: "POST", body: { outcome, delivery } }),
   );
@@ -100,7 +116,7 @@ export type PaymentResult =
   | { kind: "slow" }
   | { kind: "unpaid"; status: "failed" | "cancelled" }
   /** Paid, but the report is not known here (this tab's storage was cleared). */
-  | { kind: "paid" }
+  | { kind: "paid"; savedId: string | null }
   | { kind: "unlocked"; access: Access; savedId: string | null };
 
 /**
@@ -123,10 +139,15 @@ export async function waitForPayment(
   }
   if (payment.status !== "paid") return { kind: "unpaid", status: payment.status };
   const access = report && (await fetchAccess(report));
-  if (!report || !access?.paid) return { kind: "paid" };
-  const savedId = await saveReport(report).then(
-    (saved) => saved.id,
-    () => null,
-  );
+  let savedId = payment.saved_id ?? null;
+  if (!report || !access?.paid || (payment.order_id && access.order_id !== payment.order_id)) {
+    return { kind: "paid", savedId };
+  }
+  // Older servers have no receipt ID. Otherwise an absent copy may have been
+  // deliberately removed while the notice was on its way. Do not recreate it.
+  if (!("saved_id" in payment) || loadSession("sidera.save-after-payment") === id) {
+    savedId = await saveReport(report, id).then((saved) => saved.id, () => null);
+    if (savedId) saveSession("sidera.save-after-payment", null);
+  }
   return { kind: "unlocked", access, savedId };
 }

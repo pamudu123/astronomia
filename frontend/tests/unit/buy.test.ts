@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { problemOf, reportName } from "@/components/paid/BuyApp";
-import { type Basket, backOf, keepBasket, loadBasket, paymentInAddress, startPayment } from "@/lib/buy";
+import { type Basket, backOf, keepBasket, loadBasket, paymentInAddress, startPayment, waitForPayment } from "@/lib/buy";
 import type { ReportRequest } from "@/lib/report";
 import { RequestError } from "@/lib/request";
 import en from "@/messages/en.json";
@@ -119,4 +119,16 @@ describe("coupon codes", () => {
     ["app", "components", "lib", "messages"].forEach(look);
     expect(found).toEqual([]);
   });
+});
+
+it("a receipt for another purchased chart cannot save or open the tab's current report", async () => {
+  const send = vi.fn<typeof fetch>(async (url) => {
+    if (String(url).includes("/payments/")) {
+      return Response.json({ status: "paid", order_id: "paid-order", saved_id: "correct-id" });
+    }
+    return Response.json({ paid: true, order_id: "previous-order" });
+  });
+  vi.stubGlobal("fetch", send);
+  expect(await waitForPayment("payment", chart)).toEqual({ kind: "paid", savedId: "correct-id" });
+  expect(send.mock.calls.some(([url]) => String(url).endsWith("/saved"))).toBe(false);
 });

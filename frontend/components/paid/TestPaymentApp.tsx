@@ -16,6 +16,7 @@ import {
   paymentInAddress,
 } from "@/lib/buy";
 import type { Locale } from "@/lib/i18n";
+import type { ReportRequest } from "@/lib/report";
 import { formatPrice } from "@/lib/paid";
 
 import styles from "./Buy.module.css";
@@ -91,6 +92,7 @@ export function TestPaymentPanel({
   lang,
   t,
   payment,
+  report,
   onEnded,
   onOwnPage,
   flat = false,
@@ -98,6 +100,7 @@ export function TestPaymentPanel({
   lang: Locale;
   t: BuyText;
   payment: Payment;
+  report?: ReportRequest;
   onEnded: (id: string, outcome: Outcome) => void;
   onOwnPage?: () => void;
   /** Inside the buying dialog: no card of its own. */
@@ -113,7 +116,7 @@ export function TestPaymentPanel({
     setBusy(outcome);
     setFailed(false);
     try {
-      await finishTestPayment(payment.id, outcome, delivery);
+      await finishTestPayment(payment.id, outcome, delivery, report);
       onEnded(payment.id, outcome);
     } catch {
       setFailed(true);

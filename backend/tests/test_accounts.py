@@ -366,3 +366,17 @@ def test_the_database_setting_picks_postgres(tmp_path: Path) -> None:
     url = need_postgres()
     migrate(url)
     assert account_store(Settings(database_url=url)) is account_store(Settings(database_url=url))
+
+
+def test_confirmation_only_reaches_the_live_buyer_copy(store: AccountStore, clock: Clock) -> None:
+    user, other, order = new_user(store), new_user(store), str(uuid.uuid4())
+    purchase, _ = store.save(user, report(), 10)
+    different, _ = store.save(other, report(), 10)
+    assert store.confirm_purchase(user, "hash-a", order) == purchase.id
+    assert store.confirm_purchase(user, "hash-a", order) == purchase.id
+    assert store.order_of(user, purchase.id) == order
+    assert store.order_of(other, different.id) is None
+    clock.advance(days=8)
+    assert store.confirm_purchase(other, "hash-a", order) is None
+    assert store.get_saved(other, different.id) is None
+    assert store.get_saved(user, purchase.id) is not None

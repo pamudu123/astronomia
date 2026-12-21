@@ -17,7 +17,7 @@ type View =
   | { kind: "gone" }
   | { kind: "unpaid"; status: "failed" | "cancelled" }
   // Paid, but this tab no longer knows the report (storage was cleared).
-  | { kind: "paid" }
+  | { kind: "paid"; savedId: string | null }
   | { kind: "unlocked"; basket: Basket; account: Access["account"]; savedId: string | null };
 
 /**
@@ -38,12 +38,12 @@ export function PaymentDoneApp({ lang, t }: { lang: Locale; t: BuyText }) {
     async function run(): Promise<void> {
       const id = paymentInAddress(window.location.search);
       if (!id) return show({ kind: "gone" });
-      const basket = loadBasket();
+      const basket = loadBasket(id);
       const result = await waitForPayment(id, basket?.report ?? null, () => current);
       if (result.kind === "unlocked" && basket) {
         return show({ kind: "unlocked", basket, account: result.access.account, savedId: result.savedId });
       }
-      show(result.kind === "unlocked" ? { kind: "paid" } : result);
+      show(result.kind === "unlocked" ? { kind: "paid", savedId: result.savedId } : result);
     }
 
     run().catch(() => show({ kind: "gone" }));
@@ -70,9 +70,9 @@ export function PaymentDoneApp({ lang, t }: { lang: Locale; t: BuyText }) {
     return (
       <Frame title={t.doneTitle}>
         <section className={`rise ${styles.card}`} data-payment="paid">
-          <p>{t.paidElsewhere}</p>
-          <Link href={`/${lang}/my`} className="btn btn-primary lift">
-            {t.myReports}
+          <p>{view.savedId ? t.recovered : t.paidElsewhere}</p>
+          <Link href={view.savedId ? "/" + lang + "/my/" + view.savedId : "/" + lang + "/my"} className="btn btn-primary lift">
+            {view.savedId ? t.openReport : t.myReports}
           </Link>
         </section>
       </Frame>

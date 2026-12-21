@@ -25,7 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import Accounts, Admin, Chapters, Chats, Feedbacks, Orders, PlacesDb, Tokens
@@ -515,6 +515,7 @@ def save_report(
     db: PlacesDb,
     settings: SettingsDep,
     orders: Orders,
+    payment_id: Annotated[uuid.UUID | None, Header(alias="X-Sidera-Payment")] = None,
 ) -> SavedCreated:
     """Saves a hadahan or a match to My reports. The page signs in (anonymously) first.
 
@@ -522,6 +523,15 @@ def save_report(
     `free_saved_limit` of them at a time. A report this account paid for is kept as paid, for
     as long as the account exists (docs/18, section 3).
     """
+    if payment_id:
+        # A tab may now have another guest, another basket or a different Google sign-in.
+        payment = orders.payment(me.user.id, str(payment_id))
+        if not payment:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND, headers=PRIVATE)
+        if payment.report_hash != input_hash(body.model_dump(mode="json")):
+            raise HTTPException(status.HTTP_409_CONFLICT, "different_report")
+        if payment.status not in ("pending", "paid"):
+            raise HTTPException(status.HTTP_409_CONFLICT, "payment_over")
     report = _new_report(body, db)
     access = report_access(orders, me.user, body.kind, report.input_hash, settings.paid_reports)
     limit = settings.paid_saved_limit if access.paid else settings.free_saved_limit

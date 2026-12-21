@@ -3341,6 +3341,10 @@ export interface components {
              * @constant
              */
             provider: "mock";
+            /** Order Id */
+            order_id?: string | null;
+            /** Saved Id */
+            saved_id?: string | null;
         };
         /** PersonOut */
         PersonOut: {
@@ -6209,7 +6213,9 @@ export interface operations {
     save_report_v1_saved_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Sidera-Payment"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

@@ -50,6 +50,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | B06 | High | Selecting a different wedding date still returns the first kept timing chapter. The selected three-year window had changed. The route test returned the old text. | Treat this date-dependent chapter like the wedding search. Rebuild the timing for the selected date and keep other chapters unchanged. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P08 | High | If the buyer leaves before the notice arrives, a saved free copy still expires even after payment. No saved copy is created for a new report. A cleared tab cannot get back to the exact report. | Tie recovery to the existing account and exact payment. Explain the save before approval and promote the saved result on confirmation, even for delayed notices. |
+| B07 | High | The coupon dialog promises “My reports” and Google storage when the backend answers with no saved copy. A lookup after a changed basket relies on the most recent report in that tab. | Carry the actual saved ID or say that saving failed. Verify the returned order before opening anything. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

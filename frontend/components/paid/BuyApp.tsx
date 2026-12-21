@@ -117,7 +117,7 @@ export function BuyApp({ lang, t, paid }: Props) {
 function Order({ lang, t, paid, basket }: Props & { basket: Basket }) {
   const { access, set } = useReportAccess();
   // The saved report's id, when the unlock here saved it.
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>();
   const back = backOf(basket, lang);
 
   if (access.state === "loading" || access.state === "none") {
@@ -245,8 +245,8 @@ export function Checkout({ lang, t, paid, basket, access, onUnlocked, onPayment,
         onUnlocked(done.access, done.saved?.id ?? null);
         return;
       }
-      keepBasket(basket); // for the pages a payment can come back to
       const payment = await startPayment(report, quote?.code ?? null);
+      keepBasket(basket, payment.id);
       if (onPayment) onPayment(payment);
       else router.push(testPaymentPath(lang, payment.id));
     } catch (caught) {
@@ -398,7 +398,7 @@ export function Unlocked({
   t: BuyText;
   basket: Basket;
   account: Access["account"];
-  savedId: string | null;
+  savedId: string | null | undefined;
 }) {
   const open = savedId ? `/${lang}/my/${savedId}` : backOf(basket, lang);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -412,12 +412,14 @@ export function Unlocked({
         <h1 ref={heading} tabIndex={-1} className={`display ${styles.title}`}>
           {t.doneTitle}
         </h1>
-        <p className="soft">{fill(t.doneText, { report: reportName(basket.report, t) })}</p>
+        <p className="soft">
+          {fill(savedId ? t.doneText : savedId === null ? t.unsaved : t.alreadyOpen, { report: reportName(basket.report, t) })}
+        </p>
         <Link href={open} className="btn btn-primary lift" data-open-report>
           {t.openReport}
         </Link>
-        {account === "google" ? (
-          <p className="soft">{t.inGoogle}</p>
+        {savedId === null ? null : account === "google" ? (
+          savedId && <p className="soft">{t.inGoogle}</p>
         ) : (
           <SaveWithGoogle lang={lang} next={open}>
             <Link href={open} className={styles.linkButton} data-skip>

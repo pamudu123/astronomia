@@ -969,6 +969,9 @@
     }
   },
   "buy": {
+    "recovered": "Payment confirmed. Your report is in My reports.",
+    "unsaved": "{report} is open, but we could not save a copy. Download the PDF now or try saving again.",
+    "alreadyOpen": "{report} is open.",
     "title": "Buy the full report",
     "lead": "Check the report, add a code if you have one, and unlock it.",
     "loading": "Getting your order ready…",
@@ -1031,8 +1034,8 @@
     "test": {
       "title": "Test payment",
       "note": "This is a test page. No payment provider is connected yet, no money is taken and no card is asked for.",
-      "choose": "Choose how the payment should end.",
-      "approve": "Approve the test payment",
+      "choose": "Approving saves a copy in My reports if there’s room. It stays free until confirmed and expires within 7 days if unconfirmed. Keep this tab open until confirmation.",
+      "approve": "Approve the test payment and save",
       "decline": "Decline it",
       "cancel": "Cancel and go back",
       "deliveryLabel": "How the test provider tells the site",
@@ -1123,7 +1126,7 @@
       {
         "icon": "nothing",
         "title": "Nothing kept by default",
-        "text": "A chart or a match is worked out and shown to you. A copy is kept only if you press Save, unlock a full report or create a share link. Free saved reports are deleted after 7 days."
+        "text": "A copy is kept only when you save, approve a test payment and save, unlock a full report or create a share link. Free saved reports expire after 7 days."
       },
       {
         "icon": "share",
@@ -1168,7 +1171,7 @@
       {
         "title": "Full reports and coupons",
         "body": [
-          "A full report needs no sign in. It is kept in the guest account on this browser, or in your Google account if you continue with Google, until you delete it or the account. Real payment is not available yet: for now a full report can be unlocked only with a coupon code that makes it free, or with a test payment that takes no money where the site offers one.",
+          "A full report needs no sign in. It is kept in the guest account on this browser, or in your Google account if you continue with Google, until you delete it or the account. Real payment is not available yet: for now a full report can be unlocked only with a coupon code that makes it free, or with a test payment that takes no money where the site offers one. Approving a test payment saves a free copy first if there is room. Confirmation keeps that copy as a full report. An unconfirmed free copy still expires after 7 days.",
           "When a coupon or a payment unlocks a report, we keep an order record: the kind of report, its price, the coupon, the amount paid and the time. A payment you start is noted the same way, and deleted with your account. The order includes a digital fingerprint that can identify the same report again. When you delete your account, we remove the account link from that record.",
           "We note the time of each wrong coupon code, to stop guessing. These notes are deleted with your account. Wrong codes are also counted for your network address, in the server's memory only, for an hour."
         ]
@@ -1317,7 +1320,7 @@
         "title": "Saved reports, full reports and coupons",
         "body": [
           "A free saved report is deleted 7 days after you save it, and you can keep up to 20 at a time. A full report needs no sign in. It is kept on this browser, or in your Google account if you sign in, until you delete it or the account.",
-          "Payment is not available yet, so for now a full report can be unlocked only with a coupon code that makes it free. Each coupon has its own limits, such as an end date, the kinds of report it covers and how many times it can be used. Terms for paid reports will be added here before payment opens."
+          "You can unlock a report with a coupon that covers the whole price or, where offered, a test payment that takes no money. Each coupon has its own limits, such as an end date, the kinds of report it covers and how many times it can be used. Terms for paid reports will be added here before payment opens."
         ]
       },
       {

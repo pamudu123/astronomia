@@ -2150,26 +2150,6 @@
       }
     },
     "/v1/saved": {
-      "get": {
-        "tags": [
-          "saved"
-        ],
-        "summary": "List Saved",
-        "description": "Every report the signed in account keeps, newest first. Free reports past their 7 days\nare deleted, not listed.",
-        "operationId": "list_saved_v1_saved_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SavedList"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": [
           "saved"
@@ -2177,7 +2157,27 @@
         "summary": "Save Report",
         "description": "Saves a hadahan or a match to My reports. The page signs in (anonymously) first.\n\nA free result is deleted 7 days after saving, and an account keeps at most\n`free_saved_limit` of them at a time. A report this account paid for is kept as paid, for\nas long as the account exists (docs/18, section 3).",
         "operationId": "save_report_v1_saved_post",
+        "parameters": [
+          {
+            "name": "X-Sidera-Payment",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Sidera-Payment"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -2189,18 +2189,17 @@
                     "$ref": "#/components/schemas/PorondamReport"
                   }
                 ],
-                "title": "Body",
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
                     "hadahan": "#/components/schemas/HadahanReport-Input",
                     "porondam": "#/components/schemas/PorondamReport"
                   }
-                }
+                },
+                "title": "Body"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -2232,6 +2231,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "saved"
+        ],
+        "summary": "List Saved",
+        "description": "Every report the signed in account keeps, newest first. Free reports past their 7 days\nare deleted, not listed.",
+        "operationId": "list_saved_v1_saved_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedList"
                 }
               }
             }
@@ -9540,6 +9559,28 @@
             "type": "string",
             "const": "mock",
             "title": "Provider"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "saved_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Id"
           }
         },
         "type": "object",
