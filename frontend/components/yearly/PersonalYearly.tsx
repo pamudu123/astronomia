@@ -7,6 +7,7 @@ import changeStyles from "@/components/changes/Changes.module.css";
 import { BirthForm, EMPTY_FORM, type FormValues } from "@/components/hadahan/BirthForm";
 import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
 import { withSign } from "@/components/SignName";
@@ -41,7 +42,7 @@ export function PersonalYearly({ t, names, hadahan, guardian, lang, year, ask }:
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
   // For the lagna and navamsha charts drawn under the form, to check against a horoscope copy.
   const { labels } = useLabels(lang);
-  const [busy, setBusy] = useState(false);
+  const { busy, calculate, cancel } = useCalculation();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PersonalYear | null>(null);
   // The chart asked about, when its full hadahan report is not bought yet (the server's 402).
@@ -57,33 +58,33 @@ export function PersonalYearly({ t, names, hadahan, guardian, lang, year, ask }:
   const asked = ask ?? { title, lead: p.lead };
 
   async function run(request: BirthRequest, name: string) {
-    setBusy(true);
     setError(null);
     setClock(false);
     setLocked(null);
-    try {
-      const answer = await fetchPersonalYear(year, request, lang, name);
-      if (answer.status === "ok") {
-        setChild(Boolean(request.guardian_consent));
-        setResult(answer);
-        setShowForm(false);
-      } else {
-        setClock(true);
-      }
-    } catch (failure) {
-      if ((failure as { status?: number }).status === 402) {
-        if (request.guardian_consent) {
-          setError(hadahan.errors.childYear);
-        } else {
-          setLocked({ request, name });
+    await calculate(
+      (signal) => fetchPersonalYear(year, request, lang, name, signal),
+      (answer) => {
+        if (answer.status === "ok") {
+          setChild(Boolean(request.guardian_consent));
+          setResult(answer);
           setShowForm(false);
+        } else {
+          setClock(true);
         }
-      } else {
-        setError(hadahan.errors.failed);
-      }
-    } finally {
-      setBusy(false);
-    }
+      },
+      (failure) => {
+        if ((failure as { status?: number }).status === 402) {
+          if (request.guardian_consent) {
+            setError(hadahan.errors.childYear);
+          } else {
+            setLocked({ request, name });
+            setShowForm(false);
+          }
+        } else {
+          setError(hadahan.errors.failed);
+        }
+      },
+    );
   }
 
   if (result?.lagna && result.gochara) {
@@ -174,6 +175,7 @@ export function PersonalYearly({ t, names, hadahan, guardian, lang, year, ask }:
       {showForm && (
         <BirthForm
           guardian={guardian}
+          onWithdraw={cancel}
           lang={lang}
           t={hadahan}
           initial={form}

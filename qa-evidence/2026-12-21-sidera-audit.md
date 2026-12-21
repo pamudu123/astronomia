@@ -174,6 +174,17 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | P10d | High | Replacing a date in either full birth form for Baby names or First letters leaves the first child’s consent ticked. | Require a fresh tick for a replacement date. Keep the first tick on initial date entry. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| B28 | High | A 503 on Kendara chart names leaves “loading” and a disabled form with no retry. | Reuse the chart and match label retry, including a time limit. |
+| U06b | Medium | A Colombo birth at 11:50 on 18 January 2024 has a rising-sign warning but no nearby quarter change. Baby names still directs the parent to consider a different letter. | Keep the sign warning, state what happened to the letter, and show an alternative only when the quarter actually changes. |
+| U08 | Medium | Wedding dates give an end time and a string of technical labels. The end itself is outside the accepted window. | State when to begin, keep cautions visible and explain the checks under each date. |
+
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| P10e | High | Withdrawing consent while a personal year or planet-change reading loads still opens that child’s forecast. Both failed in both sizes. | Apply the same cancellation and result checks in the embedded birth forms. |
+| B29 | High | If a lookup for the default Colombo location returns only Kandy, Kendara sends Kandy into the next chart even though the dates were calculated for Colombo. | Only hand over a matching place. Otherwise keep the matches visible with a way to choose a place. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

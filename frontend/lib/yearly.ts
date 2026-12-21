@@ -37,9 +37,11 @@ export async function fetchPersonalYear(
   request: BirthRequest,
   lang: Locale,
   name = "",
+  signal?: AbortSignal,
 ): Promise<PersonalYear> {
   const response = await fetch(`/api/v1/yearly/${year}/personal`, {
     method: "POST",
+    signal,
     headers: { "content-type": "application/json", ...(await accountHeaders()) },
     body: JSON.stringify({ ...request, lang, name }),
   });

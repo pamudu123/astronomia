@@ -181,3 +181,32 @@ test("an unknown year or lagna is not found", async ({ page }) => {
   await page.goto("/en/forecast/2027/leo");
   await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
+
+test("yearly discards a late forecast when the guardian withdraws", async ({ page }) => {
+  await mockBackend(page, "en");
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  const endpoint = "**/api/v1/yearly/2027/personal";
+  await page.route(endpoint, async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await page.goto("/en/forecast/2027/makara");
+  const panel = page.locator('[data-card="personal-year"]');
+  await panel.getByRole("button", { name: "Enter birth details" }).click();
+  await panel.getByLabel("Date of birth").fill("2017-04-19");
+  await panel.getByLabel("Time of birth").fill("14:35");
+  await panel.getByRole("combobox").fill("kandy");
+  await panel.getByRole("option").first().click();
+  const consent = panel.locator("[data-guardian-consent] input");
+  await consent.check();
+  const started = page.waitForRequest(endpoint);
+  const submit = panel.getByRole("button", { name: "Show my year" });
+  await submit.click();
+  const request = await started;
+  await consent.uncheck();
+  release();
+  await request.response();
+  await expect(submit).toBeEnabled();
+  await expect(panel).not.toContainText("Your lagna: Simha");
+});

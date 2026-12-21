@@ -198,18 +198,19 @@ export async function fetchChangeLagna(id: string, lagna: string, lang: Locale):
 }
 
 /** Birth details go in the body of a POST, never in the URL. */
-async function post<T>(path: string, request: BirthRequest, lang: Locale): Promise<T> {
+async function post<T>(path: string, request: BirthRequest, lang: Locale, signal?: AbortSignal): Promise<T> {
   return json<T>(
     await fetch(`/api${path}`, {
       method: "POST",
+      signal,
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...request, lang }),
     }),
   );
 }
 
-export const fetchPersonalChange = (id: string, request: BirthRequest, lang: Locale) =>
-  post<PersonalChange>(`/v1/changes/${encodeURIComponent(id)}/personal`, request, lang);
+export const fetchPersonalChange = (id: string, request: BirthRequest, lang: Locale, signal?: AbortSignal) =>
+  post<PersonalChange>(`/v1/changes/${encodeURIComponent(id)}/personal`, request, lang, signal);
 
 // One request per birth and language while the page is open: the "Coming changes" section and
 // the written reading (the year ahead) both use it.
