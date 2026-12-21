@@ -819,3 +819,57 @@ test("a period outside the chart does not claim there is a current highlight", a
   await expect(page.locator("#periods")).not.toContainText("the one running now");
   await expect(page.locator("#periods")).toContainText("outside the periods shown");
 });
+
+test("phone charts have legible periods and keyboard scrolling in both languages", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const lang of ["si", "en"] as const) {
+    await openSavedHadahan(page, lang, null);
+    const periods = page.locator("#periods ol").first();
+    await expect(periods).toBeVisible();
+    const clipped = await periods.locator("li").evaluateAll(items =>
+      items.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+    expect.soft(clipped).toEqual([]);
+    for (const element of [periods, page.getByRole("table").first()]) {
+      const region = element.locator("..");
+      await expect.soft(region).toHaveAttribute("tabindex", "0", { timeout: 800 });
+      await region.focus();
+      await expect.soft(region).toBeFocused({ timeout: 800 });
+      await expect.poll(() => region.evaluate(e => e.scrollWidth - e.clientWidth)).toBeGreaterThan(0);
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => region.evaluate(e => e.scrollLeft), { message: lang + " " + (await region.getAttribute("aria-label") ?? "timeline") }).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("the phone tabs stay above report actions while the PDF choices are open", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/v1/reports/access", route =>
+    route.fulfill(reply(200, { ...PAID_ACCESS, paid: false, features: [] })));
+  await openSavedHadahan(page, "si", null);
+  const top = page.locator('[data-pdf="free"]').first();
+  await top.click();
+  const choice = page.locator("[data-pdf-choice]");
+  await expect(choice).toBeVisible();
+  const point = await choice.evaluate(e => {
+    const bar = document.querySelector("header nav:last-child")!;
+    const y = bar.getBoundingClientRect().top + 34;
+    const button = e.querySelector("button")!.getBoundingClientRect();
+    window.scrollBy({ top: button.top + button.height / 2 - y, behavior: "instant" });
+    return { x: button.left + button.width / 2, y };
+  });
+  await expect.poll(() => page.evaluate(({ x, y }) => Boolean(
+    document.elementFromPoint(x, y)?.closest("header nav:last-child"),
+  ), point)).toBe(true);
+});
+
+test("collapsing the free PDF choice unlinks the hidden area", async ({ page }) => {
+  await page.route("**/api/v1/reports/access", route =>
+    route.fulfill(reply(200, { ...PAID_ACCESS, paid: false, features: [] })));
+  await openSavedHadahan(page, "en", null);
+  const pdf = page.locator('[data-pdf="free"]').first();
+  await expect(pdf).toBeVisible();
+  await pdf.click();
+  await expect(pdf).toHaveAttribute("aria-controls", (await page.locator("[data-pdf-choice]").getAttribute("id"))!);
+  await pdf.click();
+  await expect(pdf).not.toHaveAttribute("aria-controls", /.+/);
+});

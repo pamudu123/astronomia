@@ -159,6 +159,7 @@ test("a code that leaves nothing to pay unlocks at once, with Google offered aft
 
   const done = page.locator("[data-buy-done]");
   await expect(done.getByRole("heading", { name: "Your full report is unlocked" })).toBeVisible();
+  await expect(done.locator("[data-save-google] h2")).toBeVisible();
   expect(supabase.guests()).toBe(1); // a guest, with nothing asked
   expect(backend.calls).not.toContain("POST /checkout");
   // Optional: going on without it opens the report.

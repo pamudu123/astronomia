@@ -467,7 +467,7 @@ function HadahanResultPage({
 
           <div className={`rise ${styles.panel} ${styles.tablePanel}`} style={{ animationDelay: ".15s" }}>
             <h2 className={`display ${styles.panelTitle}`}>{t.planets}</h2>
-            <div className={styles.tableScroll}>
+            <div className={styles.tableScroll} role="region" aria-label={t.planets} tabIndex={0}>
               <table className={styles.table}>
                 <thead>
                   <tr>

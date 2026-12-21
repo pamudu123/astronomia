@@ -185,9 +185,9 @@ export function PlaceSearch({
           type="text"
           role="combobox"
           aria-expanded={open && results.length > 0}
-          aria-controls={listId}
+          aria-controls={open && results.length > 0 ? listId : undefined}
           aria-autocomplete="list"
-          aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
+          aria-activedescendant={open && active >= 0 && active < results.length ? `${listId}-${active}` : undefined}
           aria-describedby={`${id}-hint`}
           aria-invalid={invalid || undefined}
           autoComplete="off"

@@ -474,10 +474,16 @@
   animation: grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+/* A focused timeline must be scrollable even during its entry animation. */
+.timelineScroll:focus-within .timeline {
+  animation: none;
+}
+
 .period,
 .periodPast,
 .periodNow {
-  min-width: 0;
+  /* Include the years and both edges of the Sinhala glyphs at any text size. */
+  min-width: max-content;
   display: flex;
   flex-direction: column;
   gap: 4px;

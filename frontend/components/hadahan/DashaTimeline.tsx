@@ -59,7 +59,7 @@ export function DashaTimeline({
         {note}
         {explain}
       </div>
-      <div className={styles.timelineScroll}>
+      <div className={styles.timelineScroll} role="region" aria-labelledby="dasha-title" tabIndex={0}>
         <ol className={styles.timeline}>
           {dasha.periods.map((period) => {
             const current = main && period.start === main.start;

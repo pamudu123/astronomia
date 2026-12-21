@@ -90,7 +90,7 @@ export function ReportButton({ request, reading, aiNotice = false, t, className 
         disabled={busy}
         aria-busy={busy}
         aria-expanded={free ? choosing : undefined}
-        aria-controls={free ? choiceId : undefined}
+        aria-controls={free && choosing ? choiceId : undefined}
         data-pdf={free ? "free" : "full"}
       >
         <Download />

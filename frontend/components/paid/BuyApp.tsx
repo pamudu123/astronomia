@@ -424,7 +424,7 @@ export function Unlocked({
         {savedId === null ? null : account === "google" ? (
           savedId && <p className="soft">{t.inGoogle}</p>
         ) : (
-          <SaveWithGoogle lang={lang} next={open}>
+          <SaveWithGoogle lang={lang} next={open} heading="h2">
             <Link href={open} className={styles.linkButton} data-skip>
               {t.skip}
             </Link>
