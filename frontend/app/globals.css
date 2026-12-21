@@ -131,6 +131,14 @@ html[lang="si"] body {
   line-height: 1.75;
 }
 
+/* Names in reports, share previews and checkout can be a single long word.
+   Let them wrap inside flex and grid items without widening the page. */
+main,
+dialog,
+[role="dialog"] {
+  overflow-wrap: anywhere;
+}
+
 a {
   color: var(--gold);
   text-decoration: none;
