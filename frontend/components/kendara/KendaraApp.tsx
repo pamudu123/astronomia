@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { ArrowRight, Lock } from "@/components/Icons";
 import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
-import { type Labels, type Place, fetchLabels, fill, isChild, searchPlaces } from "@/lib/hadahan";
+import { type Place, fill, isChild, searchPlaces } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import {
   COLOMBO_ID,
@@ -28,6 +28,7 @@ import {
 import { NAKSHATRA } from "@/lib/nakshatra";
 import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
+import { useLabels } from "@/lib/useLabels";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -56,7 +57,7 @@ export function KendaraApp({ lang, dict }: Props) {
   const t = dict.kendara;
   const hydrated = useHydrated();
   const optionalPlace = useOptionalPlace();
-  const [labels, setLabels] = useState<Labels | null>(null);
+  const { labels, failed, retry } = useLabels(lang);
   const [rashi, setRashi] = useState<DrawingState>(EMPTY_DRAWING);
   const [withNavamsha, setWithNavamsha] = useState(false);
   const [navamsha, setNavamsha] = useState<DrawingState>(EMPTY_DRAWING);
@@ -76,12 +77,6 @@ export function KendaraApp({ lang, dict }: Props) {
   // What the AI assistant sees: this result, with no birth details.
   const privateResult = child || result?.found.matches.some((m) => isChild(middleOf(m).date));
   useAssistantContext(result && !privateResult ? kendaraContext(result.found, lang) : null);
-
-  useEffect(() => {
-    fetchLabels(lang)
-      .then(setLabels)
-      .catch(() => setError(t.errors.failed));
-  }, [lang, t.errors.failed]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -159,6 +154,13 @@ export function KendaraApp({ lang, dict }: Props) {
               disabled={locked}
               onChange={(update) => setRashi(update)}
             />
+          ) : failed ? (
+            <p className={styles.error} role="alert">
+              {dict.hadahan.errors.loading}{" "}
+              <button type="button" className={styles.linkButton} onClick={retry}>
+                {dict.hadahan.errors.retry}
+              </button>
+            </p>
           ) : (
             <p className={styles.small}>{f.loading}</p>
           )}
@@ -319,7 +321,7 @@ export function KendaraApp({ lang, dict }: Props) {
 async function colombo(signal: AbortSignal): Promise<Place | null> {
   try {
     const places = await searchPlaces("Colombo", signal);
-    return places.find((place) => place.id === COLOMBO_ID) ?? places[0] ?? null;
+    return places.find((place) => place.id === COLOMBO_ID) ?? null;
   } catch {
     return null;
   }
@@ -372,6 +374,7 @@ function KendaraResults({
         </p>
       </div>
 
+      {result.matches.length > 0 && !place && <p className={styles.note} role="alert">{r.missingPlace}</p>}
       {result.problems.length > 0 && (
         <ul className={styles.problems} role="alert">
           {result.problems.map((problem) => (

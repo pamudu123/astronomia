@@ -1905,6 +1905,7 @@
       "failed": "The search could not be done. Please try again."
     },
     "results": {
+      "missingPlace": "Colombo could not be loaded for the next form. Try again and choose the birthplace from the list.",
       "title": "{count} possible births",
       "titleOne": "1 possible birth",
       "impossibleTitle": "This drawing cannot happen",

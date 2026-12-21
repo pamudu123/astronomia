@@ -105,7 +105,7 @@ async function getJson<T>(response: Response): Promise<T> {
 }
 
 export async function fetchLabels(lang: Locale): Promise<Labels> {
-  return getJson<Labels>(await fetch(`${API}/v1/labels/${lang}`));
+  return getJson<Labels>(await fetch(`${API}/v1/labels/${lang}`, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) }));
 }
 
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {

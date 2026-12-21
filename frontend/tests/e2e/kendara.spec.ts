@@ -250,3 +250,29 @@ test("a typed birthplace must be chosen before searching a drawing", async ({ pa
   await submit.click();
   await expect(page.locator("[data-match]")).toHaveCount(3);
 });
+
+test("kendara can retry a failed label request without a reload", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  await page.route("**/api/v1/labels/*", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto("/en/kendara");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("alert")).toBeVisible();
+  const retry = main.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(main.locator("#rashi-lagna")).toBeEnabled();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+});
+
+test("a missing Colombo lookup cannot hand a different city to the chart", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  await page.route("**/api/v1/places?*", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("places-kandy.json") }),
+  );
+  await drawNimali(page, "en");
+  await page.getByRole("button", { name: "Find the births" }).click();
+  const first = page.locator("[data-match]").first();
+  await expect(first).toBeVisible();
+  await expect(first.getByRole("button", { name: "Open as a hadahan" })).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText("choose the birthplace");
+});
