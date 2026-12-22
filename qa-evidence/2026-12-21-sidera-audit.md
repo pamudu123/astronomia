@@ -204,6 +204,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 | B35 | High | Unbroken names within the 60-character limit pushed a second person off the A4 page in English and Sinhala. A chart heading ran beyond the edge, as did names in the paid report. | Wrap text inside the existing print layout and measure the page boundaries. |
 | U11 | Medium | With the same names, the 390-pixel chart reached 1,372 pixels wide in Sinhala. The couple result reached 849 and the purchase confirmation 738. Saved cards already wrapped. | Keep all names readable at normal zoom and test the affected pages. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R14 | Medium | In 17 of 27 published change records the chart still had the old sign at the stated minute. Saturn was still in Pisces at 05:28 Colombo on 3 June 2027. With another search interval, 16 of 47 slow-planet changes in 2025–34 moved a minute. The same method put the calculated Sun in Mesha one minute early in 2022 and 2024. | For a change shown to a minute, find the first whole minute in the new sign. Keep the official Avurudu list separate. |
+| R15 | High | A daily comparison of Saturn and Jupiter across 1800–2300 found 1,243 changes. The life road missed 16, including Jupiter entering and leaving Pisces in December 2082. Of 1,227 others, 151 fell on a different UTC date. | Use the same minute rule and a short enough search step for the entire supported range. Keep the existing weights and joining rules. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
