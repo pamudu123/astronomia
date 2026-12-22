@@ -1,0 +1,61 @@
+{
+  "rule_set": "avurudu_v2",
+  "provisional": true,
+  "year": 2028,
+  "official": false,
+  "source": null,
+  "url": null,
+  "timezone": "UTC",
+  "offset": "UTC+00:00",
+  "calculated": {
+    "dawn": {
+      "sri_lanka": {
+        "utc": "2028-04-13T16:15:00Z",
+        "local": "2028-04-13T21:45:00+05:30",
+        "clock": "21:45",
+        "date": "2028-04-13"
+      },
+      "local": {
+        "utc": "2028-04-13T16:15:00Z",
+        "local": "2028-04-13T16:15:00Z",
+        "clock": "16:15",
+        "date": "2028-04-13"
+      }
+    },
+    "punya_start": {
+      "sri_lanka": {
+        "utc": "2028-04-13T09:51:00Z",
+        "local": "2028-04-13T15:21:00+05:30",
+        "clock": "15:21",
+        "date": "2028-04-13"
+      },
+      "local": {
+        "utc": "2028-04-13T09:51:00Z",
+        "local": "2028-04-13T09:51:00Z",
+        "clock": "09:51",
+        "date": "2028-04-13"
+      }
+    },
+    "punya_end": {
+      "sri_lanka": {
+        "utc": "2028-04-13T22:39:00Z",
+        "local": "2028-04-14T04:09:00+05:30",
+        "clock": "04:09",
+        "date": "2028-04-14"
+      },
+      "local": {
+        "utc": "2028-04-13T22:39:00Z",
+        "local": "2028-04-13T22:39:00Z",
+        "clock": "22:39",
+        "date": "2028-04-13"
+      }
+    },
+    "dawn_difference": null,
+    "punya_difference": null
+  },
+  "items": [],
+  "notes": [
+    "The official times are Sri Lanka time. Abroad, they are the same moments on your own clock.",
+    "There is no official list for this year yet. Only the new year moment and punya kalaya are shown, worked out by us. They are not official."
+  ]
+}

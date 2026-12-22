@@ -32,6 +32,7 @@ def main() -> None:
             (2027, "Australia/Melbourne", "melbourne"),
             (2027, "Europe/London", "london"),
             (2028, "Asia/Colombo", "colombo"),
+            (2028, "UTC", "utc"),
         ]:
             body = client.get(f"/v1/avurudu/{year}", params={"timezone": zone, "lang": lang})
             save(f"avurudu-{year}-{name}-{lang}.json", body.json())
