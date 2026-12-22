@@ -79,6 +79,13 @@ def test_match_notes_distinguish_full_birth_inputs(skill: str) -> None:
     assert "ruling your two moon signs are friends" not in text
 
 
+def test_ashtakoota_explains_uncertainty_and_fractional_points() -> None:
+    note = (SKILLS_DIR / "explain-match" / "SKILL.md").read_text(encoding="utf-8")
+    line = next(line for line in note.splitlines() if line.startswith("- **`match.ashtakoota`"))
+    assert "18 to under 25" in line and "24.5" in line
+    assert "possible_totals" in line and "estimate" in line
+
+
 def test_ruler_checks_allow_neutral_as_well_as_friendly() -> None:
     for skill in ("birth-chart", "explain-match"):
         note = (SKILLS_DIR / skill / "reference.md").read_text(encoding="utf-8")

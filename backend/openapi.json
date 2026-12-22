@@ -3496,6 +3496,20 @@
               "attention"
             ],
             "title": "Grade"
+          },
+          "possible_totals": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible Totals"
           }
         },
         "type": "object",

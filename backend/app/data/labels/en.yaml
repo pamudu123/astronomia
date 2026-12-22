@@ -664,8 +664,10 @@ marriage:
   ashtakoota:
     title: "Ashtakoota (36 points)"
     lead: "The North Indian count. It weighs eight factors out of 36 points."
+    estimate: "Estimate · {grade}"
+    uncertain: "Possible scores out of 36 are {totals}. The Moon could be in either of two groups for attraction (Vashya). The table uses the middle of the star quarter. Enter both birth times and places to check."
     total: "{total} of 36"
-    enough: "Most guides take under 18 of 36 as not recommended, from 18 to under 25 as acceptable and 25 or more as good."
+    enough: "Sidera marks under 18 as needing attention, 18 to under 25 as a partial match and 25 or more as good."
     differs: "Ashtakoota weighs the factors differently from the 20 Sinhala porondam, so the two can disagree. Neither replaces reading both charts."
     points: "{points} of {out_of}"
   koota:

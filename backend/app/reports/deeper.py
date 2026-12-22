@@ -66,6 +66,11 @@ def deeper_blocks(
 
     ak = deeper.ashtakoota
     b = block("ashtakoota", m["ashtakoota"]["title"], m["ashtakoota"]["lead"], ak.grade)
+    if ak.possible_totals:
+        b["grade"] = m["ashtakoota"]["estimate"].format(grade=b["grade"])
+        b["lead"] = m["ashtakoota"]["uncertain"].format(
+            totals=", ".join(_number(t) for t in ak.possible_totals)
+        )
     b["rows"] = [
         (
             f"{m['koota'][k.id]['name']} · {m['koota'][k.id]['meaning']}",
@@ -74,6 +79,7 @@ def deeper_blocks(
         for k in ak.kootas
     ]
     b["headline"] = m["ashtakoota"]["total"].format(total=_number(ak.total))
+    ashtakoota_grade = b["grade"]
     b["name_width"] = "70%"
     b["lines"] = [m["ashtakoota"]["enough"], m["ashtakoota"]["differs"]]
     blocks.append(b)
@@ -274,7 +280,9 @@ def deeper_blocks(
     glance = [
         {
             "name": m["glance"]["row"].get(row.id, row.id),
-            "grade": m["grade"][row.grade] if row.checked and row.grade else m["needs_full"],
+            "grade": ashtakoota_grade
+            if row.id == "ashtakoota"
+            else (m["grade"][row.grade] if row.checked and row.grade else m["needs_full"]),
             "pill": GRADE_PILL.get(row.grade or "", "pill-off") if row.checked else "pill-off",
         }
         for row in deeper.glance

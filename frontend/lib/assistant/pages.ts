@@ -293,11 +293,17 @@ export function deeperContext(base: PageContext, deeper: Deeper, labels: Labels)
       days_apart: x.gap_days,
       tier: x.strong ? "within six months" : "within a year (milder)",
     }));
+  const possible = deeper.ashtakoota.possible_totals;
   const facts: Json = {
     provisional: deeper.provisional,
-    at_a_glance: deeper.glance.map((row) => ({ check: row.id, grade: row.checked ? row.grade : "needs full birth details" })),
+    at_a_glance: deeper.glance.map((row) => ({
+      check: row.id,
+      grade: row.checked ? row.grade : "needs full birth details",
+      ...(row.id === "ashtakoota" && possible?.length ? { estimate: true } : {}),
+    })),
     ashtakoota: {
       total: deeper.ashtakoota.total,
+      ...(possible?.length ? { estimate: true, possible_totals: possible } : {}),
       out_of: deeper.ashtakoota.out_of,
       grade: deeper.ashtakoota.grade,
       kootas: deeper.ashtakoota.kootas.map((k) => ({ koota: k.id, points: k.points, out_of: k.out_of })),

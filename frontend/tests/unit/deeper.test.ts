@@ -32,6 +32,22 @@ describe("the deeper checks for the AI", () => {
     );
   });
 
+  it("tells Astro when the 36-point total and grade are estimates", () => {
+    const ambiguous = {
+      ...deeper,
+      full: false,
+      ashtakoota: { ...deeper.ashtakoota, total: 17, grade: "attention" as const, possible_totals: [17, 18] },
+    };
+    const context = deeperContext(BASE, ambiguous, labels);
+    expect(context.result).toMatchObject({
+      deeper_checks: {
+        ashtakoota: { total: 17, possible_totals: [17, 18], estimate: true },
+        at_a_glance: expect.arrayContaining([expect.objectContaining({ check: "ashtakoota", estimate: true })]),
+      },
+    });
+    expect(checks.ashtakoota).not.toHaveProperty("estimate");
+  });
+
   it("names signs and planets in place of keys", () => {
     const text = JSON.stringify(checks);
     // Keys such as "vrishabha" or "jupiter" are written as the labels give them.

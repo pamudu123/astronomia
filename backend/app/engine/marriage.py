@@ -17,7 +17,15 @@ import yaml
 
 from app.engine import porondam
 from app.engine.chart import Chart, Point
-from app.engine.zodiac import NAKSHATRA, RASHI, RASHI_LORD, Body, normalize, whole_sign_house
+from app.engine.zodiac import (
+    DEGREES_PER_PADA,
+    NAKSHATRA,
+    RASHI,
+    RASHI_LORD,
+    Body,
+    normalize,
+    whole_sign_house,
+)
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
 DEFAULT_RULES = "marriage_v2"
@@ -88,6 +96,7 @@ class Ashtakoota:
     kootas: list[Koota]
     enough: int
     good_from: int
+    possible_totals: tuple[float, ...] | None = None
 
     @property
     def total(self) -> float:
@@ -131,7 +140,14 @@ def _graha_points(b_lord: str, g_lord: str, rules: dict[str, Any]) -> float:
     return float(table[order.get(key, key)])
 
 
-def ashtakoota(bride: Point, groom: Point, version: str = DEFAULT_RULES) -> Ashtakoota:
+def ashtakoota(
+    bride: Point,
+    groom: Point,
+    version: str = DEFAULT_RULES,
+    *,
+    bride_star_only: bool = False,
+    groom_star_only: bool = False,
+) -> Ashtakoota:
     """The eight kootas from the two Moons. Works for a birth star only match too."""
     rules = load_rules(version)
     table = rules["ashtakoota"]
@@ -186,12 +202,29 @@ def ashtakoota(bride: Point, groom: Point, version: str = DEFAULT_RULES) -> Asht
         ),
         Koota("nadi", 0.0 if b_nadi == g_nadi else 8.0, 8, {"bride": b_nadi, "groom": g_nadi}),
     ]
+
+    # A star and pada determine the Moon sign but not which side of 15° the
+    # Moon was on in the middle pada. Keep the customary midpoint calculation.
+    # Only Vashya can vary within that pada, and only in the two split signs.
+    def groups(point: Point, group: str, star_only: bool) -> list[str]:
+        split = table["vashya_split"].get(RASHI[point.sign])
+        if star_only and split and abs(point.degree - 15) < DEGREES_PER_PADA / 2:
+            return list(split)
+        return [group]
+
+    other = sum(k.points for k in kootas if k.id != "vashya")
+    possible = {
+        other + float(table["vashya_points"][g][b])
+        for b in groups(bride, b_vashya, bride_star_only)
+        for g in groups(groom, g_vashya, groom_star_only)
+    }
     return Ashtakoota(
         rules["version"],
         bool(rules["provisional"]),
         kootas,
         int(table["enough"]),
         int(table["good_from"]),
+        possible_totals=tuple(sorted(possible)) if len(possible) > 1 else None,
     )
 
 

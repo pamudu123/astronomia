@@ -56,7 +56,8 @@ Checked table by table against published sources and the source code of two open
 - **Yoni:** the 27 animals are confirmed. The 14×14 table matches aaps.space in all 196 cells. Maitreya's published table differs in two cells (horse–deer by partner order, lion–buffalo), and PyJHora gives horse–deer 1.
 - **Gana:** fixed after checking. The groom's group first: Deva {6, 5, 1}, Manushya {6, 6, 0}, Rakshasa {0, 0, 6}. A Deva bride with a Rakshasa groom scores 0; a Rakshasa bride with a Deva groom 1 (onlinejyotish, Astroyogi, Maitreya8).
 - **Vashya:** the groups are confirmed. Sources publish **different matrices**. The site uses onlinejyotish's (all 25 cells match, groom rows); Maitreya's differs in 10 of 25 cells.
-- **Bands:** under 18 not recommended, 18 to under 25 acceptable (shown as "Partly"; 24.5 is Partly), 25 or more good (AstroSage, Astrotalk, hindutone). Drik Panchang reads the total with Bhakoot instead. No Bhakoot or Nadi exception is applied.
+- A star quarter can cross the 15° Vashya boundary. With only Purva Ashadha 1 or Shravana 2, either group is possible. When the scores differ, `possible_totals` lists every distinct 36-point total in ascending order. The usual total, grade and table still use the middle of the quarter. The page, PDF and Astro identify them as estimates. For example, Rohini 1 and Shravana 2 can give 17 or 18. A Moon from a fully specified birth stays fixed, even in a mixed match. This disclosure leaves all 20 Sinhala factors and all midpoint scores unchanged.
+- Sidera marks scores below 18 as needing attention, 18 to under 25 as partial (including 24.5) and 25 or above as good. Drik Panchang reads the total with Bhakoot instead. No Bhakoot or Nadi exception is applied.
 
 ### Papa samya
 

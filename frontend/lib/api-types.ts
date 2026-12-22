@@ -1277,6 +1277,8 @@ export interface components {
              * @enum {string}
              */
             grade: "good" | "medium" | "attention";
+            /** Possible Totals */
+            possible_totals?: number[] | null;
         };
         /** Ask */
         Ask: {

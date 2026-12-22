@@ -91,7 +91,7 @@ export type MarriageLabels = {
   house_row: string;
   planets_in: string;
   no_planets: string;
-  ashtakoota: { title: string; lead: string; total: string; enough: string; differs: string; points: string };
+  ashtakoota: { title: string; lead: string; estimate: string; uncertain: string; total: string; enough: string; differs: string; points: string };
   koota: Record<string, { name: string; meaning: string }>;
   vashya_group: Words;
   papa: Graded & { title: string; lead: string; total: string; row: string; none: string };
