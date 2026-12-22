@@ -80,6 +80,7 @@ export function fetchJourney(request: BirthRequest, lang: Locale): Promise<Journ
     if (!response.ok) throw new Error(`request failed: ${response.status}`);
     return (await response.json()) as JourneyResult;
   })();
+  if (request.guardian_consent) return pending;
   journeys.set(key, pending);
   pending.catch(() => journeys.delete(key)); // a failed request can be tried again
   return pending;

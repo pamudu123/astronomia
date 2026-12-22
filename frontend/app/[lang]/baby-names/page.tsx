@@ -71,7 +71,6 @@ export default async function BabyNamesPage({ params }: PageProps<"/[lang]/baby-
       <Link href={`/${lang}/first-letters`} className="btn btn-outline lift" style={{ alignSelf: "flex-start" }}>
         {dict.firstLetters.link}
       </Link>
-      <p className={styles.small}>{t.provisional}</p>
     </main>
   );
 }

@@ -49,6 +49,9 @@ def tools(engine: EngineClient) -> list[BaseTool]:
                     "factors_agree": f"{m['score']['passed']} of {m['score']['total']}",
                     "essential_checks_pass": m["essential_pass"],
                     "essential_checks": {c["name"]: c["passed"] for c in m["hard_checks"]},
+                    "softened_essential_checks": [
+                        c["name"] for c in m["hard_checks"] if c.get("softened_by")
+                    ],
                     "same_star": m["same_star"],
                 }
                 for m in body["matches"][:limit]

@@ -10,8 +10,8 @@ def test_a_settled_month_in_english(client: TestClient) -> None:
     ).json()
     assert body["status"] == "ok"
     forecast = body["forecast"]
-    assert forecast["provisional"] is False
-    assert forecast["rule_set"] == "forecast_v1"
+    assert forecast["provisional"] is True
+    assert forecast["rule_set"] == "forecast_v2"
     assert forecast["month"] == {
         "year": 2026,
         "month": 11,
@@ -74,6 +74,7 @@ def test_a_clock_change_time_returns_the_options(client: TestClient) -> None:
         "/v1/forecast",
         json={
             "date": "2025-10-26",
+            "guardian_consent": True,
             "time": "01:30",
             "latitude": 51.5,
             "longitude": -0.12,

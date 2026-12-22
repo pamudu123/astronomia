@@ -76,6 +76,7 @@ export function Forecast({ lang, t, labels, request }: Props) {
         <span className={styles.month}>{forecast.month.title}</span>
       </div>
 
+      <p className="soft">{t.forecastNote}</p>
       <div className={styles.body}>
         <figure className={styles.sky}>
           <Kendara

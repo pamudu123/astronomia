@@ -1,11 +1,34 @@
+import type { Dictionary } from "@/app/[lang]/dictionaries";
 import type { components } from "./api-types";
-import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, loadSession, saveSession } from "./hadahan";
+import { type BirthRequest, EMPTY_FORM, type FormValues, type Labels, fill, isChild, loadSession, saveSession } from "./hadahan";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 export type Porondam = components["schemas"]["PorondamResponse"];
 export type Match = NonNullable<Porondam["match"]>;
 export type Factor = Match["factors"][number];
 export type Person = NonNullable<Porondam["bride"]>;
+
+/** Use the same warning on the original match and the short card on My reports. */
+export function essentialAnswer(
+  checks: { id: string; passed: boolean; exception: boolean }[],
+  labels: Labels,
+  t: Dictionary["porondam"]["result"],
+) {
+  const failed = checks.filter(check => !check.passed);
+  const exceptions = checks.filter(check => check.passed && check.exception);
+  const nameOf = (id: string) => labels.porondam_factor[id]?.name ?? id;
+  const concerns = [
+    ...(failed.length > 1 ? [t.essentialBoth]
+      : failed.map(check => fill(t.essentialAttention, { name: nameOf(check.id) }))),
+    ...exceptions.map(check => fill(t.essentialException, { name: nameOf(check.id) })),
+  ];
+  return {
+    answer: concerns.length ? concerns.join(". ") : t.essentialClear,
+    concern: failed.length ? "failed" : exceptions.length ? "exception" : "clear",
+    nextStep: failed.length ? t.reviewNext : exceptions.length ? t.exceptionNext : t.clearNext,
+  };
+}
 
 export type QuickInput = { name: string; nakshatra: string; pada: number };
 export type FullInput = BirthRequest & { name: string };
@@ -45,11 +68,18 @@ export const PORONDAM_KEY = "astronomia.porondam";
 export type MatchDraft = MatchForm & { link: string };
 const DRAFT_KEY = "astronomia.porondam.draft";
 
-export const saveMatchDraft = (draft: MatchDraft | null) => saveSession(DRAFT_KEY, draft);
+export function includesChild(people: PorondamRequest | MatchForm["full"]): boolean {
+  return [people.bride, people.groom].some((person) => person && "date" in person && isChild(person.date));
+}
+
+export const saveMatchDraft = (draft: MatchDraft | null) =>
+  saveSession(DRAFT_KEY, draft && includesChild(draft.full) ? null : draft);
 
 export function loadMatchDraft(): MatchDraft | null {
   const draft = loadSession<MatchDraft>(DRAFT_KEY);
-  return draft?.full?.bride && draft.full.groom && draft.quick?.bride && draft.quick.groom ? draft : null;
+  return draft?.full?.bride && draft.full.groom && draft.quick?.bride && draft.quick.groom && !includesChild(draft.full)
+    ? draft
+    : null;
 }
 
 const EMPTY_QUICK: QuickInput = { name: "", nakshatra: "", pada: 1 };
@@ -78,8 +108,13 @@ export function openingForm(draft: MatchDraft | null, link: string, linked: Link
 export const keepsMatch = (saved: SavedMatch, link: string) => !link || saved.link === link;
 
 /** Birth details go in the body of a POST, never in the URL. */
-export async function fetchPorondam(request: PorondamRequest, lang: Locale): Promise<Porondam> {
+export async function fetchPorondam(
+  request: PorondamRequest,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<Porondam> {
   const response = await fetch("/api/v1/porondam", {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...request, lang }),
@@ -110,6 +145,15 @@ export const isCounted = (factor: Pick<Factor, "checked">): boolean => factor.ch
 export type FactorState = "pass" | "medium" | "fail" | "off";
 export const stateOf = (factor: Pick<Factor, "checked" | "passed" | "medium">): FactorState =>
   !isCounted(factor) ? "off" : !factor.passed ? "fail" : factor.medium ? "medium" : "pass";
+
+/** Count each point once, including Rajju. Keep historical denominators as saved. */
+export function scoreNotes(match: Match) {
+  const all = [...match.factors, ...match.hard_checks];
+  if (match.score.total !== all.length || all.some(f => typeof f.checked !== "boolean")) return null;
+  const checked = all.filter(isCounted);
+  const exceptions = checked.filter(f => f.passed && f.softened_by?.length);
+  return { checked: checked.length, points_by_exception: exceptions.length };
+}
 
 /** A factor that could not be checked (it needs the birth dates) shows only under "all". */
 export function filterFactors(factors: Factor[], filter: FactorFilter): Factor[] {

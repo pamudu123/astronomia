@@ -11,14 +11,27 @@ from typing import Annotated
 
 from pydantic import AfterValidator
 
+from app.engine.timeconv import MAX_YEAR, MIN_YEAR
+
+
+def _supported(value: dt.date) -> dt.date:
+    if not MIN_YEAR <= value.year <= MAX_YEAR:
+        raise ValueError(f"year must be between {MIN_YEAR} and {MAX_YEAR}")
+    return value
+
+
+CalendarDay = Annotated[dt.date, AfterValidator(_supported)]
+
 
 def _utc(value: dt.datetime) -> dt.datetime:
     if value.utcoffset() is None:
         raise ValueError("give the time with its UTC offset, such as 2026-11-17T00:00:00Z")
     try:
-        return value.astimezone(dt.UTC)
+        utc = value.astimezone(dt.UTC)
     except OverflowError as error:  # the first or last day a date can hold
         raise ValueError("date out of range") from error
+    _supported(utc.date())
+    return utc
 
 
 Instant = Annotated[dt.datetime, AfterValidator(_utc)]

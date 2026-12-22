@@ -37,9 +37,9 @@ def _good_stars(day_star: str) -> set[str]:
     return {s for i, s in enumerate(NAKSHATRA) if tara(i, index) in GOOD}
 
 
-def test_the_rules_are_confirmed_and_known() -> None:
+def test_the_rules_are_provisional_and_known() -> None:
     rules = load_rules()
-    assert rules["provisional"] is False
+    assert rules["provisional"] is True
     assert set(rules["nakatha"]) <= set(NAKSHATRA)
     assert set(rules["lagna"]) == {"mithuna", "kanya", "dhanu", "meena"}
     assert rules["avoid_tara"] == [1, 3, 5, 7]
@@ -172,7 +172,7 @@ def test_the_finder_for_a_child(client: TestClient) -> None:
         },
     ).json()
     assert body["status"] == "ok"
-    assert (body["rule_set"], body["provisional"]) == ("first_letters_si_v1", False)
+    assert (body["rule_set"], body["provisional"]) == ("first_letters_si_v2", True)
     assert body["child"] == {"star": "purva_ashadha", "star_name": "Purva Ashadha", "mode": "full"}
     assert (body["first"], body["last"]) == ("2026-07-01", "2026-07-31")
     assert body["place"]["name"] == "Colombo" and body["place"]["offset"] == "UTC+05:30"
@@ -336,3 +336,11 @@ def test_a_full_birth_bounds_the_search_too(client: TestClient) -> None:
 def test_no_birth_date_searches_the_whole_range(client: TestClient) -> None:
     body = search_for(client)
     assert body["first"] == "2026-07-01" and body["suggestions"]
+
+
+def test_no_advice_about_a_suggested_time_when_none_was_found(client: TestClient) -> None:
+    for lang in ("en", "si"):
+        body = search_for(client, birth_date="2027-01-01", lang=lang)
+        assert not body["suggestions"] and body["none_text"]
+        assert body["note"] is None
+    assert search_for(client)["note"]

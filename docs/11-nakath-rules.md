@@ -2,7 +2,7 @@
 
 The rules behind set C (nakath, see file 10): the panchanga, Avurudu nakath and the wedding nakath finder. For each rule: which sources say it, where they disagree, and what the site uses.
 
-A practising astrologer has confirmed these rules. The rules live in versioned files in `backend/app/data/rules/`, so they can be corrected without code changes.
+These rules are provisional and lack practitioner review. A published annual list is a source for its listed times only. The rules live in versioned files in `backend/app/data/rules/`, so they can be corrected without code changes.
 
 Research done on 2026-11-13. Sources were read online. Where a site works nakath out itself, it was asked about made-up dates and places only, never a real person.
 
@@ -43,23 +43,25 @@ Not reachable: meteo.gov.lk (the Department of Meteorology sunrise tables) reset
 | Night Rahu kalaya | S2 and S3 show one, but their night spans do not follow one rule we could find (S3 uses a night of 17:43 to 05:27 for a 17:50 sunset) | Unclear | Not shown |
 | Horawa (planetary hours) | Not needed by the Avurudu or wedding rules found | Not needed | Not built |
 
-The engine lives in `backend/app/engine/panchanga.py`, the rules in `panchanga_v1.yaml`. The observed answers from S1 are kept in `backend/tests/golden/panchanga_observed.json` and replayed by the tests.
+The engine lives in `backend/app/engine/panchanga.py`, the rules in `panchanga_v2.yaml`. Version 2 finds the first whole minute of each new part in both directions. The older 15-second search could leave a one-minute gap or overlap. Star, quarter and yoga edges use the first representable value of each mathematical boundary. The observed answers from S1 are kept in `backend/tests/golden/panchanga_observed.json` and replayed by the tests.
 
 ## 3. Avurudu (Sinhala and Tamil New Year)
 
 | Rule | Sources | Agreement | Used |
 |---|---|---|---|
 | The new year dawns when the Sun enters Mesha (sidereal) | S5, S6, S7, Ada Derana's own explanation | Agreed | Yes |
-| The dawn time | Official lists: 2022 08:41, 2023 14:59, 2024 21:05, 2025 03:21, 2026 09:32, 2027 15:29. Our engine: 08:41, 14:59, 21:04, 03:22, 09:33, 15:29 | Within 1 minute every year | Calculated, shown next to the official time |
+| The dawn time | Official lists: 2022 08:41, 2023 14:59, 2024 21:05, 2025 03:21, 2026 09:32, 2027 15:29. Calculated in v2 as 08:42, 14:59, 21:05, 03:22, 09:33, 15:29 | Within 1 minute every year | Calculated, shown next to the official time |
 | Punya kalaya: 6 hours 24 minutes either side of the dawn | Every official list 2022 to 2027 fits exactly (for example 2027: 09:05 to 21:53 around 15:29). The State Astrologers' Committee said so in 2024 ("within six hours and twenty-four minutes") | Agreed | Calculated |
 | The other items (moon viewing, bathing for the old year, cooking, starting work and eating, anointing oil, leaving for work, planting) | Chosen by the national nakath committee each year, with colours and directions | No formula | Official values only, never calculated |
 | The official times are standard Sri Lanka clock time and hold everywhere in Sri Lanka | S6 says so in its last line | One source, official | Times abroad are the same moments in local time |
 
 | Times abroad | S12 gives the dawn and punya kalaya as the same moments on Australian clocks (03:21 in Sri Lanka is 07:51 in Sydney). But it gives its own cooking, work and oil times for each city, and other colours. Those times keep neither the Sri Lankan clock time nor the same lagna, and Perth does not follow the other cities, so we could not find their rule | Conflict | The official moments on the visitor's clock, with a note that some astrologers abroad prepare their own local times, which can differ |
 
-The official lists are data in `backend/app/data/rules/avurudu_v1.yaml`, with the source of each year. Past years are shown with our calculated dawn and punya kalaya beside the official ones, and the difference in minutes.
+Version 2 uses the first whole minute in Mesha for the calculated dawn. It reuses the official lists and their sources from `backend/app/data/rules/avurudu_v1.yaml`. Past years are shown with our calculated dawn and punya kalaya beside the official ones, and the difference in minutes.
 
-## 4. Wedding nakath (used in the finder, rules in `wedding_si_v1.yaml`)
+## 4. Wedding nakath (used in the finder, rules in `wedding_si_v2.yaml`)
+
+Version 2 keeps the traditional choices in v1. Both ceremony finders split windows when any displayed detail changes. They include the last eligible minute before sunset. Search intervals include the start and exclude the end. The wedding finder checks when Venus or Jupiter crosses the configured limit during daylight. It also checks the relevant planet signs around an ingress. The other events use one-minute steps so the window ends before Rahu kalaya or a different rising sign. All events still assume the ceremony location.
 
 | Rule | Sources | Agreement | Used |
 |---|---|---|---|
@@ -117,7 +119,7 @@ The official lists are data in `backend/app/data/rules/avurudu_v1.yaml`, with th
 
 ## 7. First letters ceremony (akuru kiyaweema)
 
-Used in the first letters finder (set D, file 10). Rules in `first_letters_si_v1.yaml`. Free for now. Research done on 2026-11-13.
+Used in the first letters finder (set D, file 10). Rules in `first_letters_si_v2.yaml`. Free for now. Research done on 2026-11-13.
 
 ### Sources
 

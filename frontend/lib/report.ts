@@ -1,9 +1,26 @@
 import type { components } from "./api-types";
 import { accountHeaders } from "./paid";
+import { SEARCH_TIMEOUT_MS, ensureOk } from "./request";
 
 export type ReportRequest =
-  | components["schemas"]["HadahanReport"]
+  | components["schemas"]["HadahanReport-Input"]
   | components["schemas"]["PorondamReport"];
+
+/** Fetch the gated conditions after an unlock. Leave the public and saved chart intact. */
+export async function fetchMarsChecks(report: ReportRequest | null) {
+  if (report?.kind !== "hadahan") throw new Error("Missing chart");
+  const response = await ensureOk(await fetch("/api/v1/reports/result", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(await accountHeaders()) },
+    body: JSON.stringify(report),
+    cache: "no-store",
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  }));
+  const result = (await response.json()) as components["schemas"]["FullResult"];
+  const checks = result.hadahan?.kuja?.cancellations;
+  if (!checks?.length) throw new Error("Missing Mars checks");
+  return checks;
+}
 
 /** What the PDF takes: a report request, plus the AI chapters already read (docs/17). */
 export type PdfRequest = components["schemas"]["HadahanPdf"] | components["schemas"]["PorondamPdf"];

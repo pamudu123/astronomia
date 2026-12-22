@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
-import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
+import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
 import { type Place, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import type { PorondamRequest } from "@/lib/porondam";
@@ -16,6 +16,7 @@ import {
   type WeddingChoice,
   dropFailedSearch,
   fetchWedding,
+  forgetSearch,
   keepSearch,
   loadSearch,
   matchKey,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/wedding";
 import { failureText } from "@/lib/request";
 import { useHydrated } from "@/lib/useHydrated";
+import { commonOffset, windowOffset } from "@/lib/windowOffset";
 
 import { useAssistantContext } from "@/components/assistant/PageContext";
 import { weddingContext, weddingSearchContext } from "@/lib/assistant/pages";
@@ -52,8 +54,9 @@ export function WeddingFinder({
   request,
   onResult,
   explain,
-}: Props & { onResult?: (result: Wedding) => void; explain?: React.ReactNode }) {
+}: Props & { onResult?: (result: Wedding | null) => void; explain?: React.ReactNode }) {
   const hydrated = useHydrated();
+  const optionalPlace = useOptionalPlace();
   const match = matchKey(request);
   // Only ever drawn in the browser, once a match is on screen.
   const [saved] = useState(() => loadSearch(match));
@@ -72,7 +75,9 @@ export function WeddingFinder({
   const [failed, setFailed] = useState<WeddingChoice | null>(null);
   const busy = searching !== null;
   const shown = result ?? other?.found ?? null;
+  const offset = commonOffset(shown?.ceremonies.flatMap((ceremony) => ceremony.suggestions) ?? []);
   const translated = result !== null || other === null;
+  const count = shown?.ceremonies.reduce((total, ceremony) => total + ceremony.suggestions.length, 0) ?? 0;
   // What the AI assistant sees: the search while it runs, or its result, with no birth details.
   const context = searching
     ? weddingSearchContext("running", searching, shown, lang, t.ceremony)
@@ -112,25 +117,36 @@ export function WeddingFinder({
     else void look(saved, saved.first ?? undefined);
   });
 
+  function invalidate() {
+    if (result || other) forgetSearch(match);
+    setResult(null);
+    setOther(null);
+    setFailed(null);
+    setError(null);
+    onResult?.(null);
+  }
+
   function search(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     if (chosen.length === 0) {
       setError(t.pickOne);
       return;
     }
+    if (!optionalPlace.check(place)) return;
     const choice: WeddingChoice = { months, ceremonies: chosen, place };
+    invalidate();
     startSearch(match, choice);
     setSearching(choice);
-    setOther(null);
-    setFailed(null);
-    setError(null);
     void look(choice);
   }
 
-  const toggle = (ceremony: Ceremony) =>
+  function toggle(ceremony: Ceremony) {
+    invalidate();
     setChosen((current) =>
       current.includes(ceremony) ? current.filter((c) => c !== ceremony) : CEREMONIES.filter((c) => c === ceremony || current.includes(c)),
     );
+  }
 
   return (
     <WeddingGate lang={lang} title={t.title} lead={t.lead}>
@@ -139,6 +155,7 @@ export function WeddingFinder({
           {t.title}
         </h2>
         <p className="soft">{t.lead}</p>
+        {!shown && <p className={styles.small}>{t.provisional}</p>}
 
         <form className={styles.form} onSubmit={search} noValidate>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>
@@ -150,7 +167,10 @@ export function WeddingFinder({
                   type="button"
                   className={option === months ? styles.optionOn : styles.option}
                   aria-pressed={option === months}
-                  onClick={() => setMonths(option)}
+                  onClick={() => {
+                    if (option !== months) invalidate();
+                    setMonths(option);
+                  }}
                 >
                   {t.months[String(option) as keyof typeof t.months]}
                 </button>
@@ -169,7 +189,15 @@ export function WeddingFinder({
             </div>
           </fieldset>
           <fieldset className={`form-lock ${styles.group}`} disabled={!hydrated || busy}>
-            <PlaceSearch lang={lang} label={t.place} hint={t.placeHint} empty={t.noPlaces} value={place} onChange={setPlace} />
+            <PlaceSearch
+              lang={lang}
+              label={t.place}
+              hint={t.placeHint}
+              empty={t.noPlaces}
+              optional={optionalPlace}
+              value={place}
+              onChange={(value) => { invalidate(); setPlace(value); }}
+            />
           </fieldset>
           {error && (
             <p className={styles.error} role="alert">
@@ -195,12 +223,17 @@ export function WeddingFinder({
                 {busy ? t.translating : t.notTranslated}
               </p>
             )}
+            <p lang={lang} role="status">
+              <strong>{count === 0 ? t.noTimes : count === 1 ? t.one : fill(t.found, { count })}</strong>{" "}
+              {count > 0 && t.begin}
+            </p>
+            <p className={styles.small} lang={lang}>{t.provisional}</p>
             <p className={styles.small} lang={lang}>
               {fill(t.range_text, {
                 first: formatDate(`${shown.first}T00:00:00Z`, lang),
                 last: formatDate(`${shown.last}T00:00:00Z`, lang),
               })}{" "}
-              {fill(t.zone, { zone: shown.place.name ?? shown.place.timezone, offset: shown.place.offset })}
+              {fill(offset ? t.zone : t.localZone, { zone: shown.place.name ?? shown.place.timezone, offset: offset ?? "" })}
             </p>
             {shown.ceremonies.map((ceremony) => (
               <div key={ceremony.key} className={styles.ceremony} data-ceremony={ceremony.key}>
@@ -212,8 +245,10 @@ export function WeddingFinder({
                       <p className={styles.date}>
                         {item.date_text} · {item.weekday}
                       </p>
-                      <p className={styles.time}>{fill(t.time, { start: item.start.clock, end: item.end.clock })}</p>
-                      <p className={styles.small}>{fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna })}</p>
+                      <p className={styles.time}>
+                        {fill(t.time, { start: item.start.clock, end: item.end.clock })}
+                        {!offset && <span className={styles.small}> {windowOffset(item)}</span>}
+                      </p>
                       {item.cautions.length > 0 && (
                         <>
                           <p className={styles.small}>{t.cautions}</p>
@@ -225,7 +260,8 @@ export function WeddingFinder({
                         </>
                       )}
                       <details>
-                        <summary>{t.why}</summary>
+                        <summary lang={lang}>{t.why}</summary>
+                        <p className={styles.small} lang={lang}>{fill(t.facts, { nakatha: item.nakatha, thithi: item.thithi, lagna: item.lagna })}</p>
                         <ul className={styles.reasons}>
                           {item.passes.map((line) => (
                             <li key={line}>{line}</li>

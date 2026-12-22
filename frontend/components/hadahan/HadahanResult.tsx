@@ -9,7 +9,10 @@ import { ArrowRight } from "@/components/Icons";
 import { ReportButton } from "@/components/ReportButton";
 import { SaveButton } from "@/components/account/SaveButton";
 import { DetailLocked, FullReport } from "@/components/paid/FullReport";
-import { PaidOnly, ReportScope } from "@/components/paid/ReportAccess";
+import { PaidOnly, ReportScope, useCanUse, useReportAccess } from "@/components/paid/ReportAccess";
+import { SectionState } from "@/components/SectionState";
+import { fetchMarsChecks } from "@/lib/report";
+import { useSection } from "@/lib/useSection";
 import { FreeNote, GetFullReport, VersionBadge } from "@/components/paid/ReportStatus";
 import { SaveGate } from "@/components/account/SaveGate";
 import { ShareButton } from "@/components/ShareButton";
@@ -24,12 +27,13 @@ import {
   fill,
   formatDate,
   formatDegree,
+  isChild,
 } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 
 import { ChartDiagram } from "@/components/assistant/ChapterDiagram";
 import { AiExplain, FullReading, TopicChips } from "@/components/assistant/Explain";
-import { useAssistantContext, useAssistantVisuals } from "@/components/assistant/PageContext";
+import { PrivateResult, useAssistantContext, useAssistantVisuals } from "@/components/assistant/PageContext";
 import { useReading } from "@/components/assistant/useReading";
 import {
   CHART_EXTRA,
@@ -94,22 +98,24 @@ const GUIDE_FOCUS: ((moonHouse: number) => { houses: number[]; planet?: string }
  */
 export function HadahanResult(props: Props) {
   const { lang, request, name } = props;
-  return (
+  const child = isChild(request?.date ?? props.date);
+  const result = (
     <ReportScope
       report={request ? { kind: "hadahan", name, birth: { ...request, lang } } : null}
       kind="hadahan"
       kuja={props.result.kuja?.present ?? false}
     >
-      <HadahanResultPage {...props} />
+      <HadahanResultPage {...props} child={child} />
     </ReportScope>
   );
+  return child ? <PrivateResult>{result}</PrivateResult> : result;
 }
 
 function HadahanResultPage({
   lang,
   t,
   labels,
-  result,
+  result: snapshot,
   name,
   date,
   time,
@@ -124,10 +130,25 @@ function HadahanResultPage({
   next,
   remember,
   savedTimes,
-}: Props) {
+  child,
+}: Props & { child: boolean }) {
   const [mode, setMode] = useState<"rashi" | "navamsha">("rashi");
+  // Public results have no detailed Mars conditions. A later unlock supplies them
+  // for this report only. Keep the saved values and dates the user is reading.
+  const { report } = useReportAccess();
+  const full = useCanUse("full_detail");
+  const missing = full && report?.kind === "hadahan" && !snapshot.kuja?.cancellations.length;
+  const checks = useSection(fetchMarsChecks, report, lang, missing);
+  const conditions = missing && checks.status === "ready" ? checks.value : null;
+  const result = useMemo(
+    () => conditions && snapshot.kuja
+      ? { ...snapshot, kuja: { ...snapshot.kuja, cancellations: conditions } }
+      : snapshot,
+    [snapshot, conditions],
+  );
   // What the AI assistant sees: this result, with no birth details.
-  useAssistantContext(chartContext(result, labels, lang, !request));
+  const dated = Boolean(savedTimes || !request);
+  useAssistantContext(chartContext(result, labels, lang, !request, dated));
   // The diagrams Astro may show: drawn in the browser, from what this page shows.
   const birth = request?.date ?? date;
   // Compared by its words: a saved report's page makes the object anew on every render.
@@ -140,14 +161,14 @@ function HadahanResultPage({
   );
   // What the written reading gets: the same, with every later life period and the Mars
   // check's rules. Kept stable, so each chapter is written once per visit.
-  const reading = chartReadingContext(result, labels, lang, !request);
+  const reading = chartReadingContext(result, labels, lang, !request, dated);
   const readingKey = JSON.stringify(reading);
   const facts = useMemo(() => reading, [readingKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Two chapters also need the life road's Saturn periods and the planet changes ahead. The
   // sections below fetch the same data; the requests are shared (lib/journey, lib/changes).
   const [extras, setExtras] = useState<{ journey: Journey | null; upcoming: Upcoming | null } | null>(null);
   useEffect(() => {
-    if (!request) return;
+    if (!request || child) return;
     let live = true;
     void Promise.allSettled([fetchJourney(request, lang), fetchUpcomingChanges(request, lang)]).then(
       ([journey, upcoming]) => {
@@ -161,7 +182,7 @@ function HadahanResultPage({
     return () => {
       live = false;
     };
-  }, [request, lang]);
+  }, [request, lang, child]);
   // On a shared chart there is no birth to ask with: those chapters use the chart alone.
   const extraFacts = useMemo(() => {
     if (!request) return undefined;
@@ -230,10 +251,25 @@ function HadahanResultPage({
             <VersionBadge />
           </span>
           <h1 className={`display ${styles.title}`}>{title}</h1>
+          <div data-chart-answer className={styles.chartAnswer}>
+            <p>{fill(t.answer, {
+              lagna: sign(lagna.sign).name,
+              moon: sign(moon.sign).name,
+              star: labels.nakshatra[moon.nakshatra],
+              pada: moon.pada,
+            })}</p>
+            {!chart.time_check.stable ? (
+              <p className={styles.timeWarning} data-time-warning>
+                <strong>{t.checkTime}.</strong> {chart.time_check.reason}
+              </p>
+            ) : date && <p className={styles.pageNote}>{t.checkDetails}</p>}
+          </div>
+          {child && request && <p className={styles.pageNote}>{t.child}</p>}
+          <p className={styles.pageNote} data-card="note">{t.pageNote}</p>
         </div>
       </section>
 
-      {/* What the chart was worked out from, first, so a wrong time or place is caught early.
+      {/* What the chart was worked out from, so a wrong time or place is caught early.
           A shared page whose sender hid the birth details has none to show. */}
       {date && (
       <section className={`rise ${styles.details}`} aria-label={t.detailsUsed} data-card="details">
@@ -288,14 +324,14 @@ function HadahanResultPage({
       {request && (
         <div className={`rise ${styles.actionsRow}`}>
           <div className={styles.actions}>
-            <GetFullReport lang={lang} />
+            {!child && <GetFullReport lang={lang} />}
             <ReportButton
               request={{ kind: "hadahan", name, birth: { ...request, lang } }}
               reading={forPdf}
                 aiNotice={aiNotice}
               t={t}
             />
-            {saveText && (
+            {!child && saveText && (
               <SaveGate>
                 <SaveButton
                   key={JSON.stringify(request) + name}
@@ -305,7 +341,7 @@ function HadahanResultPage({
                 />
               </SaveGate>
             )}
-            {share && (
+            {!child && share && (
               <ShareButton
                 lang={lang}
                 t={share}
@@ -321,6 +357,12 @@ function HadahanResultPage({
                 names={name}
                 birth={birthLine}
                 fields={[
+                  share.fieldChartHidden,
+                  share.fieldTimeCheck,
+                  ...(result.dasha ? [share.fieldDashaHidden] : []),
+                  share.fieldKuja,
+                ]}
+                withBirth={[
                   share.fieldChart,
                   share.fieldTimeCheck,
                   ...(result.dasha ? [share.fieldDasha] : []),
@@ -425,13 +467,13 @@ function HadahanResultPage({
 
           <div className={`rise ${styles.panel} ${styles.tablePanel}`} style={{ animationDelay: ".15s" }}>
             <h2 className={`display ${styles.panelTitle}`}>{t.planets}</h2>
-            <div className={styles.tableScroll}>
+            <div className={styles.tableScroll} role="region" aria-label={t.planets} tabIndex={0}>
               <table className={styles.table}>
                 <thead>
                   <tr>
                     <th scope="col">{t.planet}</th>
                     <th scope="col">{t.sign}</th>
-                    <th scope="col">{t.degree}</th>
+                    {chart.lagna.degree !== null && <th scope="col">{t.degree}</th>}
                     <th scope="col">{t.house}</th>
                     <th scope="col">{t.star}</th>
                   </tr>
@@ -442,13 +484,13 @@ function HadahanResultPage({
                       <th scope="row" className={planet.body === "mars" && kuja.present ? styles.mars : undefined}>
                         {labels.planet[planet.body].name}
                       </th>
-                      <td>{sign(planet.sign).name}</td>
                       <td className={styles.nowrap}>
-                        {formatDegree(planet.degree)}
+                        {sign(planet.sign).name}
                         {planet.retrograde && planet.body !== "rahu" && planet.body !== "ketu" && (
                           <span className={styles.pill}>{t.retrograde}</span>
                         )}
                       </td>
+                      {planet.degree !== null && <td className={styles.nowrap}>{formatDegree(planet.degree)}</td>}
                       <td>{planet.house}</td>
                       <td>
                         {labels.nakshatra[planet.nakshatra]} {planet.pada}
@@ -499,7 +541,7 @@ function HadahanResultPage({
           <SavedTime times={savedTimes} part="live" />
           <Forecast lang={lang} t={t} labels={labels} request={request} />
           <UpcomingChanges lang={lang} t={t} request={request} />
-          {yearly && <YearlyLink t={yearly} lang={lang} lagna={lagna.sign} lagnaName={sign(lagna.sign).name} />}
+          {!child && yearly && <YearlyLink t={yearly} lang={lang} lagna={lagna.sign} lagnaName={sign(lagna.sign).name} />}
         </section>
       )}
 
@@ -509,6 +551,8 @@ function HadahanResultPage({
             <h2 className={`display ${styles.panelTitle}`}>{t.kuja}</h2>
             <span className={kuja.present ? styles.badgeCoral : styles.badgeTeal}>{kujaStatus}</span>
           </div>
+          <p>{t.marsGuide}</p>
+          {kuja.reduced && <p className="soft">{t.marsReduction}</p>}
           {kuja.reasons.map((text) => (
             <p key={text}>{text}</p>
           ))}
@@ -518,21 +562,34 @@ function HadahanResultPage({
             {kuja.present && <p className="soft">{fill(t.kujaStrength, { count: kuja.strength })}</p>}
             <KujaDials kuja={kuja} labels={labels} t={t} />
             {kuja.present && (
-              <PaidOnly feature="full_detail" locked={<DetailLocked lang={lang} />}>
-                <h3 className={styles.subTitle}>{t.kujaChecks}</h3>
-                <ul className={styles.checks}>
-                  {kuja.cancellations.map((check) => (
-                    <li key={check.id} className={check.applies ? styles.checkOn : styles.checkOff}>
-                      <span className={styles.checkHead}>
-                        <span>{labels.kuja_rule[check.id]}</span>
-                        <span className={check.applies ? styles.checkYes : styles.checkNo}>
-                          {check.applies ? t.applies : t.notApplies}
-                        </span>
-                      </span>
-                      <span className="soft">{check.reason}</span>
-                    </li>
-                  ))}
-                </ul>
+              <PaidOnly feature="full_detail" locked={child ? null : <DetailLocked lang={lang} />}>
+                {missing && checks.status !== "ready" ? (
+                  <SectionState
+                    id="mars-rules"
+                    title={t.kujaChecks}
+                    status={checks.status}
+                    t={t.road.load}
+                    onRetry={checks.retry}
+                    height="short"
+                  />
+                ) : (
+                  <>
+                    <h3 className={styles.subTitle}>{t.kujaChecks}</h3>
+                    <ul className={styles.checks}>
+                      {kuja.cancellations.map((check) => (
+                        <li key={check.id} className={check.applies ? styles.checkOn : styles.checkOff}>
+                          <span className={styles.checkHead}>
+                            <span>{labels.kuja_rule[check.id]}</span>
+                            <span className={check.applies ? styles.checkYes : styles.checkNo}>
+                              {check.applies ? t.applies : t.notApplies}
+                            </span>
+                          </span>
+                          <span className="soft">{check.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </PaidOnly>
             )}
           </details>
@@ -555,7 +612,7 @@ function HadahanResultPage({
       </section>
 
       {/* Getting the full report, then the reading it unlocks. */}
-      {request && <FullReport lang={lang} />}
+      {!child && request && <FullReport lang={lang} />}
 
       {/* The long chapter reading comes last, so the chart itself is what shows first. */}
       <FullReading
@@ -567,11 +624,6 @@ function HadahanResultPage({
         diagram={diagram}
         pdf={Boolean(request)}
       />
-
-      {/* One note for the whole page, in place of one under every section. */}
-      <p className={styles.pageNote} data-card="note">
-        {t.pageNote}
-      </p>
 
       {/* At the end of the reading: keep it as a PDF, or start another chart. */}
       {(request || onAgain) && (
@@ -593,7 +645,7 @@ function HadahanResultPage({
         </div>
       )}
 
-      {request && next && (
+      {!child && request && next && (
         <NextSteps
           title={next.title}
           steps={[

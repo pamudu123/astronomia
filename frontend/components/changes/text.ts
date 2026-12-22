@@ -11,7 +11,7 @@ const signName = (key: string, lang: Locale) => RASHI.find((rashi) => rashi.key 
 /** "5 December 2026" from a Sri Lanka date. */
 export const localDate = (change: PlanetChange, lang: Locale) => formatDate(`${change.local.slice(0, 10)}T00:00:00Z`, lang);
 
-/** "5 December 2026, 22:32 Sri Lanka time" */
+/** "5 December 2026, 22:33 Sri Lanka time" */
 export function whenText(t: ChangesText, change: PlanetChange, lang: Locale): string {
   return fill(t.when, { date: localDate(change, lang), time: change.local.slice(11, 16) });
 }

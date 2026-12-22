@@ -52,9 +52,3 @@
   font-size: 14px;
   color: var(--ink);
 }
-
-/* An older chart stays while the new one is worked out, faded, so the box does not jump. */
-.stale {
-  opacity: 0.45;
-  transition: opacity 0.2s ease;
-}

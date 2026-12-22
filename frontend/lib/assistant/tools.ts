@@ -107,6 +107,8 @@ export function midday(sunrise: string | null, sunset: string | null): string | 
 
 export type StarMatch = {
   star_id: string;
+  padas?: number[];
+  softened_essential_checks?: string[];
   star: string;
   sign: string;
   factors_agree: string;

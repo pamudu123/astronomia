@@ -23,7 +23,7 @@ def test_quick_match(client: TestClient) -> None:
     assert weekday["checked"] is False
     assert weekday["reason"].startswith("This needs the birth dates of both people")
     assert [h["id"] for h in body["match"]["hard_checks"]] == ["rajju", "vedha"]
-    assert body["match"]["provisional"] is False
+    assert body["match"]["provisional"] is True
     assert body["kuja"] is None  # needs full birth details
     assert body["bride"]["rashi"] == "vrischika"
     assert body["bride"]["placements"] is None  # only with full birth details
@@ -84,7 +84,7 @@ def test_mixed_match(client: TestClient) -> None:
 
 def test_ambiguous_time_says_whose(client: TestClient) -> None:
     groom = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,
@@ -124,8 +124,9 @@ def test_stars_that_match_one_star(client: TestClient) -> None:
     assert body["name"] == "Anuradha"
     assert body["rashi"] == "vrischika"
     assert body["role"] == "bride"
-    assert body["provisional"] is False
-    assert len(body["matches"]) == 36
+    assert body["provisional"] is True
+    # Anuradha has a separate row for the same quarter within its sign.
+    assert len(body["matches"]) == 37
     rohini = next(m for m in body["matches"] if m["nakshatra"] == "rohini")
     # The same pair as the quick match above.
     assert rohini["score"] == {"passed": 15, "total": 20}
@@ -158,8 +159,8 @@ def test_timeline_for_a_full_couple(client: TestClient) -> None:
     assert body["status"] == "ok"
     timeline = body["timeline"]
     assert (timeline["start"], timeline["end"]) == ("2026-11-12", "2036-11-12")
-    assert timeline["rule_set"] == "couple_v1"
-    assert timeline["provisional"] is False
+    assert timeline["rule_set"] == "couple_v2"
+    assert timeline["provisional"] is True
     bride, groom = timeline["bride"], timeline["groom"]
     # Nimali's Moon is in Vrischika and Kasun's in Kanya. Saturn in Mithuna (2032 to 2034) is
     # the 8th from Vrischika; Saturn in Simha (from 2036) is the 12th from Kanya.
@@ -209,7 +210,7 @@ def test_timeline_for_a_mixed_couple(client: TestClient) -> None:
 
 def test_timeline_with_an_unclear_clock_time_says_whose(client: TestClient) -> None:
     groom = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,
@@ -250,3 +251,95 @@ def test_a_softened_factor_says_what_softens_it(client: TestClient) -> None:
             assert vashya["reason"].startswith("Neither sign")
         assert not any(f["softened_by"] for f in body["match"]["factors"] if not f["passed"])
         assert body["match"]["summary"] != "essential_fail"
+
+
+def test_directory_marks_a_softened_essential_check(client: TestClient) -> None:
+    rows = client.get("/v1/porondam/stars/ashwini?pada=1").json()["matches"]
+    row = next(m for m in rows if m["nakshatra"] == "ashlesha" and 3 in m["padas"])
+    rajju = next(c for c in row["hard_checks"] if c["id"] == "rajju")
+    assert rajju["passed"] and rajju["medium"] and rajju["softened_by"] == ["rajju_direction"]
+
+
+def test_same_or_neutral_lords_are_not_called_friends(client: TestClient) -> None:
+    from app.engine.marriage import relation
+
+    # Ashwini 1 is in Mars's Aries, Krittika 2 in Venus's Taurus.
+    assert relation("mars", "venus") == "neutral"
+    for lang, word in (("en", "neither treats the other as an enemy"), ("si", "සතුරන්")):
+        result = client.post(
+            "/v1/porondam",
+            json={
+                "bride": {"nakshatra": "ashwini", "pada": 1},
+                "groom": {"nakshatra": "krittika", "pada": 2},
+                "lang": lang,
+            },
+        ).json()
+        factors = {f["id"]: f for f in result["match"]["factors"]}
+        for name in ("gana", "rashi"):
+            assert factors[name]["softened_by"] == ["lords_friendly"]
+            assert word in factors[name]["softened_text"][0]
+            assert factors[name]["medium"] and factors[name]["passed"]
+
+
+def test_old_softening_is_reworded_without_rescoring_or_rewriting(client: TestClient) -> None:
+    from copy import deepcopy
+
+    from app.api.snapshots import open_porondam
+
+    response = client.post(
+        "/v1/porondam",
+        json={
+            "bride": {"nakshatra": "ashwini", "pada": 1},
+            "groom": {"nakshatra": "krittika", "pada": 2},
+            "lang": "en",
+        },
+    ).json()
+    for f in response["match"]["factors"]:
+        if f["softened_by"]:
+            f["softened_text"] = ["An earlier explanation."]
+    snapshot = {"result": {"en": response}}
+    original = deepcopy(snapshot)
+    view = open_porondam(snapshot, "en").match
+    assert view and view.score.model_dump() == response["match"]["score"]
+    for item in view.factors:
+        if item.softened_by:
+            assert "Sidera" in item.softened_text[0]
+    assert snapshot == original
+
+
+def test_short_match_summary_covers_half_and_exceptions(client: TestClient) -> None:
+    from typing import Literal
+
+    from app.api.snapshots import open_porondam
+
+    bride = {"nakshatra": "ashwini", "pada": 1}
+    cases: tuple[tuple[Literal["en", "si"], str, str, str], ...] = (
+        ("en", "Exactly half", "Rajju passes only by an exception", "Only 18 checked"),
+        ("si", "හරි අඩක්", "විශේෂ නියමයක් නිසා පමණක්", "පරීක්ෂා කළේ කරුණු 18 ක් පමණයි"),
+    )
+    for language, half, exception, limit in cases:
+        for star, quarter, count, phrase in (
+            ("krittika", 2, 10, half),
+            ("ashlesha", 1, 16, exception),
+            ("jyeshtha", 1, 13, exception),
+        ):
+            body = client.post(
+                "/v1/porondam",
+                json={
+                    "bride": bride,
+                    "groom": {"nakshatra": star, "pada": quarter},
+                    "lang": language,
+                },
+            ).json()
+            original = body["match"]
+            assert original["score"] == {"passed": count, "total": 20}
+            text = original["summary_text"]
+            assert phrase in text
+            assert limit in text
+            if star == "jyeshtha" and language == "en":
+                assert "Vedha needs review" in text
+            original["summary_text"] = "Old explanation"
+            restored = open_porondam({"result": {language: body}}, language)
+            assert restored.match and restored.match.summary_text == text
+            assert restored.match.score.passed == count
+            assert original["summary_text"] == "Old explanation"

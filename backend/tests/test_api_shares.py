@@ -127,6 +127,59 @@ def new_rows(shares: ShareStore, before: str) -> str:
     return after[len(before) - 1 :]
 
 
+def assert_reduced_precision(result: dict[str, Any]) -> None:
+    chart = result["chart"]
+    assert chart["method"]["ayanamsa_degrees"] is None
+    for point in [chart["lagna"], chart["moon"], *chart["planets"]]:
+        assert point["degree"] is None and point["longitude"] is None
+        assert point["sign"] and point["pada"]
+    assert result["birth_table"] is None
+    periods = result["dasha"]
+    assert periods["balance_years"] is None
+    assert periods["periods"] == periods["current"] == []
+    assert periods["current_lords"]
+
+
+def test_hidden_links_withhold_exact_positions_and_period_boundaries(
+    client: TestClient, shares: ShareStore
+) -> None:
+    shown = create(client, hadahan(**SHOWN))["code"]
+    precise = client.get(f"/v1/shares/{shown}").json()["hadahan"]["result"]
+    assert precise["chart"]["moon"]["longitude"] > 0
+    assert precise["dasha"]["periods"][0]["start"]
+    code = create(client, hadahan())["code"]
+    row = shares.get(code)
+    assert row
+    for lang in ("en", "si"):
+        assert_reduced_precision(row.payload["result"][lang])
+        reply = client.get(f"/v1/shares/{code}", params={"lang": lang}).json()
+        assert_reduced_precision(reply["hadahan"]["result"])
+        assert reply["hadahan"]["result"]["dasha"]["current_lords"] == [
+            p["lord"] for p in precise["dasha"]["current"]
+        ]
+
+
+def test_legacy_hidden_share_is_protected_when_opened(
+    client: TestClient, shares: ShareStore
+) -> None:
+    shown = create(client, hadahan(**SHOWN))["code"]
+    row = shares.get(shown)
+    assert row
+    legacy = row.payload
+    legacy.update(birth_hidden=True, date=None, time=None, place=None)
+    for result in legacy["result"].values():
+        result["time"] = None
+        result["chart"].update(utc=None, latitude=None, longitude=None)
+        result["dasha"]["balance_years"] = None
+    code = shares.create("hadahan", legacy, 1).code
+    for lang in ("en", "si"):
+        reply = client.get(f"/v1/shares/{code}", params={"lang": lang}).json()
+        assert_reduced_precision(reply["hadahan"]["result"])
+    # Opening never rewrites the underlying record.
+    stored_legacy = shares.get(code)
+    assert stored_legacy and stored_legacy.payload == legacy
+
+
 def test_names_and_birth_details_are_hidden_by_default(
     client: TestClient, shares: ShareStore
 ) -> None:
@@ -246,7 +299,7 @@ def test_unknown_and_malformed_codes(client: TestClient) -> None:
 
 def test_an_unresolved_clock_change_cannot_be_shared(client: TestClient) -> None:
     london = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

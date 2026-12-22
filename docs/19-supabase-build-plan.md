@@ -80,7 +80,7 @@ Browser ── signs in ──▶ Supabase Auth (anonymous, Google)
 | Supabase, Authentication → Sign In / Providers | **Allow manual linking: on.** Without it a guest cannot link Google | No |
 | Render, `astronomia-api` | `ASTRONOMIA_DATABASE_URL` = Supabase session pooler connection string | **Yes.** Owner sets it |
 | Render, `astronomia-api` | `ASTRONOMIA_SUPABASE_URL` = the project address, for the signing keys (`https://ihzvwnwkbcqldhrvsrle.supabase.co` on staging). Without it nobody can sign in | No |
-| Render, `astronomia-api` | `ASTRONOMIA_SUPABASE_SECRET_KEY` (`sb_secret_...`), only for deleting users from Supabase Auth (account deletion, moved guests) | **Yes.** Owner sets it |
+| Render, `astronomia-api` | `ASTRONOMIA_SUPABASE_SECRET_KEY` (`sb_secret_...`) for checking whether a guest is still anonymous and for account deletion and moved guests | **Yes.** Owner sets it |
 | `backend/.env` (local) | The same three, for running against staging | **Yes.** Never committed |
 
 Secrets are typed into the dashboards by the owner, never into chat or the repository.
@@ -110,7 +110,11 @@ Notes from building each step, for whoever changes it next.
   the project's JWKS (`<ASTRONOMIA_SUPABASE_URL>/auth/v1/.well-known/jwks.json`), and the claims
   must have issuer `<ASTRONOMIA_SUPABASE_URL>/auth/v1`, audience `authenticated`, a future expiry
   (30 seconds of clock difference allowed), an issue time, and a user id that is a uuid.
-  `is_anonymous: true` makes the user a guest; anything else is a Google account.
+  `is_anonymous: true` identifies a guest token. A token can outlive an identity link.
+  When Supabase Admin is configured the server also checks the current guest flag with
+  `GET /auth/v1/admin/users/<id>`. It rejects an old guest token for an upgraded account.
+  A failed provider check prevents private access. Chat and feedback can continue without
+  account attribution. See [Supabase's conversion guide](https://supabase.com/docs/guides/auth/auth-anonymous/convert).
 - **Keys are cached** for ten minutes. A token with a key id not seen yet fetches the set again
   (Supabase rotating its keys), at most once a minute, so made-up key ids cannot make the backend
   fetch on every call. If Supabase cannot be reached, the kept keys go on working.
@@ -164,7 +168,10 @@ Notes from building each step, for whoever changes it next.
   `POST /v1/me/merge-guest` with the Google token as usual and the guest token in the body.
 - **The backend checks both tokens** with the same rules: the caller must be a Google account,
   the body's token a guest's, both good and unexpired. A bad guest token is 409, not 401, so the
-  page does not sign the Google account out. It moves every report the Google account does not
+  page does not sign the Google account out. The server locks the source account, checks
+  its stored kind and verifies that Supabase still calls it a guest before moving orders
+  or reports. A repeated request for an already moved guest does nothing. Cleanup checks
+  guest status again. It moves every report the Google account does not
   already have (the same input is kept once), deletes the guest's rows, then deletes the guest
   from Supabase with the secret key. If that last call fails the move stands; the clean up job
   (step 5) removes the empty guest later.

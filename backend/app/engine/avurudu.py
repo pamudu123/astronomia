@@ -15,11 +15,11 @@ from typing import Any
 import yaml
 
 from app.engine.ephemeris import Ephemeris
-from app.engine.transits import sign_changes
+from app.engine.transits import sign_changes, sign_changes_v1
 from app.engine.zodiac import RASHI, Body
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-DEFAULT_RULES = "avurudu_v1"
+DEFAULT_RULES = "avurudu_v2"
 MESHA = RASHI.index("mesha")
 # Years with a page. Calculated times work for any year in this range.
 FIRST_YEAR, LAST_YEAR = 1950, 2100
@@ -29,6 +29,8 @@ FIRST_YEAR, LAST_YEAR = 1950, 2100
 def load_rules(version: str = DEFAULT_RULES) -> dict[str, Any]:
     with (RULES_DIR / f"{version}.yaml").open(encoding="utf-8") as handle:
         rules: dict[str, Any] = yaml.safe_load(handle)
+    if "official_lists" in rules:
+        rules["years"] = load_rules(rules["official_lists"])["years"]
     return rules
 
 
@@ -77,9 +79,10 @@ def _item(raw: dict[str, Any]) -> OfficialItem:
 
 
 @lru_cache(maxsize=256)
-def _sun_enters_mesha(ephemeris: Ephemeris, year: int) -> datetime:
+def _sun_enters_mesha(ephemeris: Ephemeris, year: int, version: str) -> datetime:
     """The Sun crosses into Mesha once a year, around 13 or 14 April."""
-    found = sign_changes(
+    find = sign_changes_v1 if version == "avurudu_v1" else sign_changes
+    found = find(
         ephemeris,
         datetime(year, 4, 1, tzinfo=UTC),
         datetime(year, 5, 1, tzinfo=UTC),
@@ -88,11 +91,11 @@ def _sun_enters_mesha(ephemeris: Ephemeris, year: int) -> datetime:
     return next(change.moment for change in found if change.to_sign == MESHA)
 
 
-def avurudu(ephemeris: Ephemeris, year: int) -> Avurudu:
+def avurudu(ephemeris: Ephemeris, year: int, version: str = DEFAULT_RULES) -> Avurudu:
     if not FIRST_YEAR <= year <= LAST_YEAR:
         raise ValueError(f"no new year for {year}")
-    rules = load_rules()
-    dawn = _sun_enters_mesha(ephemeris, year)
+    rules = load_rules(version)
+    dawn = _sun_enters_mesha(ephemeris, year, version)
     half = timedelta(minutes=int(rules["punya_kalaya_minutes"]))
     listed = rules["years"].get(year) or {}
     return Avurudu(

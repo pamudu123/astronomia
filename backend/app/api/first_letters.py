@@ -15,6 +15,7 @@ from app.api.birth import resolve_birth
 from app.api.charts import EPHEMERIS
 from app.api.deps import PlacesDb
 from app.api.guardian import MISSING, record_consent
+from app.api.instant import CalendarDay
 from app.api.panchanga import LocalTimeOut, offset_label, time_out
 from app.api.porondam import FullPerson, PorondamResponse, QuickPerson, _person
 from app.api.timeresolve import TimeResolveResponse
@@ -56,7 +57,7 @@ class FirstLettersRequest(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     timezone: str | None = None
     months: Literal[1, 3, 6] = 3
-    as_of: dt.date | None = None  # the first day to search; today when not given (for tests)
+    as_of: CalendarDay | None = None  # the first day to search; today when not given (for tests)
     lang: Lang = "en"
 
     @property
@@ -171,7 +172,7 @@ def first_letters(body: FirstLettersRequest, db: PlacesDb, _: Access) -> FirstLe
     """Good dates and times for a child's first letters, from the child's birth star."""
     if body.has_birth_details:
         record_consent("first_letters", body.lang)
-    found = _person(body.child, db, "bride")
+    found = _person(body.child, db, "bride", first_letters_consent=body.guardian_consent)
     if isinstance(found, PorondamResponse):
         return FirstLettersResponse(status=found.status, time=found.time)
     moon = found[0]
@@ -189,7 +190,7 @@ def first_letters(body: FirstLettersRequest, db: PlacesDb, _: Access) -> FirstLe
         born_on = birth
         if isinstance(body.child, FullPerson):
             # The date at the ceremony, which can be a day ahead of the date at the birth place.
-            utc = resolve_birth(body.child, db).utc
+            utc = resolve_birth(body.child, db, first_letters_consent=body.guardian_consent).utc
             if utc is not None:
                 born_on = max(birth, utc.astimezone(zone).date())
         if born_on >= last:
@@ -227,5 +228,5 @@ def first_letters(body: FirstLettersRequest, db: PlacesDb, _: Access) -> FirstLe
         suggestions=[_suggestion(item, body.lang, zone, birth) for item in items],
         none_text=None if items else text["before_birth" if unborn else "none"],
         age_note=age_note,
-        note=text["note"],
+        note=text["note"] if items else None,
     )

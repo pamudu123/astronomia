@@ -25,7 +25,7 @@ The dates and times themselves are not in the context, on purpose: each one is a
 2. Explain why there can be several (reference, "Why one drawing fits several times"): the Moon and the rising sign change fast, the slow planets come back to the same signs years apart.
 3. Explain exact and near in one or two sentences each, and why the margin exists (older horoscopes used other methods).
 4. Say how to narrow it down: a year range, a known date, the birth star if it was written down, the navamsha boxes if the paper has them, and family memory (an elder's age, a school year, a well-known event).
-5. Say what to do next: open a window as a hadahan to see its full chart and birth time check, or use it in a match.
+5. Compare the possible dates with family records first. Opening a window uses the estimated midpoint. Explain that the hadahan checks 5 and 15 minutes either side, which cannot verify an entire window. Never suggest a child for a marriage match.
 
 If `problems` is not empty, explain the problem kindly: copying mistakes are common, so check the boxes against the paper.
 

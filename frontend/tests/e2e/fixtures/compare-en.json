@@ -21,7 +21,7 @@
    "agree": 14,
    "counted": 20,
    "summary": "More than half of the factors agree, and both essential checks pass.",
-   "provisional": false,
+   "provisional": true,
    "quick_match": false,
    "essential_checks": [
     {
@@ -105,7 +105,7 @@
      "state": "medium",
      "reason": "Neither sign, Vrischika or Kanya, is under the influence of the other.",
      "softened_by": [
-      "Tradition softens this because the Rashi and Yoni factors agree."
+      "Sidera counts this as medium because the Rashi and Yoni factors agree."
      ]
     },
     {
@@ -131,7 +131,7 @@
      "state": "medium",
      "reason": "The bride's star is male and the groom's is female. This pair does not agree.",
      "softened_by": [
-      "Tradition softens this because the Yoni and Rashi factors agree."
+      "Sidera counts this as medium because the Yoni and Rashi factors agree."
      ]
     },
     {
@@ -141,7 +141,7 @@
      "state": "medium",
      "reason": null,
      "softened_by": [
-      "Tradition softens this because the Graha factor agrees."
+      "Sidera counts this as medium because the Graha factor agrees."
      ]
     },
     {
@@ -244,7 +244,7 @@
    "agree": 11,
    "counted": 20,
    "summary": "Both essential checks pass, but fewer than half of the factors agree.",
-   "provisional": false,
+   "provisional": true,
    "quick_match": false,
    "essential_checks": [
     {
@@ -360,7 +360,7 @@
      "state": "medium",
      "reason": null,
      "softened_by": [
-      "Tradition softens this because the Graha factor agrees."
+      "Sidera counts this as medium because the Graha factor agrees."
      ]
     },
     {
@@ -463,7 +463,7 @@
    "agree": 18,
    "counted": 20,
    "summary": "More than half of the factors agree, and both essential checks pass.",
-   "provisional": false,
+   "provisional": true,
    "quick_match": false,
    "essential_checks": [
     {
@@ -491,7 +491,7 @@
      "state": "medium",
      "reason": "Counting from the bride's star, the groom's is number 21. The remainder after nine is 3, which is not favourable.",
      "softened_by": [
-      "Tradition softens this because the Rashi and Rashyadhipathi factors agree."
+      "Sidera counts this as medium because the Rashi and Rashyadhipathi factors agree."
      ]
     },
     {
@@ -501,7 +501,7 @@
      "state": "medium",
      "reason": "The bride is Rakshasa gana and the groom is Manushya gana. These are not counted as a good pair.",
      "softened_by": [
-      "Tradition softens this because the rulers of the two Moon signs are friendly (Rashyadhipathi agrees)."
+      "Sidera counts this as medium because the Moon sign rulers pass Rashyadhipathi. They can be the same, or neither treats the other as an enemy."
      ]
     },
     {
@@ -511,7 +511,7 @@
      "state": "medium",
      "reason": "The groom's star is number 21 from the bride's, which is not one of the favourable counts.",
      "softened_by": [
-      "Tradition softens this for family growth because the Vruksha and Nadi factors agree."
+      "Sidera counts this as medium for family growth because the Vruksha and Nadi factors agree."
      ]
     },
     {
@@ -553,7 +553,7 @@
      "state": "medium",
      "reason": "Neither sign, Vrischika or Simha, is under the influence of the other.",
      "softened_by": [
-      "Tradition softens this because the Rashi and Yoni factors agree."
+      "Sidera counts this as medium because the Rashi and Yoni factors agree."
      ]
     },
     {
@@ -579,7 +579,7 @@
      "state": "medium",
      "reason": "The bride's star is male and the groom's is female. This pair does not agree.",
      "softened_by": [
-      "Tradition softens this because the Yoni and Rashi factors agree."
+      "Sidera counts this as medium because the Yoni and Rashi factors agree."
      ]
     },
     {
@@ -589,7 +589,7 @@
      "state": "medium",
      "reason": null,
      "softened_by": [
-      "Tradition softens this because the Graha factor agrees."
+      "Sidera counts this as medium because the Graha factor agrees."
      ]
     },
     {

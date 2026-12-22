@@ -13,7 +13,7 @@ def test_a_star_page(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["cache-control"] == "public, max-age=3600"
     body = response.json()
-    assert (body["rule_set"], body["provisional"]) == ("name_letters_si_v1", False)
+    assert (body["rule_set"], body["provisional"]) == ("name_letters_si_v1", True)
     assert (body["star"], body["star_name"], body["star_number"]) == ("ardra", "Ardra", 6)
     assert [p["letter"] for p in body["padas"]] == ["කු", "ඝ", "ඞ", "ඡ"]
     assert [p["latin"] for p in body["padas"]] == ["Ku", "Gha", "Nga", "Chha"]
@@ -230,3 +230,19 @@ def test_names_need_a_letter_from_the_table(client: TestClient) -> None:
     assert client.get("/v1/baby/names").status_code == 422
     assert client.get("/v1/baby/names", params={"letters": "x"}).status_code == 422
     assert client.get("/v1/baby/names", params={"letters": "ඖඖ"}).status_code == 422
+
+
+@pytest.mark.parametrize("date", ["2024-06-21", "2024-12-21"])
+@pytest.mark.parametrize(("lang", "word"), [("en", "calendar"), ("si", "දින දර්ශනය")])
+def test_polar_baby_uses_the_calendar_without_claiming_sunrise(
+    client: TestClient, date: str, lang: str, word: str
+) -> None:
+    query: dict[str, str | int] = {"date": date, "place_id": 3133895, "lang": lang}
+    day = client.get("/v1/panchanga", params=query).json()
+    assert day["sunrise"] is None
+    birth = client.post(
+        "/v1/baby/letters", json={**query, "time": "11:50", "guardian_consent": True}
+    ).json()
+    assert birth["chart"]["weekday"] == birth["weekday_letters"]["key"] == day["weekday"]
+    assert birth["chart"]["weekday_name"] in birth["chart"]["day_note"]
+    assert word in birth["chart"]["day_note"]

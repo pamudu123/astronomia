@@ -4,7 +4,9 @@ Date: 2026-12-07. Adds checks beyond the 20 Sinhala porondam to the full (paid) 
 
 Every new section is **paid**, and every one says it is **for reference only**: no decision should rest on it. The only free addition is a short note on customs, written as personal belief (docs/18: the site never sells or recommends remedies).
 
-The rules are **provisional** (`marriage_v1`, `provisional: true`) until a practising astrologer confirms them. An independent review checked them against the sources and the code (`docs/26-deeper-checks-independent-verification.md`); the questions still open are in `docs/26-deeper-checks-review.md` (section 4 here summarises them).
+Version 2 compares the birth angle with the 84 exact starts of the D7 divisions, each rounded once. It keeps all v1 tables, scores and interpretations. A boundary belongs to the new division.
+
+The rules are **provisional** (`marriage_v2`, `provisional: true`) until a practising astrologer confirms them. An independent review checked them against the sources and the code (`docs/26-deeper-checks-independent-verification.md`); the questions still open are in `docs/26-deeper-checks-review.md` (section 4 here summarises them).
 
 ## 1. What a full report now has
 
@@ -32,7 +34,7 @@ Seven AI chapters read the deeper checks: `match.ashtakoota`, `match.doshas`, `m
 
 | Part | Where |
 |---|---|
-| Rules (every table, with its sources) | `backend/app/data/rules/marriage_v1.yaml`; the day plan in `wedding_si_v1.yaml`, `day_plan` |
+| Rules (every table, with its sources) | `backend/app/data/rules/marriage_v2.yaml` using the tables in `marriage_v1.yaml`, the day plan in `wedding_si_v2.yaml`, `day_plan` |
 | Engine | `backend/app/engine/marriage.py`; sandhi and good years in `couple.py`; the day plan in `wedding.py` |
 | Endpoints | `POST /v1/porondam/deeper` (`backend/app/api/marriage.py`, 402 without the full report); `POST /v1/wedding-nakath/day` (`api/wedding.py`) |
 | Words | `marriage` and `wedding.day` in `backend/app/data/labels/{en,si}.yaml`; buttons in `frontend/messages` |
@@ -54,7 +56,8 @@ Checked table by table against published sources and the source code of two open
 - **Yoni:** the 27 animals are confirmed. The 14×14 table matches aaps.space in all 196 cells. Maitreya's published table differs in two cells (horse–deer by partner order, lion–buffalo), and PyJHora gives horse–deer 1.
 - **Gana:** fixed after checking. The groom's group first: Deva {6, 5, 1}, Manushya {6, 6, 0}, Rakshasa {0, 0, 6}. A Deva bride with a Rakshasa groom scores 0; a Rakshasa bride with a Deva groom 1 (onlinejyotish, Astroyogi, Maitreya8).
 - **Vashya:** the groups are confirmed. Sources publish **different matrices**. The site uses onlinejyotish's (all 25 cells match, groom rows); Maitreya's differs in 10 of 25 cells.
-- **Bands:** under 18 not recommended, 18 to under 25 acceptable (shown as "Partly"; 24.5 is Partly), 25 or more good (AstroSage, Astrotalk, hindutone). Drik Panchang reads the total with Bhakoot instead. No Bhakoot or Nadi exception is applied.
+- A star quarter can cross the 15° Vashya boundary. With only Purva Ashadha 1 or Shravana 2, either group is possible. When the scores differ, `possible_totals` lists every distinct 36-point total in ascending order. The usual total, grade and table still use the middle of the quarter. The page, PDF and Astro identify them as estimates. For example, Rohini 1 and Shravana 2 can give 17 or 18. A Moon from a fully specified birth stays fixed, even in a mixed match. This disclosure leaves all 20 Sinhala factors and all midpoint scores unchanged.
+- Sidera marks scores below 18 as needing attention, 18 to under 25 as partial (including 24.5) and 25 or above as good. Drik Panchang reads the total with Bhakoot instead. No Bhakoot or Nadi exception is applied.
 
 ### Papa samya
 

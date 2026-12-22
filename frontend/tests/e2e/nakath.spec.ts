@@ -7,6 +7,7 @@ import { type Page, expect, test } from "@playwright/test";
 const fixture = (name: string) => readFileSync(join(__dirname, "fixtures", name), "utf-8");
 
 const ZONES: Record<string, string> = {
+  UTC: "utc",
   "Asia/Colombo": "colombo",
   "Australia/Melbourne": "melbourne",
   "Europe/London": "london",
@@ -71,16 +72,23 @@ test("a city page keeps the city's time", async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
-test("a year without an official list is marked as calculated", async ({ page }) => {
-  await mockBackend(page, "si");
-  await page.goto("/si/avurudu/2028");
-  const main = page.getByRole("main");
-  await expect(main.getByText("ගණනය කළ, නිල නොවේ")).toBeVisible();
-  await expect(main.locator("[data-item]")).toHaveCount(0);
-  await expect(main.locator('[data-card="compare"]')).toContainText("21:44");
-  await expect(main.getByRole("heading", { name: "අපේ ගණනය" })).toBeVisible();
-  await noSidewaysScroll(page);
-});
+for (const timezoneId of ["Asia/Colombo", "UTC"]) {
+  test.describe(`calculated New Year in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test("a year without an official list is marked as calculated", async ({ page }) => {
+      await mockBackend(page, "si");
+      await page.goto("/si/avurudu/2028");
+      const main = page.getByRole("main");
+      await expect(main.getByText("ගණනය කළ, නිල නොවේ")).toBeVisible();
+      await expect(main.locator("[data-item]")).toHaveCount(0);
+      await expect(main.locator('[data-card="compare"]')).toContainText("21:45");
+      if (timezoneId === "UTC") await expect(main.locator('[data-card="compare"]')).toContainText("16:15");
+      await expect(main.getByRole("heading", { name: "අපේ ගණනය" })).toBeVisible();
+      await noSidewaysScroll(page);
+    });
+  });
+}
 
 test("the Avurudu pages carry a title and description as served", async ({ request }) => {
   const city = await (await request.get("/si/avurudu/2027/london")).text();
@@ -117,6 +125,7 @@ test("a day's nakath, and another place", async ({ page }) => {
 
   await main.getByRole("link", { name: "Next day" }).click();
   await expect(page).toHaveURL(/\/en\/nakath\/2027-04-15$/);
+  await expect(page.getByRole("main").locator('[data-card="where"]')).toContainText("London · Thursday");
 });
 
 test("the day gives its answer first, then the almanac to open", async ({ page }) => {

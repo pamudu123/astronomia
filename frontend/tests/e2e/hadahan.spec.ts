@@ -319,7 +319,7 @@ test("the result shows the planet changes for you", async ({ page }) => {
   const section = page.locator('[data-card="changes"]');
   await expect(section.getByRole("heading", { name: "Planet changes" })).toBeVisible();
   const rahu = section.locator('[data-change="rahu-ketu-2026-12"]');
-  await expect(rahu).toContainText("5 December 2026, 22:32 Sri Lanka time");
+  await expect(rahu).toContainText("5 December 2026, 22:33 Sri Lanka time");
   // Counted from the lagna first; the Moon sign (gochara) is a tap away.
   await expect(rahu).toContainText("Rahu: 7th house to 6th house");
   await expect(rahu).not.toContainText("Rahu: 4th house to 3rd house");
@@ -654,4 +654,191 @@ test("a kept chart whose details are refused goes back to the form", async ({ pa
   await page.reload();
   await expect(page.getByLabel("Date of birth")).toHaveValue("1995-04-19");
   expect(await page.evaluate(() => sessionStorage.getItem("astronomia.hadahan"))).toBeNull();
+});
+
+test("a child's chart stays private before and after guardian consent", async ({ page }) => {
+  const requests = await mockBackend(page, "en");
+  const sent: string[] = [];
+  page.on("request", (req) => {
+    if (req.postData()?.includes("2017-04-19")) sent.push(req.url());
+  });
+  await page.goto("/en/hadahan");
+  await page.getByLabel("Date of birth").fill("2017-04-19");
+  await page.getByLabel("Time of birth").fill("14:35");
+  await page.getByRole("combobox").fill("kandy");
+  await page.getByRole("option").first().click();
+  const submit = page.getByRole("button", { name: "Show my hadahan" });
+  await submit.click();
+  const consent = page.locator("[data-guardian-consent] input");
+  await expect(consent).toBeFocused();
+  expect(sent).toEqual([]);
+  await consent.check();
+  await page.getByLabel("Date of birth").fill("2017-04-20");
+  await expect(consent).not.toBeChecked();
+  await page.getByLabel("Date of birth").fill("2017-04-19");
+  await consent.check();
+  await submit.click();
+  await expect(page.locator('[data-card="lagna"]')).toBeVisible();
+  expect(JSON.parse(requests[0])).toMatchObject({ guardian_consent: true });
+  await expect(page.getByRole("button", { name: /^(Save|Share|Remember my chart|Buy this report)$/ })).toHaveCount(0);
+  await expect(page.locator('[data-card="full-reading"]')).toHaveCount(0);
+  await expect(page.getByText(/This child’s chart/)).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("2017-04-19");
+  await page.reload();
+  await expect(page.getByLabel("Date of birth")).toHaveValue("");
+  expect(requests).toHaveLength(1);
+});
+
+test("the star above a late birth agrees with the calculated preview and clears on edits", async ({ page }) => {
+  await mockBackend(page, "en");
+  const chart = JSON.parse(fixture("hadahan-en.json"));
+  // On 19 April 1995 at 23:55 in Kandy the Moon has moved on from the noon star.
+  chart.chart.moon.nakshatra = "mula";
+  chart.chart.moon.nakshatra_number = 19;
+  await page.route("**/api/v1/charts", (route) => route.fulfill({ json: chart }));
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByLabel("Time of birth").fill("23:55");
+  await expect(page.locator("[data-chart-check]")).toContainText("Birth star Mula");
+  await expect(page.locator("[data-birth-star]")).toHaveAttribute("data-birth-star", "mula");
+  await page.route("**/api/v1/charts", (route) => route.abort());
+  await page.getByLabel("Time of birth").fill("06:00");
+  await expect(page.locator("[data-chart-check]")).toHaveAttribute("data-chart-check", "failed");
+  await expect(page.locator("[data-birth-star]")).toHaveCount(0);
+});
+
+test("a slow new offset never leaves the previous offset on the edited form", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  const old = page.getByText("Time zone on that date: UTC+05:30");
+  await expect(old).toBeVisible();
+  let finish!: () => void;
+  const waiting = new Promise<void>((resolve) => { finish = resolve; });
+  await page.route("**/api/v1/time/resolve", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { ...JSON.parse(fixture("time-kandy.json")), offset_label: "UTC+06:30" } });
+  });
+  try {
+    await page.getByLabel("Date of birth").fill("1996-08-19");
+    await expect(old).toHaveCount(0);
+  } finally {
+    finish();
+  }
+  await expect(page.getByText("Time zone on that date: UTC+06:30")).toBeVisible();
+});
+
+test("a paid chart gets its detailed Mars conditions for the exact report and can retry", async ({ page }) => {
+  await mockBackend(page, "en");
+  const hadahan = JSON.parse(fixture("hadahan-en.json"));
+  await page.route("**/api/v1/hadahan", (route) =>
+    route.fulfill({ json: { ...hadahan, kuja: { ...hadahan.kuja, cancellations: [] } } }),
+  );
+  let attempts = 0;
+  const reports: unknown[] = [];
+  await page.route("**/api/v1/reports/result", (route) => {
+    reports.push(route.request().postDataJSON());
+    return ++attempts === 1 ? route.fulfill({ status: 503 }) : route.fulfill({ json: { hadahan } });
+  });
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  const panel = page.locator('[data-card="kuja"]');
+  await panel.locator("summary").click();
+  await panel.getByRole("button", { name: "Try again" }).click({ timeout: 6000 });
+  await expect(panel.getByText(hadahan.kuja.cancellations[0].reason, { exact: true })).toBeVisible();
+  expect(reports).toHaveLength(2);
+  expect(reports[1]).toMatchObject({ kind: "hadahan", name: "Nimali", birth: { lang: "en", date: "1995-04-19" } });
+});
+
+test("the first chart answer names the three starting points and flags a sensitive time", async ({ page }) => {
+  await mockBackend(page, "en");
+  const response = JSON.parse(fixture("hadahan-en.json"));
+  response.chart.time_check = { stable: false, reason: "The star could change." };
+  await page.route("**/api/v1/hadahan", route => route.fulfill({ json: response }));
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await expect(page.locator('[data-card="lagna"]')).toBeVisible();
+  const answer = page.locator("[data-chart-answer]");
+  await expect(answer).toContainText("Simha");
+  await expect(answer).toContainText("Vrischika");
+  await expect(answer).toContainText("Jyeshtha");
+  await expect(answer.locator("[data-time-warning]")).toBeInViewport({ ratio: 1 });
+  await expect(answer).toContainText("The star could change.");
+  const first = page.locator('[data-chart-answer], [data-card="details"], main button').first();
+  await expect(first).toHaveAttribute("data-chart-answer");
+  await expect(page.locator('[data-card="kuja"]')).toContainText("A reduction means an exception applies");
+});
+
+test("a pending hadahan keeps the submitted fields together until retry", async ({ page }) => {
+  await mockBackend(page, "en");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/hadahan", async (route) => {
+    await wait;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  const started = page.waitForRequest("**/api/v1/hadahan");
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await started;
+  try {
+    await expect(page.getByLabel("Date of birth")).toBeDisabled();
+    await expect(page.getByRole("combobox")).toBeDisabled();
+  } finally {
+    unblock();
+  }
+  await expect(page.getByLabel("Date of birth")).toBeEditable();
+  await expect(page.getByLabel("Date of birth")).toHaveValue("1995-04-19");
+});
+
+test("withdrawing consent during a child's hadahan ignores the pending chart", async ({ page }) => {
+  await mockBackend(page, "en");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/hadahan", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByLabel("Date of birth").fill("2017-04-19");
+  const consent = page.locator("[data-guardian-consent] input");
+  await consent.check();
+  const started = page.waitForRequest("**/api/v1/hadahan");
+  const submit = page.getByRole("button", { name: "Show my hadahan" });
+  await submit.click();
+  const request = await started;
+  await consent.uncheck();
+  unblock();
+  await request.response();
+  await expect(submit).toBeEnabled();
+  await expect(page.locator('[data-card="lagna"]')).toHaveCount(0);
+});
+
+test("a late restored chart cannot replace a new birth in progress", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.goto("/en/hadahan");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Show my hadahan" }).click();
+  await expect(page.locator('[data-card="lagna"]')).toBeVisible();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/hadahan", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  const pending = page.waitForRequest("**/api/v1/hadahan");
+  await page.reload();
+  const restoring = await pending;
+  const date = page.getByLabel("Date of birth");
+  await date.fill("1996-08-13");
+  release();
+  await restoring.response();
+  await page.waitForLoadState("networkidle");
+  await expect(date).toHaveValue("1996-08-13");
+  await page.reload();
+  await expect(date).toHaveValue("1996-08-13");
 });

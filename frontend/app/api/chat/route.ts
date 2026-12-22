@@ -8,6 +8,7 @@
  */
 import { connection } from "next/server";
 
+import { readChatStatus } from "@/lib/chat";
 import { addressOf, askBackend, browserOf, chatKey, reportOf } from "@/lib/chatLimits";
 
 export async function GET(request: Request): Promise<Response> {
@@ -28,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
     return new Response("The chat limits are not answering.", { status: 502 });
   }
   if (!upstream.ok) return new Response("The chat limits are not answering.", { status: 502 });
-  return new Response(await upstream.text(), {
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
+  const status = readChatStatus(await upstream.json().catch(() => null));
+  if (!status) return new Response("The chat limits are not answering.", { status: 502 });
+  return Response.json(status, { headers: { "Cache-Control": "no-store" } });
 }

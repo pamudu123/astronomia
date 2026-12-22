@@ -56,10 +56,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/s/[code]">
   } else if (shared?.porondam?.match) {
     const { match } = shared.porondam;
     title = dict.share.anonPorondam;
-    description = `${fill(dict.share.summaryPorondam, {
+    description = `${match.summary_text} ${fill(dict.share.summaryPorondam, {
       passed: match.score.passed,
       total: match.score.total,
-    })}. ${match.summary_text}`;
+    })}.`;
   }
 
   return {

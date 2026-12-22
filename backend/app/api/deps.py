@@ -17,6 +17,8 @@ from app.store.feedback import FeedbackStore, postgres_feedback, sqlite_feedback
 from app.store.orders import OrderStore, postgres_orders, sqlite_orders
 from app.store.shares import PostgresShareStore, ShareStore, Store
 
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
 
 @lru_cache
 def _built_index(path: Path) -> Path:
@@ -84,7 +86,7 @@ Tokens = Annotated[TokenChecker | None, Depends(token_checker)]
 
 
 def supabase_admin(settings: Annotated[Settings, Depends(get_settings)]) -> SupabaseAdmin | None:
-    """Deletes users from Supabase Auth. None when the secret key is not set."""
+    """Checks current guest status and handles deletion. None without the secret key."""
     if not (settings.supabase_url and settings.supabase_secret_key):
         return None
     return SupabaseAdmin(settings.supabase_url, settings.supabase_secret_key)

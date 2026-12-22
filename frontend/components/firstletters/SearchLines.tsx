@@ -20,7 +20,7 @@ const WAKING = 25;
 
 /**
  * While the search runs: one line at a time about what it is checking, so a wait of several
- * seconds has something to read. The lines follow rules/first_letters_si_v1.yaml; change both
+ * seconds has something to read. The lines follow rules/first_letters_si_v2.yaml; change both
  * together. Only the stage sentence is announced: the lines change too often for a screen reader.
  */
 export function SearchLines({ t, range }: Props) {

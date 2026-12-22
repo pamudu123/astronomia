@@ -269,7 +269,12 @@ def access(
 
     A POST, so the birth details stay out of the address."""
     report_hash = input_hash(body.model_dump(mode="json"))
-    return _access(orders, session, body.kind, report_hash, country, settings)
+    result = _access(orders, session, body.kind, report_hash, country, settings)
+    if body.includes_child():
+        # Keep existing purchases and their PDF access. Child details cannot go to AI.
+        result.features = [f for f in result.features if f not in {"ai_reading", "ai_explain"}]
+        result.checkout = None
+    return result
 
 
 @router.post("/v1/coupons/apply", response_model=CouponQuote, dependencies=[Depends(same_site)])

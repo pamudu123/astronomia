@@ -20,9 +20,12 @@
     <div class="cover-foot">
       <p class="cover-tagline">{{ r.tagline }}</p>
       <p class="cover-made">{{ cover.made }}</p>
+      <p class="cover-made">{{ r.provisional }}</p>
     </div>
   </div>
 </section>
+{% else %}
+<p class="small soft">{{ r.provisional }}</p>
 {% endif %}
 
 {% block content %}{% endblock %}

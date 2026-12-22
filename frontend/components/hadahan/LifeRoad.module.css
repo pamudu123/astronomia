@@ -315,7 +315,7 @@
   padding: 8px 6px;
   border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 999px;
-  background: rgb(0 0 0 / 35%);
+  background: rgb(0 0 0 / 70%);
   backdrop-filter: blur(6px);
   transform: translateY(-50%);
   cursor: default;
@@ -323,7 +323,7 @@
 
 .step {
   order: 1;
-  color: rgb(255 255 255 / 80%);
+  color: #fff;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -363,6 +363,7 @@
 }
 
 .seg {
+  container-type: inline-size;
   position: absolute;
   top: 0;
   bottom: 0;
@@ -374,6 +375,14 @@
   font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
+}
+
+/* A slice can be just a few pixels. The selected period is named in the road and
+   slider value. Only print a second label where the full planet name fits. */
+@container (width < 6em) {
+  .seg > span {
+    display: none;
+  }
 }
 
 .seg_good {

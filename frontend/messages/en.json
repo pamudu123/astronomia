@@ -23,7 +23,7 @@
   "hero": {
     "tagline": { "sky": "The sky", "calculated": "calculated" },
     "title": "Your birth chart, read with clarity.",
-    "lead": "Your hadahan and porondam, worked out precisely and explained in plain Sinhala or English.",
+    "lead": "Make a birth chart (hadahan) or compare two charts for marriage (porondam). The rules are provisional.",
     "ctaHadahan": "Create my hadahan",
     "ctaPorondam": "Match two charts",
     "wheelLabel": "A slowly turning zodiac wheel with the twelve rashi named in Sinhala and planets in orbit"
@@ -167,7 +167,7 @@
       {
         "icon": "rules",
         "title": "Traditional rules",
-        "text": "The rules of Sinhala astrology, written down and tested."
+        "text": "Sidera’s rules are provisional. An astrologer has yet to verify them."
       },
       {
         "icon": "ai",
@@ -294,6 +294,7 @@
       "choose": "Use this time"
     },
     "errors": {
+      "childYear": "This personal year needs a saved full report. Child charts cannot be saved.",
       "missing": "Still needed: {fields}.",
       "failed": "We could not work out the chart. Please try again.",
       "notFound": "That place was not found. Please search again.",
@@ -320,6 +321,14 @@
       "lagnaMark": "Lagna"
     },
     "result": {
+      "marsReduction": "A reduction means an exception applies. Sidera applies it to the whole chart. Traditions differ.",
+      "marsGuide": "Kuja dosha describes where Mars sits in a chart. It cannot predict harm or decide a marriage.",
+      "checkDetails": "Check the birth details below before reading the chart.",
+      "checkTime": "Check the birth time",
+      "answer": "{lagna} was rising in the east at birth. The Moon was in {moon}, in quarter {pada} of the birth star {star}.",
+      "dashaOutside": "The calculation date falls outside the periods shown. Each period takes its name from a planet.",
+      "child": "This child’s chart is private. You can download it. Saving, sharing and AI are off.",
+      "forecastNote": "Sidera chose the themes for each house. This guidance is provisional.",
       "sample": "Your hadahan",
       "titleNamed": "{name}'s birth chart",
       "title": "Your birth chart",
@@ -346,8 +355,10 @@
       "star": "Star",
       "retrograde": "Retrograde",
       "dasha": "Dasha timeline",
-      "dashaLead": "The gold period is the one running now.",
-      "dashaNow": "Now: {main} main period, {sub} sub period.",
+      "dashaLead": "Dasha divides life into periods named after planets. Gold marks the main period when this chart was calculated.",
+      "dashaHidden": "Period dates are hidden to protect the birth details.",
+      "dashaShared": "When shared, the main period was {main} and the sub-period was {sub}.",
+      "dashaNow": "When calculated, the main period was {main} and the sub-period was {sub}.",
       "dashaSub": "Sub periods of the {main} main period",
       "road": {
         "load": {
@@ -356,8 +367,8 @@
           "retry": "Try again"
         },
         "title": "Life road",
-        "lead": "Your life periods drawn as a road: wide and bright in good times, narrow in hard times.",
-        "canvasLabel": "A night road running toward the horizon. Good years are wide and lit with lamps, hard years are narrow, dark and broken. Signposts mark major years.",
+        "lead": "The road shows life periods. Wider stretches suggest more support, narrower ones suggest taking care.",
+        "canvasLabel": "A night road with signposts. Light and width show how supportive Sidera rates each period.",
         "age": "age",
         "roadNow": "Road now",
         "words": {
@@ -403,7 +414,7 @@
         "legendCareful": "Careful period",
         "legendErashtaka": "Erashtaka",
         "legendLine": "The line rises in good going and dips in hard going",
-        "provisional": "How good or hard a stretch is drawn follows provisional rules, until a practising astrologer confirms them.",
+        "provisional": "Sidera chose how much weight to give each factor. The ups and downs are a provisional guide.",
         "ask": "Ask Astro",
         "questions": [
           "What should I focus on in this time?",
@@ -454,7 +465,7 @@
       "methodLabel": "Method",
       "changesAll": "Show all {count}",
       "changesFewer": "Show fewer",
-      "pageNote": "This is general guidance. It does not predict events, health or how long a life is. Some rules are still being checked with practising astrologers.",
+      "pageNote": "Sidera’s rules are provisional. An astrologer has yet to verify them. It does not predict events, health or how long a life is.",
       "detailsUsed": "Birth details",
       "detailsOffset": "{offset} on that date",
       "glance": "Your chart at a glance",
@@ -487,6 +498,7 @@
     "metaTitle": "Porondam: marriage matching from two charts · Sidera",
     "metaDescription": "Match two people's porondam from their birth details or birth stars. See each factor with its reason, with Rajju, Vedha and Kuja dosha shown on their own.",
     "form": {
+      "adults": "For a full match, both people must be 18 or older.",
       "eyebrow": "පොරොන්දම්",
       "title": "Match two charts",
       "lead": "Enter both people's birth details.",
@@ -515,6 +527,24 @@
       "notFound": "A place was not found. Please search again."
     },
     "result": {
+      "marsReduction": "A reduction means an exception applies. Sidera applies it to the whole chart. Traditions differ.",
+      "marsGuide": "Kuja dosha describes where Mars sits in a chart. It cannot predict harm or decide a marriage.",
+      "pointsGuide": "This counts how many checks agree. A score cannot predict a marriage.",
+      "essentialLink": "See both checks",
+      "legacyChecks": "This earlier report uses its original count. Open the checks below to see what was included.",
+      "exceptionPoints": "{count} points come from exceptions.",
+      "exceptionOne": "One point comes from an exception.",
+      "mediumPoint": "Medium counts as a full point.",
+      "missingEffect": "A missing Graha result can also affect Stree Deergha, the traditional check on the bride’s wellbeing.",
+      "missingChecks": "Dina (birth weekdays) and Graha (chart rulers) add no points without both sets of birth details. The Mars check also needs those details.",
+      "onlyChecked": "Only {count} checked",
+      "clearNext": "These are two traditional star checks. Read the reasons together before making a decision.",
+      "exceptionNext": "Traditions differ on this exception. Ask an astrologer to review it with you.",
+      "reviewNext": "The total cannot override an essential check that did not pass. Ask an astrologer to review it.",
+      "essentialException": "{name} passes only by an exception",
+      "essentialBoth": "Rajju and Vedha need review",
+      "essentialAttention": "{name} needs review",
+      "essentialClear": "Rajju and Vedha both pass",
       "title": "{bride} and {groom}",
       "agree": "of {total} agree",
       "scoreLabel": "{passed} of {total} factors agree",
@@ -539,7 +569,7 @@
       "reduced": "Present, but weaker",
       "kujaQuick": "Kuja dosha needs the full birth details of both people.",
       "guide": "This is a guide to the charts, not a decision. Share it with your family and your astrologer.",
-      "provisional": "These rules cover all 20 traditional factors and are provisional until a practising astrologer confirms them.",
+      "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
       "method": "Method: Lahiri ayanamsa · rule set {rules} · All 20 factors count, Rajju and Vedha too.",
       "again": "Try another match",
       "star": "{star} · {rashi}",
@@ -581,13 +611,16 @@
       "findDates": "Find ceremony dates"
     },
     "stars": {
-      "eyebrow": "නැකැත් පොරොන්දම්",
+      "medium": "partly agrees",
+      "exception": "counts by exception",
+      "quarter": "Pada (quarter of the star)",
+      "eyebrow": "Birth star matches",
       "indexTitle": "Which birth stars match yours?",
       "indexLead": "Choose a birth star (nakath) to see all 27 stars as partners, ranked by the porondam factors. No birth details are needed.",
       "metaIndexTitle": "Porondam by birth star: which nakath match · Sidera",
       "metaIndexDescription": "Choose any of the 27 birth stars and see which stars match it in porondam, with Rajju and Vedha shown for each.",
       "title": "{star}: which birth stars match",
-      "lead": "All 27 birth stars as partners for {star}, ranked by the porondam factors. Stars that pass both essential checks come first.",
+      "lead": "Choose whose star this is and its quarter. Open a match to see why the checks agree or differ.",
       "metaTitle": "{star} porondam: matching birth stars · Sidera",
       "metaDescription": "Which birth stars match {star} in porondam. All 27 stars ranked, with the factor count and the Rajju and Vedha checks for each.",
       "role": "This star belongs to",
@@ -596,7 +629,7 @@
       "roleNote": "Some points are counted from the bride's star, so the answer changes with who is who.",
       "sign": "Moon sign",
       "signOption": "{rashi} (pada {padas})",
-      "signNote": "{star} lies across two signs. The pada decides which one.",
+      "signNote": "Check your exact quarter of {star}. Even in one Moon sign, it can change the score.",
       "good": "Both essential checks pass",
       "poor": "An essential check does not pass",
       "poorLead": "Tradition treats Rajju and Vedha seriously, whatever the count.",
@@ -611,7 +644,7 @@
       "loading": "Working out the stars",
       "failed": "We could not load the stars. Please try again.",
       "retry": "Try again",
-      "provisional": "These rules are provisional until a practising astrologer confirms them. Birth stars alone do not cover lagna based checks such as Kuja dosha.",
+      "provisional": "Provisional rules. Only 18 of 20 factors can be checked from stars. Birth weekdays and rising signs need birth details. An exception counts as a pass here, but traditions differ.",
       "method": "Rule set {rules} · All 20 factors count, Rajju and Vedha too.",
       "all": "All 27 birth stars",
       "formLink": "Which birth stars match mine?",
@@ -640,8 +673,8 @@
     },
     "road": {
       "title": "Your road together",
-      "lead": "Both life roads side by side: {bride} on the left, {groom} on the right. They run apart before today and together after it. Each side is wide and lit where that person's going is good, narrow and broken where it is hard.",
-      "canvasLabel": "Two night roads running toward the horizon, one for each person. Each is wide and lit in good years and narrow, dark and broken in hard years. Signposts mark major years.",
+      "lead": "On the left is {bride} and on the right is {groom}. The roads join today. Sidera draws them wider where its rules suggest more support and narrower where they suggest care.",
+      "canvasLabel": "Two night roads with signposts. Light and width show how supportive Sidera rates each period for each person.",
       "mapLabel": "Position on the couple's road, by year",
       "ages": "{bride} {brideAge} · {groom} {groomAge}",
       "together": "Together",
@@ -681,6 +714,12 @@
       "askContext": "On our couple's road I am looking at {year}: the bride is in the {brideMain} main period and the groom is in the {groomMain} main period. {question}"
     },
     "wedding": {
+      "begin": "Begin at the start time or later, but before the end time. Read any cautions before you choose.",
+      "noTimes": "No times found for this search",
+      "found": "{count} possible times",
+      "one": "One possible time",
+      "localZone": "Local times for {zone}.",
+      "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
       "title": "Wedding nakath for this couple",
       "lead": "Good dates and times for the engagement, poruwa and homecoming, from both birth stars, each with the reason.",
       "range": "How far ahead",
@@ -693,7 +732,7 @@
       "ceremonies": "Ceremonies",
       "place": "Where the ceremonies take place",
       "unknownPlace": "That place could not be found. Please choose it again from the list.",
-      "placeHint": "Its sunrise and lagna are used. Colombo when left empty.",
+      "placeHint": "Choose a place for local sunrise and the rising sign. Leave blank for Colombo.",
       "noPlaces": "No places found",
       "find": "Find dates",
       "working": "Searching…",
@@ -708,7 +747,7 @@
       "pickOne": "Choose at least one ceremony.",
       "time": "{start} to {end}",
       "zone": "Times are in {zone} ({offset}).",
-      "facts": "{nakatha} · {thithi} · {lagna} lagna",
+      "facts": "The Moon’s star is {nakatha}. The lunar day is {thithi}. The rising sign (lagna) is {lagna}.",
       "why": "Why this date",
       "cautions": "Weaker points",
       "day": { "button": "Plan the rest of the day", "hide": "Hide the day plan", "working": "Working out the times…", "failed": "The day plan could not be worked out. Try again.", "title": "The rest of the day", "time": "{start} to {end}", "lagna": "Lagna {lagna}", "missing": "No good time was found for: {events}. Ask your astrologer." },
@@ -738,6 +777,9 @@
     "hidden": "Hidden",
     "notIncluded": "Not included",
     "fieldChart": "The chart: lagna, rashi, birth star, and each planet's sign, house and degree",
+    "fieldChartHidden": "Rising sign, Moon sign, birth star and planet placements without exact degrees",
+    "fieldDashaHidden": "Current life periods (dasha) without dates",
+    "inference": "Even with birth details hidden, the positions in a chart may help someone estimate a birth date. Share only with people you trust.",
     "fieldTimeCheck": "How much the chart depends on the exact birth time",
     "fieldDasha": "Life periods (dasha) with their dates",
     "fieldKuja": "The kuja dosha (Mars) check",
@@ -766,7 +808,7 @@
     "loading": "Opening the shared result…",
     "anonHadahan": "A hadahan",
     "anonPorondam": "A porondam match",
-    "summaryHadahan": "Lagna {lagna} · Rashi {rashi} · {star}",
+    "summaryHadahan": "Rising sign {lagna} · Moon sign {rashi} · Birth star {star}",
     "summaryPorondam": "{passed} of {total} factors agree",
     "whatsappText": "{title} on Sidera:",
     "metaHadahan": "Lagna {lagna} · Rashi {rashi}",
@@ -776,6 +818,9 @@
     "deletedText": "Nobody can open it now. Nothing from it is kept."
   },
   "saved": {
+    "provisional": "Provisional rules",
+    "openChecks": "Open to check Rajju and Vedha",
+    "salesRecord": "Sales records stay on file without the account link.",
     "save": "Save",
     "saving": "Saving…",
     "savedButton": "Saved",
@@ -816,7 +861,7 @@
     "deleteAll": "Delete all my saved reports",
     "deleteAllConfirm": "Delete every saved report? This cannot be undone.",
     "deleteAllYes": "Yes, delete everything",
-    "deletedAll": "Everything is deleted. Nothing from it is kept.",
+    "deletedAll": "Your saved reports have been deleted.",
     "banner": "Saved report",
     "back": "My reports",
     "goneTitle": "This report is not here",
@@ -853,18 +898,21 @@
     "keepNote": "Free reports are kept for 7 days. Paid reports are kept for as long as you have your account, on any device. Paid matches that share a bride or a groom can be compared, from the bottom of the match's page."
   },
   "paid": {
+    "detailOnly": "See every Kuja dosha rule and get the full PDF.",
     "title": "Get the full report",
     "leadHadahan": "Everything about this chart, kept in My reports.",
     "leadPorondam": "Everything about this match, kept in My reports.",
     "perReport": "for this report",
     "includes": {
+      "pdfOnly": "The full PDF with diagrams and checks. Length varies.",
+      "aiOff": "AI readings and Explain buttons are unavailable here.",
       "reading": "The full AI reading, chapter by chapter",
       "readingStars": "The full AI reading, from the two birth stars",
       "explain": "Explain buttons on every main place",
       "kuja": "Every Kuja dosha rule, in full",
       "deeper": "Deeper checks: Ashtakoota, Papa samya, Naga dosha, both navamsha charts, children, career and the good years to marry",
       "deeperStars": "The 36-point Ashtakoota count beside the 20 porondam",
-      "pdf": "The full PDF with the AI reading, about {pages} pages",
+      "pdf": "Full PDF. About {pages} pages with a sample reading. Length varies with the chapters.",
       "year": "Your own 2027, counted from this chart",
       "wedding": "Wedding nakath for this couple: engagement, poruwa and homecoming",
       "kept": "Kept in My reports, and on any device if you sign in"
@@ -958,6 +1006,9 @@
     }
   },
   "buy": {
+    "recovered": "Payment confirmed. Your report is in My reports.",
+    "unsaved": "{report} is open, but we could not save a copy. Download the PDF now or try saving again.",
+    "alreadyOpen": "{report} is open.",
     "title": "Buy the full report",
     "lead": "Check the report, add a code if you have one, and unlock it.",
     "loading": "Getting your order ready…",
@@ -1020,8 +1071,8 @@
     "test": {
       "title": "Test payment",
       "note": "This is a test page. No payment provider is connected yet, no money is taken and no card is asked for.",
-      "choose": "Choose how the payment should end.",
-      "approve": "Approve the test payment",
+      "choose": "Approving saves a copy in My reports if there’s room. It stays free until confirmed and expires within 7 days if unconfirmed. Keep this tab open until confirmation.",
+      "approve": "Approve the test payment and save",
       "decline": "Decline it",
       "cancel": "Cancel and go back",
       "deliveryLabel": "How the test provider tells the site",
@@ -1112,7 +1163,7 @@
       {
         "icon": "nothing",
         "title": "Nothing kept by default",
-        "text": "A chart or a match is worked out and shown to you. A copy is kept only if you press Save, unlock a full report or create a share link. Free saved reports are deleted after 7 days."
+        "text": "A copy is kept only when you save, approve a test payment and save, unlock a full report or create a share link. Free saved reports expire after 7 days."
       },
       {
         "icon": "share",
@@ -1157,8 +1208,8 @@
       {
         "title": "Full reports and coupons",
         "body": [
-          "A full report needs no sign in. It is kept in the guest account on this browser, or in your Google account if you continue with Google, until you delete it or the account. Real payment is not available yet: for now a full report can be unlocked only with a coupon code that makes it free, or with a test payment that takes no money where the site offers one.",
-          "When a coupon or a payment unlocks a report, we keep an order record: the kind of report, its price, the coupon, the amount paid and the time. A payment you start is noted the same way, and deleted with your account. Instead of the birth details it holds a one-way fingerprint of them, which cannot be turned back into the details. If you delete your account, the order record stays with no link to you.",
+          "A full report needs no sign in. It is kept in the guest account on this browser, or in your Google account if you continue with Google, until you delete it or the account. Real payment is not available yet: for now a full report can be unlocked only with a coupon code that makes it free, or with a test payment that takes no money where the site offers one. Approving a test payment saves a free copy first if there is room. Confirmation keeps that copy as a full report. An unconfirmed free copy still expires after 7 days.",
+          "When a coupon or a payment unlocks a report, we keep an order record: the kind of report, its price, the coupon, the amount paid and the time. A payment you start is noted the same way, and deleted with your account. The order includes a digital fingerprint that can identify the same report again. When you delete your account, we remove the account link from that record.",
           "We note the time of each wrong coupon code, to stop guessing. These notes are deleted with your account. Wrong codes are also counted for your network address, in the server's memory only, for an hour."
         ]
       },
@@ -1260,7 +1311,7 @@
       {
         "title": "Rules can differ",
         "body": [
-          "Traditions differ, so another astrologer may follow a slightly different rule. Official annual ritual times are shown apart from our own calculations."
+          "Sidera’s rules are provisional. An astrologer has yet to verify them. Traditions differ, so another astrologer may follow a slightly different rule. Official annual ritual times are shown apart from our own calculations."
         ]
       },
       {
@@ -1306,7 +1357,7 @@
         "title": "Saved reports, full reports and coupons",
         "body": [
           "A free saved report is deleted 7 days after you save it, and you can keep up to 20 at a time. A full report needs no sign in. It is kept on this browser, or in your Google account if you sign in, until you delete it or the account.",
-          "Payment is not available yet, so for now a full report can be unlocked only with a coupon code that makes it free. Each coupon has its own limits, such as an end date, the kinds of report it covers and how many times it can be used. Terms for paid reports will be added here before payment opens."
+          "You can unlock a report with a coupon that covers the whole price or, where offered, a test payment that takes no money. Each coupon has its own limits, such as an end date, the kinds of report it covers and how many times it can be used. Terms for paid reports will be added here before payment opens."
         ]
       },
       {
@@ -1401,7 +1452,7 @@
     "staying": "What stays",
     "rashiNote": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so the same houses apply to {lagna} as a Moon sign.",
     "rashiNoteAll": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so choose your Moon sign above instead of your lagna.",
-    "provisional": "This page shows where the planets move. It does not predict events.",
+    "provisional": "This page shows where the planets move. It does not predict events. Sidera chose the themes for each house. This guidance is provisional.",
     "method": "Lahiri ayanamsa, mean node. Times are Sri Lanka time (UTC+05:30).",
     "chooseLagna": "Choose your lagna",
     "otherLagnas": "The same change for the other lagnas",
@@ -1431,15 +1482,17 @@
     "homeLink": "{change} on {date}: what it means for your lagna"
   },
   "yearly": {
+    "tiedThemes": "These themes have the same highest total of days across all planets. {themes}.",
+    "topTheme": "The planets spend the most days in the part of the chart linked to {themes}.",
     "eyebrow": "වාර්ෂික පලාපල",
     "indexTitle": "{year} forecast by lagna",
-    "indexLead": "Which parts of life the slow planets visit in {year}, and when: home, work, marriage, money and more.",
+    "indexLead": "Your rising sign (lagna) is the sign on the eastern horizon at birth. Choose it or enter your birth details to see the themes for {year}.",
     "metaIndexTitle": "{year} forecast for each lagna · Sidera",
     "metaIndexDescription": "Where Saturn, Jupiter, Rahu and Ketu stay through {year} for each of the 12 lagnas, month by month, with every sign change in Sri Lanka time.",
     "title": "{year} forecast for {lagna} lagna",
     "metaTitle": "{year} forecast for {lagna} lagna · Sidera",
     "metaDescription": "Where Saturn, Jupiter, Rahu and Ketu stay through {year} for {lagna} lagna, month by month, with the date of every sign change.",
-    "lead": "The parts of life the slow planets visit in {year}, for {lagna} lagna.",
+    "lead": "Your rising sign (lagna) is the sign on the eastern horizon at birth.",
     "planetsTitle": "When, planet by planet",
     "barLabel": "{planet} through the year",
     "monthsLead": "The house each planet is in as the month begins. A dot marks a month with a sign change.",
@@ -1449,7 +1502,7 @@
     "open": "Read about this change",
     "rashiNote": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so the same houses apply to {lagna} as a Moon sign.",
     "rashiNoteAll": "Do you count from your Moon sign (rashi)? For gochara the houses are counted from the Moon sign, so choose your Moon sign instead of your lagna.",
-    "provisional": "This page shows where the planets stay. It does not predict events.",
+    "provisional": "Sidera chose these themes as a provisional guide. It does not predict events.",
     "method": "Lahiri ayanamsa, mean node. Dates are Sri Lanka time (UTC+05:30).",
     "otherLagnas": "The same year for the other lagnas",
     "all": "All 12 lagnas",
@@ -1484,7 +1537,7 @@
     "yoursOpen": "Open it",
     "notSure": "Not sure this is your lagna?",
     "areasTitle": "Parts of life this year",
-    "areasLead": "Where the slow planets spend the most time comes first. This shows where attention goes, not whether it is good or bad.",
+    "areasLead": "Use the dates to see which planets contribute. We add each planet’s days, even when they overlap. A longer stay is neither good nor bad.",
     "areas": [
       "You and new beginnings",
       "Family and savings",
@@ -1516,6 +1569,7 @@
     "monthsMore": "Houses month by month"
   },
   "avurudu": {
+    "provisional": "Sidera’s calculations are provisional. Follow the published ritual times where listed.",
     "eyebrow": "අලුත් අවුරුදු නැකත්",
     "indexTitle": "Sinhala and Tamil New Year nakath",
     "indexLead": "The official Avurudu nakath for each year, in Sri Lanka time and on your own clock wherever you live.",
@@ -1566,6 +1620,7 @@
     "ourTitle": "Our calculation"
   },
   "nakath": {
+    "noSunset": "Sunrise is at {time}. There is no sunset available to calculate Rahu kalaya.",
     "eyebrow": "දිනපතා නැකත්",
     "title": "Today's nakath",
     "dateTitle": "Nakath for {date}",
@@ -1584,7 +1639,7 @@
     "next": "Next day",
     "sunrise": "Sunrise",
     "sunset": "Sunset",
-    "noSunrise": "The Sun does not rise here on this day.",
+    "noSunrise": "There is no sunrise here on this date, so Rahu kalaya cannot be calculated.",
     "rahu": "Rahu kalaya",
     "weekday": "Day",
     "thithi": "Thithi",
@@ -1595,7 +1650,7 @@
     "untilDay": "until {time}, {date}",
     "from": "from {time}",
     "fromDay": "from {time}, {date}",
-    "provisional": "Times are to the minute, as Sri Lankan almanacs print them.",
+    "provisional": "Times are to the minute, as Sri Lankan almanacs print them. Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "loading": "Working out the day",
     "failed": "We could not load this day. Please try again.",
     "unavailable": "The service is not answering right now. It may be starting up. Your details are kept: please try again in a minute.",
@@ -1646,13 +1701,15 @@
     }
   },
   "babyNames": {
+    "nextLetter": "Try this starting sound in a name you like. You can explore names below.",
+    "sameLetter": "The starting letter stays the same within 15 minutes either side of this time.",
     "eyebrow": "නම් අකුරු",
     "title": "Baby name letters from the birth star",
-    "lead": "Enter the baby's birth details to find the birth star (nakatha), its pada and the starting letter tradition gives for it. Or open a star below.",
+    "lead": "The Moon’s position at birth gives a birth star. Each star has four quarters (padas), each with a suggested letter.",
     "metaTitle": "Baby name letters by birth star (nakatha) · Sidera",
     "metaDescription": "Find the starting letter for a baby's name from the birth time: nakatha, pada, Moon sign and lagna, with the letters for all 27 stars in Sinhala and English.",
     "formTitle": "Letters from the birth time",
-    "formLead": "The Moon's star and pada at the moment of birth give the letter. Birth details are used for this result and are not saved.",
+    "formLead": "Use the birth time and place, or choose a star below. We don’t save these birth details.",
     "submit": "Find the letters",
     "working": "Working out the letters",
     "useSaved": "Use the saved birth details",
@@ -1660,9 +1717,9 @@
     "letter": "Starting letter",
     "letterFor": "{star}, pada {pada}",
     "star": "Birth star",
-    "pada": "Pada",
+    "pada": "Star quarter (pada)",
     "rashi": "Moon sign",
-    "lagna": "Lagna",
+    "lagna": "Rising sign (lagna)",
     "weekday": "Day",
     "timezone": "Birth time in {timezone} ({offset})",
     "timeCheck": "Birth time check",
@@ -1670,8 +1727,8 @@
     "others": "Other sources give: {letters}",
     "allPadas": "All four padas of {star}",
     "yourPada": "This birth",
-    "extraTitle": "Letters some families also use",
-    "extraLead": "Some families also look at the lagna or the weekday. The birth star letter comes first.",
+    "extraTitle": "Other letters your family may use and chart details",
+    "extraLead": "Some families also use the rising sign or birth weekday. The main letter above follows the birth star.",
     "lagnaLetters": "{lagna} lagna",
     "weekdayLetters": "{weekday}",
     "again": "Another birth",
@@ -1684,13 +1741,13 @@
     "indexTitle": "Letters for every birth star",
     "indexLead": "Open a star to see its four padas. No birth details needed.",
     "starTitle": "{star}: baby name letters",
-    "starLead": "The four padas of {star}, each with its starting letter and Moon sign. No birth details needed.",
+    "starLead": "Each of the four quarters (padas) of {star} has a suggested starting letter. No birth details needed.",
     "metaStarTitle": "{star} nakatha baby name letters: {letters} · Sidera",
     "metaStarDescription": "Starting letters for a baby born in {star} nakatha: {letters}. Pada by pada, in Sinhala and English, with the Moon sign.",
     "whichPada": "Which pada? It depends on the exact birth time. Enter the birth details to find it.",
     "findOwn": "Find the letter from a birth time",
     "all": "All 27 stars",
-    "provisional": "Where Sri Lankan sources differ, we use the letter most of them give and show the others.",
+    "provisional": "Where Sri Lankan sources differ, we show the most common letter and list alternatives. In a tie we follow the almanac. These rules are provisional and await an astrologer’s review.",
     "method": "Table {rules}",
     "footer": "Baby name letters",
     "homeLink": "Baby name letters from the birth star",
@@ -1732,6 +1789,7 @@
   },
   "guardian": {
     "consent": {
+      "hadahan": "I am this child’s parent or legal guardian. I agree to Sidera using these birth details for this calculation.",
       "babyNames": "I am this child's parent or legal guardian and consent to Sidera using these birth details to work out the name letters.",
       "firstLetters": "I am this child's parent or legal guardian and consent to Sidera using these birth details to find first letters ceremony times."
     },
@@ -1740,9 +1798,15 @@
     "error": "Tick this box to continue. A parent or legal guardian has to agree first."
   },
   "firstLetters": {
+    "begin": "Begin at the start time or later, but before the end time. Read any cautions before you choose.",
+    "noTimes": "No times found for this search",
+    "found": "{count} possible times",
+    "one": "One possible time",
+    "localZone": "Local times for {zone}.",
+    "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "eyebrow": "අකුරු කියවීම",
     "title": "First letters ceremony nakath",
-    "lead": "Good dates and times for a child's first letters (akuru kiyaweema), from the child's birth star and the place of the ceremony. Each time says why it was chosen.",
+    "lead": "Find a time for a child’s first reading lesson (akuru kiyaweema). Use birth details or a known birth star.",
     "metaTitle": "Akuru kiyaweema nakath: first letters ceremony times · Sidera",
     "metaDescription": "Find good dates and times for a child's first letters ceremony (akuru kiyaweema) from the birth star, for 1, 3 or 6 months, in your own time zone.",
     "childTitle": "The child",
@@ -1760,7 +1824,7 @@
     "childSummary": "Born {date} at {time}, {place}",
     "change": "Change",
     "star": "Birth star",
-    "pada": "Pada",
+    "pada": "Quarter of the star (pada)",
     "birthDate": "Date of birth (for the age, optional)",
     "searchTitle": "Find dates",
     "range": "How far ahead",
@@ -1771,7 +1835,7 @@
     },
     "place": "Where the ceremony takes place",
     "unknownPlace": "That place could not be found. Please choose it again from the list.",
-    "placeHint": "Its sunrise and lagna are used, and times are shown in its time zone. Colombo when left empty.",
+    "placeHint": "Choose a place for local sunrise and the rising sign. Leave blank for Colombo.",
     "noPlaces": "No places found",
     "find": "Find dates",
     "working": "Searching",
@@ -1796,7 +1860,7 @@
     "rangeText": "Searched {first} to {last}.",
     "zone": "Times are in {zone} ({offset}).",
     "time": "{start} to {end}",
-    "facts": "{nakatha} · {thithi} · {lagna} lagna · {tara}",
+    "facts": "The Moon’s star is {nakatha}. The lunar day is {thithi}. The rising sign (lagna) is {lagna}. The link to the child’s birth star (tara) is {tara}.",
     "why": "Why this time",
     "cautions": "Weaker points",
     "failed": "We could not search. Please try again.",
@@ -1856,25 +1920,30 @@
       "failed": "The search could not be done. Please try again."
     },
     "results": {
+      "check": "The hadahan checks 5 and 15 minutes either side of the estimated time. A wider range needs a separate check.",
+      "estimate": "These times fit the drawing. Check the date and place against family records. Each range ends just before the end time shown.",
+      "limits": "Search limits {first} to {last}.",
+      "dates": "Search dates from {first} through {last}.",
+      "missingPlace": "Colombo could not be loaded for the next form. Try again and choose the birthplace from the list.",
       "title": "{count} possible births",
       "titleOne": "1 possible birth",
       "impossibleTitle": "This drawing cannot happen",
-      "where": "Times are for {place} ({offset}). Searched {first} to {last}.",
+      "where": "Local times for {place}.",
       "placeChosen": "the place given",
-      "exact": "Fits exactly",
-      "near": "Fits near an edge",
-      "length": "A window of {length}.",
+      "exact": "Drawn positions match",
+      "near": "Close to a box edge",
+      "length": "Duration {length}",
       "minutes": "{value} minutes",
       "hours": "about {value} hours",
-      "star": "Birth star {star}, pada {pada}",
-      "starUntil": "{star}, pada {pada}, until {until}",
-      "provisional": "A birth near the edge of a window may fall just outside it.",
+      "star": "Birth star {star}, quarter (pada) {pada}",
+      "starUntil": "{star}, quarter (pada) {pada}, until {until}",
+      "provisional": "Sidera’s rules are provisional and await an astrologer’s review. Older methods can shift the edges of a range.",
       "again": "Change the drawing",
       "openHadahan": "Open as a hadahan",
       "asBride": "Use as the bride",
       "asGroom": "Use as the groom",
-      "middle": "The forms use the middle of this window, {time}. The hadahan's birth time check shows what may change inside it.",
-      "sharedStar": "Every match has the birth star {star}, pada {pada}. That is enough for a birth star porondam match.",
+      "middle": "The forms use the middle of this window, {time}. Treat it as an estimate.",
+      "sharedStar": "Every match has the birth star {star}, pada {pada}. This quarter of the star is enough for a birth star match.",
       "starAsBride": "Match this star as the bride",
       "starAsGroom": "Match this star as the groom"
     },
@@ -1935,17 +2004,17 @@
         "lagna": "Lagna",
         "rashi": "Rashi",
         "nakath": "Nakath",
-        "period": "Life period now",
+        "period": "Life period at calculation",
         "pillarLagna": "How you meet the world",
         "pillarRashi": "Your mind and feelings",
         "pillarStar": "The star you were born under",
-        "pillarPeriod": "The life period you are in now",
+        "pillarPeriod": "The period this chart was calculated for",
         "starPada": "{star}, pada {pada}",
         "periodNow": "{main}, {sub} sub-period",
         "house": "House {number}",
         "today": "Today",
         "wheelNote": "Each planet where it stood at birth. The lagna is on the left; signs and houses run anticlockwise from it.",
-        "barNote": "From birth: each life period as wide as it is long. Gold is running now; ages under the bar.",
+        "barNote": "Each bar shows the length of a period from birth. Gold marks the period at calculation. Ages appear below.",
         "marsWhere": "Where Mars sits",
         "marsPoint": "From {point}: house {house}",
         "counts": "counts",
@@ -2110,6 +2179,8 @@
         "open": "Open the full day"
       },
       "stars": {
+        "exception": "{name} counts by exception",
+        "quarters": "quarter {padas}",
         "title": "Best matches for {star}, quarter {pada}",
         "factors": "{agree} of {total} factors agree",
         "passes": "passes",
@@ -2178,10 +2249,11 @@
     }
   },
   "litha": {
+    "provisional": "Sidera’s rules are provisional. An astrologer has yet to verify them.",
     "eyebrow": "ලිත",
     "indexTitle": "Litha calendar",
     "title": "{month} litha calendar",
-    "lead": "Every day of the month at a glance: the nakatha and thithi at sunrise, Rahu kalaya and the poya days, worked out for Colombo time.",
+    "lead": "Choose a day for Colombo times. The star and lunar day are for sunrise. Rahu marks when tradition says to avoid important starts.",
     "metaTitle": "{month} litha: nakath, Rahu kalaya and poya days",
     "metaDescription": "A Sinhala litha calendar for {month}: the nakatha and thithi each day, Rahu kalaya and poya days, worked out for Colombo time.",
     "previous": "Previous month",

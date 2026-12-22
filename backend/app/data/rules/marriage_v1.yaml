@@ -95,8 +95,7 @@ ashtakoota:
   # Bhakoot: the two Moon signs counted from each other. These pairs score 0, the rest 7.
   bhakoot_bad: [[2, 12], [5, 9], [6, 8]]
   # Nadi: the same group scores 0, different groups 8.
-  # The usual guide (AstroSage, Astrotalk, hindutone): under 18 is not recommended, 18 to 24
-  # acceptable, 25 or more good.
+  # Sidera's bands include half-points. Scores from 18 to under 25 are partial.
   enough: 18
   good_from: 25
 

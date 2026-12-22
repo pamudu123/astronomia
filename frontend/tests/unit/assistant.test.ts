@@ -82,10 +82,21 @@ describe("matchContext", () => {
     expect(s.factors_agreeing.filter((f) => f.medium)).toHaveLength(1);
   });
 
+  it("names unchecked factors separately from counted exceptions for the explanation", () => {
+    const current = matchContext(quickResult, labels, "en").result;
+    expect(current).toMatchObject({ checked: 18, points_by_exception: 2 });
+    const older = structuredClone(quickResult);
+    older.match!.score.total = 16;
+    for (const factor of older.match!.factors) delete (factor as { checked?: boolean }).checked;
+    const saved = matchContext(older, labels, "en").result;
+    expect(saved).not.toHaveProperty("checked");
+    expect(saved).not.toHaveProperty("points_by_exception");
+  });
+
   it("tells a quick match apart, with no Mars check", () => {
     const s = summary(quickResult);
     expect(s.quick_match).toBe(true);
-    expect(s.mars_check).toBe("not checked: only the Mars check needs full birth details for both people");
+    expect(s.mars_check).toBe("not checked: the Mars check needs full birth details for both people");
     expect(s.factors_not_checked.length).toBeGreaterThan(0);
     expect(summary(fullResult).quick_match).toBe(false);
   });
@@ -132,5 +143,31 @@ describe("matchContext", () => {
     expect(s.essential_checks.find((f) => f.id === "rajju")!.medium).toBe(true);
     // A result saved before the field existed has no softening, and says nothing about it.
     expect(JSON.stringify(summary(fullResult))).not.toContain("softened_by");
+  });
+});
+
+it("keeps each warning with the correct partner without sending the birth time", () => {
+  const result = {
+    ...fullResult,
+    bride: { ...fullResult.bride!, time_check: {
+      stable: false, reason: "The birth star may change.",
+      lagna_changes_within: null, nakshatra_changes_within: 15, pada_changes_within: 15,
+    } },
+  };
+  const context = summary(result);
+  expect(context.bride.birth_time_check).toBe("The birth star may change.");
+  expect(JSON.stringify(context)).not.toContain("nakshatra_changes_within");
+  expect(summary(quickResult).bride.birth_time_check).toBeUndefined();
+});
+
+it("keeps each person's Mars reduction with the result Astro will explain", () => {
+  const match = structuredClone(fullResult);
+  match.kuja!.bride.reduced = true;
+  match.kuja!.groom.reduced = false;
+  expect(summary(match).mars_check).toMatchObject({
+    bride: match.kuja!.bride.present,
+    bride_reduced: true,
+    groom: match.kuja!.groom.present,
+    groom_reduced: false,
   });
 });

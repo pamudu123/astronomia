@@ -1,6 +1,6 @@
 # Kuja dosha rules, version 2.
 #
-# Confirmed by a practising astrologer. Sources disagree on the house list and on
+# Provisional. No practitioner has verified these rules. Sources disagree on the house list and on
 # cancellations (see docs/03-porondam-domain-notes.md).
 # Every result carries this version and the provisional flag.
 #
@@ -16,7 +16,7 @@
 # lagna Kataka/Simha rule; the Daily Mirror gives own sign, Makara, Simha and Jupiter's aspect.
 
 version: kuja_v2
-provisional: false
+provisional: true
 
 # Mars in one of these houses, counted from each point, counts as Kuja dosha.
 # Raman counts only 2, 4, 7, 8 and 12, weakest from the lagna and strongest from Venus. The

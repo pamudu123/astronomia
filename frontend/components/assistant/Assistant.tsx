@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { onAccountChange } from "@/lib/account";
 import type { PageContext } from "@/lib/assistant/context";
 import { type HeldVisuals, type PageVisuals, offers } from "@/lib/assistant/pageVisuals";
 import type { Locale } from "@/lib/i18n";
@@ -95,6 +96,15 @@ export function Assistant({
   const notice = useMemo(() => ({ t: t.notice, lang }), [t.notice, lang]);
   // The paid report open on the page, whose own questions the chat uses (docs/21).
   const [report, setReport] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  useEffect(
+    () => onAccountChange(() => {
+      setRevision((n) => n + 1);
+      setVisuals({ held: new Map(), now: null });
+      setReport(null);
+    }),
+    [],
+  );
   return (
     <ChatReportSetter value={setReport}>
       <PageContextSetter value={set}>
@@ -104,7 +114,7 @@ export function Assistant({
               <ExplainText value={t.explain}>{children}</ExplainText>
             </AssistantOn>
             <HeldVisualsContext value={visuals.held}>
-              <Chat lang={lang} t={t} tools={tools} page={page} report={report} />
+              <Chat key={revision} lang={lang} t={t} tools={tools} page={page} report={report} />
             </HeldVisualsContext>
           </NoticeText>
         </PageVisualsSetter>

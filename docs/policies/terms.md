@@ -10,7 +10,7 @@ Sidera is operated by [legal operator and trading name, registration number if a
 
 ## What you receive
 
-Sidera calculates hadahan, porondam, nakath, name letters and related results using astronomical positions and the traditional rules identified on the relevant page. The result depends on the date, time, location, time-zone history and method. A small change in recorded birth time can change some results. Traditions differ. A rule marked provisional is awaiting practitioner review and may change. Annual official ritual times are identified separately from our calculated results.
+Sidera calculates hadahan, porondam, nakath, name letters and related results using astronomical positions and the traditional rules identified on the relevant page. The result depends on the date, time, location, time-zone history and method. A small change in recorded birth time can change some results. Traditions differ. Sidera’s rules are provisional, await practitioner review and may change. Annual official ritual times are identified separately from our calculated results.
 
 ## How to use a reading
 

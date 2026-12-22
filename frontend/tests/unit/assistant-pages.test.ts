@@ -79,6 +79,24 @@ describe("chartContext", () => {
     expect(oddSummary.life_period.next).toBeUndefined();
   });
 
+  it("distinguishes an earlier saved or shared life period from today in chat and the reading", () => {
+    const snapshots = [
+      chartContext(chart, labels, "en", false, true),
+      chartReadingContext(chart, labels, "en", false, true),
+      chartContext(chart, labels, "en", true),
+      chartReadingContext(chart, labels, "en", true),
+    ];
+    for (const snapshot of snapshots) {
+      const period = (snapshot.result as { life_period: Record<string, unknown> }).life_period;
+      expect(period).toMatchObject({
+        at_calculation: labels.planet[chart.dasha!.current[0].lord].name,
+        sub_until: chart.dasha!.current[1].end,
+      });
+      expect(period).not.toHaveProperty("now");
+      for (const detail of birthDetails(chart)) expect(JSON.stringify(snapshot)).not.toContain(detail);
+    }
+  });
+
   it("marks someone else's shared chart", () => {
     expect(chartContext(chart, labels, "en", true).shared).toBe(true);
   });
@@ -208,7 +226,7 @@ describe("other pages", () => {
     const summary = avuruduContext(avurudu2028 as unknown as Avurudu, "en").result as AvuruduSummary;
     expect(summary.year).toBe(2028);
     expect(summary.time_zone_shown).toBe("Asia/Colombo");
-    expect(summary.calculated.new_year_dawn).toEqual({ sri_lanka: "21:44 on 2028-04-13" });
+    expect(summary.calculated.new_year_dawn).toEqual({ sri_lanka: "21:45 on 2028-04-13" });
     expect(summary.official).toBe("no official list published for this year yet");
   });
 

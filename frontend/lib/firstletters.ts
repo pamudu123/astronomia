@@ -13,7 +13,7 @@ export type FirstLetters = components["schemas"]["FirstLettersResponse"];
 export type FirstLettersSuggestion = FirstLetters["suggestions"][number];
 export type Months = 1 | 3 | 6;
 
-/** Must match search_months in backend/app/data/rules/first_letters_si_v1.yaml. */
+/** Must match search_months in backend/app/data/rules/first_letters_si_v2.yaml. */
 export const MONTHS: Months[] = [1, 3, 6];
 
 /** The child: full birth details, or a birth star and pada (with the birth date if known). */
@@ -27,7 +27,12 @@ export type FirstLettersOptions = { months: Months; placeId?: number; guardianCo
  * The child's birth details go in the body of a POST, never in the URL. The backend refuses
  * them, and a birth date, without a guardian's consent.
  */
-export async function fetchFirstLetters(child: Child, options: FirstLettersOptions, lang: Locale): Promise<FirstLetters> {
+export async function fetchFirstLetters(
+  child: Child,
+  options: FirstLettersOptions,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<FirstLetters> {
   const body =
     child.mode === "full"
       ? { child: child.request }
@@ -45,7 +50,7 @@ export async function fetchFirstLetters(child: Child, options: FirstLettersOptio
       ...(options.placeId ? { place_id: options.placeId } : {}),
       lang,
     }),
-    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+    signal,
   });
   await ensureOk(response);
   return (await response.json()) as FirstLetters;

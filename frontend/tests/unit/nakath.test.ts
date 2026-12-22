@@ -113,3 +113,9 @@ describe("litha months", () => {
     expect(urls.some((url) => url.endsWith("/si/tools"))).toBe(true);
   });
 });
+
+it("rejects dates that JavaScript would silently move into another month", () => {
+  expect(isIsoDate("2024-02-29")).toBe(true);
+  expect(isIsoDate("2027-02-29")).toBe(false);
+  expect(isIsoDate("2027-04-31")).toBe(false);
+});

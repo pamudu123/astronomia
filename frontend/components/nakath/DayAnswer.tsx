@@ -1,26 +1,31 @@
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { dayBar, rahuAdvice } from "@/lib/dayAdvice";
 import { fill } from "@/lib/hadahan";
-import type { Panchanga } from "@/lib/nakath";
+import type { Locale } from "@/lib/i18n";
+import type { LocalTime, Panchanga } from "@/lib/nakath";
 import { useNow } from "@/lib/useNow";
 
 import styles from "./Day.module.css";
+import { localDate } from "./format";
 
 /** The answer first: when to start important things, then daylight drawn as a bar. */
-export function DayAnswer({ t, shown }: { t: Dictionary["nakath"]; shown: Panchanga }) {
+export function DayAnswer({ t, shown, lang }: { t: Dictionary["nakath"]; shown: Panchanga; lang: Locale }) {
   const now = useNow();
-  const advice = rahuAdvice(shown, now);
+  const timing = rahuAdvice(shown, now);
   const bar = dayBar(shown, now);
 
-  if (!advice || !bar || !shown.sunrise || !shown.sunset) {
+  if (!timing || !bar || !shown.sunrise || !shown.sunset || !shown.rahu_kalaya) {
     return (
       <section className={styles.answer} data-card="rahu">
         <h2 className={`display ${styles.headline}`}>{t.rahu}</h2>
-        <p>{t.noSunrise}</p>
+        <p>{!shown.sunrise ? t.noSunrise : !shown.sunset ? fill(t.noSunset, { time: shown.sunrise.clock }) : t.failed}</p>
       </section>
     );
   }
-  const [sunrise, sunset] = [shown.sunrise.clock, shown.sunset.clock];
+  const when = (value: LocalTime) =>
+    value.date === shown.date ? value.clock : value.clock + " (" + localDate(value, lang) + ")";
+  const [sunrise, sunset] = [when(shown.sunrise), when(shown.sunset)];
+  const advice = { ...timing, start: when(shown.rahu_kalaya.start), end: when(shown.rahu_kalaya.end) };
   return (
     <section className={styles.answer} data-card="rahu" data-state={advice.state}>
       <h2 className={`display ${styles.headline}`}>{fill(t.day[advice.state], advice)}</h2>

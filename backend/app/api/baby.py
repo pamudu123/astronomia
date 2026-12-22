@@ -2,7 +2,7 @@
 
 A star page needs no birth details, so it is a GET that browsers and caches may keep.
 The letters for a birth take the birth details in a POST body, never in the address.
-The table is confirmed by a practising astrologer: see docs/12-baby-rules.md.
+The table is provisional. See docs/12-baby-rules.md.
 """
 
 import zoneinfo
@@ -19,7 +19,7 @@ from app.api.panchanga import CACHE, offset_label
 from app.api.timeresolve import TimeResolveResponse
 from app.engine import babynames, names
 from app.engine.chart import compute_chart
-from app.engine.panchanga import WEEKDAYS, Place, sinhala_day
+from app.engine.panchanga import WEEKDAYS, Place, day_panchanga, sinhala_day
 from app.engine.porondam import star_point
 from app.engine.zodiac import DEGREES_PER_NAKSHATRA, DEGREES_PER_PADA, NAKSHATRA, RASHI
 from app.explain.labels import Lang, labels
@@ -190,10 +190,13 @@ def letters_for_birth(body: BabyLettersRequest, db: PlacesDb) -> BabyLettersResp
     result = compute_chart(EPHEMERIS, birth.utc, birth.latitude, birth.longitude)
     moon, lagna = result.moon, result.lagna
     star = NAKSHATRA[moon.nakshatra]
-    day = sinhala_day(EPHEMERIS, birth.utc, Place(birth.latitude, birth.longitude, timezone))
+    place = Place(birth.latitude, birth.longitude, timezone)
+    day = sinhala_day(EPHEMERIS, birth.utc, place)
     weekday = WEEKDAYS[day.weekday()]
     local = birth.utc.astimezone(zone)
-    if day != local.date():
+    if day_panchanga(EPHEMERIS, local.date(), place).sunrise is None:
+        day_note = text["day_no_sunrise"].format(weekday=table["weekday"][weekday])
+    elif day != local.date():
         day_note = text["day_before_sunrise"].format(weekday=table["weekday"][weekday])
     else:
         day_note = text["day_after_sunrise"].format(weekday=table["weekday"][weekday])

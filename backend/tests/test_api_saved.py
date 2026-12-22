@@ -105,6 +105,8 @@ def test_save_a_match(me: TestClient) -> None:
         "groom": "Kasun",
         "passed": 14,
         "total": 20,
+        "checked": 20,
+        "essential": {"rajju": "passed", "vedha": "passed"},
         "mode": "full",
     }
     body = me.get(f"/v1/saved/{created['id']}").json()
@@ -392,7 +394,7 @@ def test_new_guests_are_rate_limited(client: TestClient) -> None:
 
 def test_an_unresolved_clock_change_is_refused(me: TestClient) -> None:
     london = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,
@@ -437,8 +439,9 @@ def test_a_guest_who_links_google_keeps_their_reports(client: TestClient) -> Non
     google = browser(client, user, anonymous=False)  # the same Supabase user, after linking
     assert google.get("/v1/me").json() == {"kind": "google", "saved": 1}
     assert google.get(f"/v1/saved/{item}").status_code == 200
-    # An old guest token still in use somewhere does not turn the account back into a guest.
-    assert browser(client, user).get("/v1/me").json()["kind"] == "google"
+    # The old token must neither read the account nor turn it back into a guest.
+    assert browser(client, user).get("/v1/me").status_code == 401
+    assert google.get("/v1/me").json() == {"kind": "google", "saved": 1}
 
 
 def test_without_supabase_nobody_can_sign_in(client: TestClient) -> None:
@@ -468,3 +471,35 @@ def production(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 def test_production_needs_postgresql() -> None:
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         create_app()
+
+
+@pytest.mark.parametrize("role", ["bride", "groom"])
+def test_one_star_only_makes_a_saved_quick_match(me: TestClient, role: str) -> None:
+    request = porondam()
+    request["match"][role] = {"name": "S", "nakshatra": "ashwini", "pada": 1}
+    created = save(me, request)
+    listed = me.get("/v1/saved").json()["reports"][0]
+    detail = me.get(f"/v1/saved/{created['id']}").json()
+    assert detail["porondam_result"]["kuja"] is None
+    for card in (created, listed, detail):
+        assert card["porondam"]["mode"] == "quick"
+
+
+def test_match_card_includes_the_recorded_essential_checks(me: TestClient) -> None:
+    body = {
+        "kind": "porondam",
+        "match": {
+            "bride": {"nakshatra": "ashwini", "pada": 1},
+            "groom": {"nakshatra": "jyeshtha", "pada": 1},
+        },
+    }
+    created = save(me, body)
+    for card in (
+        created,
+        me.get("/v1/saved").json()["reports"][0],
+        me.get(f"/v1/saved/{created['id']}").json(),
+    ):
+        match = card["porondam"]
+        assert match["passed"] == 13
+        assert match["essential"] == {"vedha": "failed", "rajju": "exception"}
+        assert match["checked"] == 18

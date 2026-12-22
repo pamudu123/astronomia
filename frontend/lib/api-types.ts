@@ -641,6 +641,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Full Result
+         * @description Rebuild the complete report only for the account and inputs entitled to it.
+         */
+        post: operations["full_result_v1_reports_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/pdf": {
         parameters: {
             query?: never;
@@ -1257,6 +1277,8 @@ export interface components {
              * @enum {string}
              */
             grade: "good" | "medium" | "attention";
+            /** Possible Totals */
+            possible_totals?: number[] | null;
         };
         /** Ask */
         Ask: {
@@ -1601,7 +1623,7 @@ export interface components {
         /** ChaptersIn */
         ChaptersIn: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /**
              * Language
              * @enum {string}
@@ -1681,11 +1703,15 @@ export interface components {
             name: string;
             /** Passed */
             passed: boolean;
+            /** Medium */
+            medium: boolean;
+            /** Softened By */
+            softened_by: string[];
         };
         /** Checkout */
         Checkout: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /** Code */
             code?: string | null;
         };
@@ -2294,6 +2320,11 @@ export interface components {
              */
             name: string;
         };
+        /** FullResult */
+        FullResult: {
+            hadahan?: components["schemas"]["HadahanResponse"] | null;
+            porondam?: components["schemas"]["PorondamResponse"] | null;
+        };
         /**
          * GlanceRow
          * @description One row of the at-a-glance panel. `grade` is None for a part read without a grade
@@ -2372,12 +2403,12 @@ export interface components {
              * @default
              */
             name: string;
-            birth: components["schemas"]["HadahanRequest"];
+            birth: components["schemas"]["HadahanRequest-Input"];
             /** Reading */
             reading?: components["schemas"]["ReadingChapter"][];
         };
         /** HadahanReport */
-        HadahanReport: {
+        "HadahanReport-Input": {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -2388,10 +2419,63 @@ export interface components {
              * @default
              */
             name: string;
-            birth: components["schemas"]["HadahanRequest"];
+            birth: components["schemas"]["HadahanRequest-Input"];
+        };
+        /** HadahanReport */
+        "HadahanReport-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "hadahan";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            birth: components["schemas"]["HadahanRequest-Output"];
         };
         /** HadahanRequest */
-        HadahanRequest: {
+        "HadahanRequest-Input": {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Time
+             * Format: time
+             */
+            time: string;
+            /**
+             * Place Id
+             * @description A place id from /v1/places
+             */
+            place_id?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Timezone
+             * @description Needed with latitude and longitude
+             */
+            timezone?: string | null;
+            /** Fold */
+            fold?: (0 | 1) | null;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "si" | "en";
+            /** As Of */
+            as_of?: string | null;
+            /** Guardian Consent */
+            guardian_consent?: boolean | null;
+        };
+        /** HadahanRequest */
+        "HadahanRequest-Output": {
             /**
              * Date
              * Format: date
@@ -2519,6 +2603,7 @@ export interface components {
         };
         /** KendaraMatchOut */
         KendaraMatchOut: {
+            middle?: components["schemas"]["LocalTimeOut"] | null;
             start: components["schemas"]["LocalTimeOut"];
             end: components["schemas"]["LocalTimeOut"];
             /** Minutes */
@@ -2558,6 +2643,8 @@ export interface components {
             year_to?: number | null;
             /** Date */
             date?: string | null;
+            /** Guardian Consent */
+            guardian_consent?: boolean | null;
             /** Nakshatra */
             nakshatra?: string | null;
             /** Place Id */
@@ -2604,6 +2691,11 @@ export interface components {
              * Format: date
              */
             last: string;
+            /**
+             * Through
+             * @description Last local date in the requested interval, if non-empty.
+             */
+            through?: string | null;
             /**
              * Matches
              * @default []
@@ -3261,6 +3353,10 @@ export interface components {
              * @constant
              */
             provider: "mock";
+            /** Order Id */
+            order_id?: string | null;
+            /** Saved Id */
+            saved_id?: string | null;
         };
         /** PersonOut */
         PersonOut: {
@@ -3285,6 +3381,7 @@ export interface components {
             offset_label: string | null;
             /** Placements */
             placements?: components["schemas"]["PlacementOut"][] | null;
+            time_check?: components["schemas"]["TimeCheckOut"] | null;
         };
         /** PersonSummary */
         PersonSummary: {
@@ -3362,6 +3459,8 @@ export interface components {
             lang: "si" | "en";
             /** As Of */
             as_of?: string | null;
+            /** Guardian Consent */
+            guardian_consent?: boolean | null;
             /**
              * Name
              * @default
@@ -3519,6 +3618,12 @@ export interface components {
              * @enum {string}
              */
             mode: "full" | "quick";
+            /** Checked */
+            checked?: number | null;
+            /** Essential */
+            essential?: {
+                [key: string]: "passed" | "exception" | "failed";
+            } | null;
         };
         /** PorondamPdf */
         PorondamPdf: {
@@ -3770,7 +3875,7 @@ export interface components {
             hadahan?: components["schemas"]["HadahanCard"] | null;
             porondam?: components["schemas"]["PorondamCard"] | null;
             /** Request */
-            request: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            request: components["schemas"]["HadahanReport-Output"] | components["schemas"]["PorondamReport"];
             hadahan_result?: components["schemas"]["SnapshotHadahan"] | null;
             porondam_result?: components["schemas"]["PorondamResponse"] | null;
         };
@@ -3843,7 +3948,7 @@ export interface components {
              * @default
              */
             name: string;
-            birth: components["schemas"]["HadahanRequest"];
+            birth: components["schemas"]["HadahanRequest-Input"];
             /**
              * Show Names
              * @default false
@@ -3898,10 +4003,7 @@ export interface components {
              */
             show_birth: boolean;
         };
-        /**
-         * SharedChart
-         * @description A shared chart. The birth moment and place are None when birth details are hidden.
-         */
+        /** SharedChart */
         SharedChart: {
             /** Utc */
             utc: string | null;
@@ -3909,12 +4011,12 @@ export interface components {
             latitude: number | null;
             /** Longitude */
             longitude: number | null;
-            lagna: components["schemas"]["PointOut"];
-            moon: components["schemas"]["PointOut"];
+            lagna: components["schemas"]["SharedPoint"];
+            moon: components["schemas"]["SharedPoint"];
             /** Planets */
-            planets: components["schemas"]["PlanetOut"][];
+            planets: components["schemas"]["SharedPlanet"][];
             time_check: components["schemas"]["TimeCheckOut"];
-            method: components["schemas"]["MethodOut"];
+            method: components["schemas"]["SharedMethod"];
         };
         /** SharedDasha */
         SharedDasha: {
@@ -3930,6 +4032,11 @@ export interface components {
             periods: components["schemas"]["app__api__charts__PeriodOut"][];
             /** Current */
             current: components["schemas"]["app__api__charts__PeriodOut"][];
+            /**
+             * Current Lords
+             * @default []
+             */
+            current_lords: components["schemas"]["Body"][];
         };
         /**
          * SharedHadahan
@@ -3946,11 +4053,7 @@ export interface components {
             place: string | null;
             result: components["schemas"]["SharedHadahanResult"];
         };
-        /**
-         * SharedHadahanResult
-         * @description A shared hadahan result. With birth details hidden there is no time block (date, clock
-         *     time, time zone), no birth moment or place in the chart, and no dasha balance.
-         */
+        /** SharedHadahanResult */
         SharedHadahanResult: {
             /** Status */
             status: string;
@@ -3959,6 +4062,64 @@ export interface components {
             dasha: components["schemas"]["SharedDasha"] | null;
             kuja: components["schemas"]["KujaOut"] | null;
             birth_table?: components["schemas"]["BirthTableOut"] | null;
+        };
+        /** SharedMethod */
+        SharedMethod: {
+            /** Ayanamsa */
+            ayanamsa: string;
+            /** Ayanamsa Degrees */
+            ayanamsa_degrees: number | null;
+            /** Node */
+            node: string;
+            /** House System */
+            house_system: string;
+            /** Ephemeris */
+            ephemeris: string;
+        };
+        /** SharedPlanet */
+        SharedPlanet: {
+            /** Longitude */
+            longitude: number | null;
+            /** Degree */
+            degree: number | null;
+            /** Sign */
+            sign: string;
+            /** Sign Number */
+            sign_number: number;
+            /** Nakshatra */
+            nakshatra: string;
+            /** Nakshatra Number */
+            nakshatra_number: number;
+            /** Pada */
+            pada: number;
+            /** Navamsha Sign */
+            navamsha_sign: string;
+            body: components["schemas"]["Body"];
+            /** House */
+            house: number;
+            /** Navamsha House */
+            navamsha_house: number;
+            /** Retrograde */
+            retrograde: boolean;
+        };
+        /** SharedPoint */
+        SharedPoint: {
+            /** Longitude */
+            longitude: number | null;
+            /** Degree */
+            degree: number | null;
+            /** Sign */
+            sign: string;
+            /** Sign Number */
+            sign_number: number;
+            /** Nakshatra */
+            nakshatra: string;
+            /** Nakshatra Number */
+            nakshatra_number: number;
+            /** Pada */
+            pada: number;
+            /** Navamsha Sign */
+            navamsha_sign: string;
         };
         /**
          * Side
@@ -4417,7 +4578,7 @@ export interface components {
         /** Unlock */
         Unlock: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /** Code */
             code: string;
         };
@@ -4622,7 +4783,7 @@ export interface components {
         /** KeepIn */
         app__api__chapters__KeepIn: {
             /** Report */
-            report: components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+            report: components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             /**
              * Language
              * @enum {string}
@@ -4847,7 +5008,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -4880,7 +5041,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5080,7 +5241,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5113,7 +5274,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5277,7 +5438,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5312,7 +5473,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanRequest"];
+                "application/json": components["schemas"]["HadahanRequest-Input"];
             };
         };
         responses: {
@@ -5807,6 +5968,39 @@ export interface operations {
             };
         };
     };
+    full_result_v1_reports_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     report_pdf_v1_reports_pdf_post: {
         parameters: {
             query?: never;
@@ -6038,13 +6232,15 @@ export interface operations {
     save_report_v1_saved_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Sidera-Payment"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+                "application/json": components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             };
         };
         responses: {
@@ -6219,7 +6415,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HadahanReport"] | components["schemas"]["PorondamReport"];
+                "application/json": components["schemas"]["HadahanReport-Input"] | components["schemas"]["PorondamReport"];
             };
         };
         responses: {

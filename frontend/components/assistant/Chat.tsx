@@ -45,7 +45,7 @@ import {
   clampWidth,
   followUpInstructions,
 } from "@/lib/assistant/panel";
-import { type ChatStatus, type LimitText, REPORT_HEADER, limitView, messageLength, tooLong } from "@/lib/chat";
+import { type ChatStatus, type LimitText, REPORT_HEADER, limitView, messageLength, readChatStatus, tooLong } from "@/lib/chat";
 import { fill } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { accountHeaders } from "@/lib/paid";
@@ -343,31 +343,34 @@ function AskBridge({ onOpen, limits }: { onOpen: () => void; limits: Limits }) {
 
 /** What is left of the chat, from the website's server (app/api/chat). */
 function useChatLimits(active: boolean, report: string | null): Limits {
-  const [status, setStatus] = useState<ChatStatus | null>(null);
+  const [latest, setLatest] = useState<{ report: string | null; status: ChatStatus | null } | null>(null);
+  const status = latest?.report === report ? latest.status : null;
+  const sequence = useRef(0);
+  const invalidate = useCallback(() => { sequence.current++; }, []);
   const [restore, setRestore] = useState<string | null>(null);
   const refresh = useCallback(async (): Promise<ChatStatus | null> => {
+    const id = ++sequence.current;
+    let found: ChatStatus | null = null;
     try {
       // The paid report open on the page, whose own questions the chat then uses.
       const url = report ? `/api/chat?report=${encodeURIComponent(report)}` : "/api/chat";
-      const response = await fetch(url, { headers: await accountHeaders(), cache: "no-store" });
-      if (response.status === 204) {
-        setStatus(null); // no limits here
-        return null;
-      }
-      if (!response.ok) return null; // keep what is shown; the chat route still decides
-      const found = (await response.json()) as ChatStatus;
-      setStatus(found);
-      return found;
+      const response = await fetch(url, {
+        headers: await accountHeaders(), cache: "no-store", signal: AbortSignal.timeout(15_000),
+      });
+      if (response.ok && response.status !== 204) found = readChatStatus(await response.json());
     } catch {
-      return null;
+      // The page and input stay usable. The chat route enforces the actual allowance.
     }
+    if (id !== sequence.current) return null;
+    setLatest({ report, status: found });
+    return found;
   }, [report]);
   useEffect(() => {
     // Asks the server when the panel opens, and again when a paid report opens or closes; the
     // state is set once its answer arrives.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (active) void refresh();
-  }, [active, refresh]);
+    return invalidate;
+  }, [active, refresh, invalidate]);
   // A block ends at a known time (a minute for a burst, a day, a week): look again then, so
   // the input comes back without closing and reopening the panel.
   const until = status?.blocked?.until ?? null;
@@ -668,6 +671,8 @@ export default function Chat({
       if (window.matchMedia("(min-width: 768px)").matches) {
         // The input, or the AI notice in its place until that is acknowledged.
         document.querySelector<HTMLElement>(".copilotKitSidebar textarea, .copilotKitSidebar [data-ai-notice]")?.focus();
+      } else {
+        document.querySelector<HTMLElement>(".copilotKitSidebar .sidera-panel-close:not(.sidera-panel-new)")?.focus();
       }
     }, 50);
     return () => {
@@ -718,6 +723,8 @@ export default function Chat({
             <button
               ref={launcher}
               type="button"
+              aria-label={t.open}
+              data-short={t.title}
               className={scrolled ? "sidera-launcher sidera-launcher-small" : "sidera-launcher"}
               onClick={() => setOpen(true)}
             >
@@ -727,29 +734,31 @@ export default function Chat({
           )}
           {/* Owns the conversation's id. Without it above the chat, startNewThread (IdleReset,
               NewChat) changes an inner copy the chat never reads, and nothing is cleared. */}
-          <CopilotChatConfigurationProvider agentId={AGENT_ID}>
-            <CopilotSidebar
-              open={open}
-              onOpenChange={setOpen}
-              position="right"
-              header={Header}
-              // The launcher above replaces CopilotKit's round toggle button.
-              toggleButton="sidera-hidden"
-              welcomeScreen={Welcome}
-              suggestionView={FollowUps}
-              labels={{
-                modalHeaderTitle: t.title,
-                sidebarLabel: t.title,
-                welcomeMessageText: t.welcome,
-                chatInputPlaceholder: t.placeholder,
-                chatDisclaimerText: t.note,
-                chatToggleOpenLabel: t.open,
-                chatToggleCloseLabel: t.close,
-              }}
-              // The limits around CopilotKit's input (no attachments or tools menu yet, so no "+").
-              input={LimitedInput}
-            />
-          </CopilotChatConfigurationProvider>
+          <div inert={!open}>
+            <CopilotChatConfigurationProvider agentId={AGENT_ID}>
+              <CopilotSidebar
+                open={open}
+                onOpenChange={setOpen}
+                position="right"
+                header={Header}
+                // The launcher above replaces CopilotKit's round toggle button.
+                toggleButton="sidera-hidden"
+                welcomeScreen={Welcome}
+                suggestionView={FollowUps}
+                labels={{
+                  modalHeaderTitle: t.title,
+                  sidebarLabel: t.title,
+                  welcomeMessageText: t.welcome,
+                  chatInputPlaceholder: t.placeholder,
+                  chatDisclaimerText: t.note,
+                  chatToggleOpenLabel: t.open,
+                  chatToggleCloseLabel: t.close,
+                }}
+                // The limits around CopilotKit's input (no attachments or tools menu yet, so no "+").
+                input={LimitedInput}
+              />
+            </CopilotChatConfigurationProvider>
+          </div>
         </div>
       </PanelContext>
     </CopilotKitProvider>

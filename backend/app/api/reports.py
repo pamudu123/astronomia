@@ -12,11 +12,12 @@ it prints every kept chapter and only those, whatever the request holds.
 import datetime as dt
 
 from fastapi import APIRouter, HTTPException, Response, status
+from pydantic import BaseModel
 
-from app.api.charts import build_hadahan
+from app.api.charts import HadahanResponse, build_hadahan
 from app.api.deps import Chapters, Orders, PlacesDb
 from app.api.marriage import DeeperRequest, build_deeper
-from app.api.porondam import build_porondam
+from app.api.porondam import PorondamResponse, build_porondam
 from app.api.report_requests import (
     NEEDS_CHOICE,
     HadahanPdf,
@@ -47,6 +48,38 @@ __all__ = [
 ]
 
 router = APIRouter(tags=["reports"])
+
+
+class FullResult(BaseModel):
+    hadahan: HadahanResponse | None = None
+    porondam: PorondamResponse | None = None
+
+
+@router.post("/v1/reports/result")
+def full_result(
+    body: ReportRequest,
+    db: PlacesDb,
+    session: Current,
+    orders: Orders,
+    settings: SettingsDep,
+    response: Response,
+) -> FullResult:
+    """Rebuild the complete report only for the account and inputs entitled to it."""
+    response.headers["Cache-Control"] = "private, no-store"
+    user = session.found.user if session.found else None
+    report_hash = input_hash(body.model_dump(mode="json"))
+    access = report_access(orders, user, body.kind, report_hash, settings.paid_reports)
+    if not access.allows("full_detail"):
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, "full report required")
+    if isinstance(body, HadahanReport):
+        chart = build_hadahan(body.birth, db).response
+        if chart.status != "ok":
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, NEEDS_CHOICE)
+        return FullResult(hadahan=chart)
+    match = build_porondam(body.match, db).response
+    if match.status != "ok":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, NEEDS_CHOICE)
+    return FullResult(porondam=match)
 
 
 def _pdf(content: bytes, kind: str) -> Response:
@@ -94,7 +127,9 @@ def report_pdf(
     access = report_access(orders, user, body.kind, report_hash, settings.paid_reports)
     full = access.allows("full_pdf")
     lang = body.birth.lang if isinstance(body, HadahanPdf) else body.match.lang
-    if access.order_id and settings.chat_key:
+    if body.includes_child():
+        chapters: list[Chapter] = []
+    elif access.order_id and settings.chat_key:
         # A paid report: what the server keeps, never what the browser sent.
         chapters = _kept_reading(kept_chapters.kept(access.order_id, lang), lang)
     else:

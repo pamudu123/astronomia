@@ -79,7 +79,7 @@ def person_key(person: object) -> tuple[Any, ...] | None:
         return None
     return (
         person.date,
-        person.time.replace(second=0, microsecond=0),
+        person.time,
         person.place_id,
         person.latitude,
         person.longitude,
@@ -228,7 +228,8 @@ def _saved_matches(
             report = PorondamReport.model_validate(request)
         except ValidationError:  # saved by an older version: left out, never an error
             continue
-        found.append((summary, report.match))
+        if not report.includes_child():
+            found.append((summary, report.match))
     return found
 
 
@@ -236,6 +237,8 @@ def _page_allowed(
     orders: OrderStore, user_id: str, match: PorondamRequest, settings: Settings
 ) -> tuple[bool, str | None]:
     """Whether the match on the page may be compared, and the order that paid for it."""
+    if match.includes_child():
+        return False, None
     order = orders.paid_order(user_id, "porondam", _report_hash(match))
     return (order is not None or not settings.paid_reports), (order.id if order else None)
 

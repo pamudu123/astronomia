@@ -87,8 +87,10 @@ def resolve_local_time(
 ) -> TimeResolution:
     if not MIN_YEAR <= day.year <= MAX_YEAR:
         raise TimeConversionError(f"year must be between {MIN_YEAR} and {MAX_YEAR}")
+    if clock.tzinfo is not None:
+        raise TimeConversionError("enter the local clock time without a UTC offset")
     zone = load_zone(timezone)
-    naive = datetime.combine(day, clock.replace(tzinfo=None))
+    naive = datetime.combine(day, clock)
     earlier, later = _option(naive, zone, 0), _option(naive, zone, 1)
 
     if earlier.offset_seconds == later.offset_seconds:

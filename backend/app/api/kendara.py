@@ -5,11 +5,12 @@ import zoneinfo
 from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 from app.api.charts import EPHEMERIS
 from app.api.deps import PlacesDb
-from app.api.instant import Instant
+from app.api.guardian import MISSING, is_child, record_consent
+from app.api.instant import CalendarDay, Instant
 from app.api.panchanga import LocalTimeOut, offset_label, time_out
 from app.engine.zodiac import NAKSHATRA, RASHI, Body
 from app.explain.labels import Lang, labels
@@ -60,7 +61,8 @@ class KendaraRequest(BaseModel):
     navamsha: DrawingIn | None = None
     year_from: int | None = Field(default=None, ge=1900, le=2100)
     year_to: int | None = Field(default=None, ge=1900, le=2100)
-    date: dt.date | None = None  # a known birth date, with no time
+    date: CalendarDay | None = None  # a known birth date, with no time
+    guardian_consent: StrictBool | None = None
     nakshatra: str | None = None  # the birth star, when the paper shows it
     # The birth place: it sets the lagna. Colombo when not given.
     place_id: int | None = None
@@ -93,6 +95,7 @@ class StarOut(BaseModel):
 
 
 class KendaraMatchOut(BaseModel):
+    middle: LocalTimeOut | None = None
     start: LocalTimeOut
     end: LocalTimeOut
     minutes: int
@@ -117,7 +120,10 @@ class KendaraResponse(BaseModel):
     provisional: bool
     place: KendaraPlaceOut
     first: dt.date
-    last: dt.date
+    last: dt.date  # local date of the exclusive end, retained for existing clients
+    through: dt.date | None = Field(
+        default=None, description="Last local date in the requested interval, if non-empty."
+    )
     matches: list[KendaraMatchOut] = []
     cut_off: bool = False
     note: str | None = None
@@ -144,19 +150,20 @@ def _place(
 def _bounds(body: KendaraRequest, zone: zoneinfo.ZoneInfo) -> tuple[dt.datetime, dt.datetime]:
     """The stretch of time to search, in UTC: a known date, or a year range, within 1900 to now."""
     now = body.as_of or dt.datetime.now(dt.UTC)
+    last: dt.date | None
     if body.date is not None:
         first, last = body.date, body.date + dt.timedelta(days=1)
     else:
         first = dt.date(body.year_from or 1900, 1, 1)
-        last = (
-            dt.date(body.year_to + 1, 1, 1) if body.year_to else now.date() + dt.timedelta(days=1)
-        )
+        # A UTC calendar date can still be yesterday at the birth place.
+        # With no final year the only upper limit is the observation instant.
+        last = dt.date(body.year_to + 1, 1, 1) if body.year_to else None
 
     def utc(day: dt.date) -> dt.datetime:
         return dt.datetime.combine(day, dt.time(), zone).astimezone(dt.UTC)
 
     start = max(utc(first), dt.datetime(1900, 1, 1, tzinfo=dt.UTC))
-    return start, min(utc(last), now)
+    return start, min(utc(last), now) if last else now
 
 
 def _when(start: dt.datetime, end: dt.datetime, lang: Lang) -> str:
@@ -190,6 +197,7 @@ def _match(match: engine.Match, zone: zoneinfo.ZoneInfo, lang: Lang) -> KendaraM
     names = labels(lang)["nakshatra"]
     start, end = match.start.astimezone(zone), match.end.astimezone(zone)
     return KendaraMatchOut(
+        middle=time_out(match.start + (match.end - match.start) / 2, zone),
         start=time_out(match.start, zone),
         end=time_out(match.end, zone),
         minutes=int((match.end - match.start).total_seconds() // 60),
@@ -215,6 +223,13 @@ def kendara_search(body: KendaraRequest, db: PlacesDb, _access: Access) -> Kenda
     """The births between 1900 and now that fit a kendara drawn on paper. The drawing travels
     in the body and is not stored."""
     lang = body.lang
+    # A drawing alone need not be for a child. A known date, or a range entirely
+    # within the last 18 years, can tell us that it is.
+    earliest = body.date or (dt.date(body.year_from, 1, 1) if body.year_from else None)
+    if earliest and is_child(earliest):
+        if not body.guardian_consent:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, MISSING)
+        record_consent("kendara", lang)
     latitude, longitude, timezone, place_id, place_name = _place(body, db, lang)
     zone = zoneinfo.ZoneInfo(timezone)
     start, end = _bounds(body, zone)
@@ -241,6 +256,9 @@ def kendara_search(body: KendaraRequest, db: PlacesDb, _access: Access) -> Kenda
         ),
         first=start.astimezone(zone).date(),
         last=end.astimezone(zone).date(),
+        through=(end - dt.timedelta(microseconds=1)).astimezone(zone).date()
+        if start < end
+        else None,
     )
     if problems:
         response.status = "impossible"

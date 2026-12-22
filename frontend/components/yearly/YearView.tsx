@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { PlanetIcon } from "@/components/PlanetIcon";
@@ -19,6 +20,7 @@ type Props = {
   /** Tells the views apart when two share a page. */
   id: string;
   heading?: string;
+  children?: ReactNode;
 };
 
 type Body = keyof Dictionary["changes"]["planet"];
@@ -29,7 +31,7 @@ type Body = keyof Dictionary["changes"]["planet"];
  * Gold marks a part of life no slow planet was in when the year began. It says nothing about good
  * or bad, which the site has no confirmed rules for.
  */
-export function YearView({ t, names, year, lang, id, heading }: Props) {
+export function YearView({ t, names, year, lang, id, heading, children }: Props) {
   const days = daysInYear(year.year);
   const areas = areasOf(year);
   const newHouses = new Set(areas.filter((item) => item.isNew).map((item) => item.house));
@@ -50,12 +52,20 @@ export function YearView({ t, names, year, lang, id, heading }: Props) {
         });
   const planetName = (body: string) => names.planet[body as Body].name;
   const area = (house: number) => t.areas[house - 1];
+  const leading = areas.filter(item => item.days === areas[0].days).map(item => area(item.house));
   // Inside a personal view the parts sit under that view's own heading.
   const Title = heading ? "h4" : "h2";
 
   return (
     <div className={styles.section} data-year={id}>
       {heading && <h3 className={styles.sectionTitle}>{heading}</h3>}
+      <div data-year-answer>
+        {leading.length > 0 && (
+          <p><strong>{fill(leading.length === 1 ? t.topTheme : t.tiedThemes, { themes: leading.join(" · ") })}</strong></p>
+        )}
+        {!heading && <p className={styles.small}>{t.provisional}</p>}
+      </div>
+      {children}
 
       <section className={styles.section} aria-labelledby={`${id}-areas`}>
         <Title id={`${id}-areas`} className={`display ${styles.sectionTitle}`}>

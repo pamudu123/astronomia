@@ -524,6 +524,19 @@ class OrderStore:
             ).fetchone()
         return None if row is None else self._payment(row)
 
+    def receipt(self, payment_id: str) -> tuple[str, str] | None:
+        """Current owner and paid order for this payment, including after a guest merge."""
+        with self._connect() as db:
+            row = self._run(
+                db,
+                "SELECT p.user_id, o.id FROM {payments} p JOIN {orders} o "
+                "ON o.user_id = p.user_id AND o.report_kind = p.report_kind "
+                "AND o.report_hash = p.report_hash WHERE p.id = ? "
+                "AND p.status = 'paid' AND o.status = 'paid'",
+                (payment_id,),
+            ).fetchone()
+        return (str(row[0]), str(row[1])) if row else None
+
     def settle(
         self,
         provider: str,
@@ -625,16 +638,24 @@ class OrderStore:
                 (to_user, from_user, to_user),
             )
             moved = int(cursor.rowcount)
+            # Both accounts may have paid for the same report. Keep the sale
+            # but never leave a duplicate entitlement on the old guest id.
+            self._detach_sales(db, from_user)
             for table in ("{payments}", "{coupon_misses}"):
                 self._run(
                     db, f"UPDATE {table} SET user_id = ? WHERE user_id = ?", (to_user, from_user)
                 )
         return moved
 
+    def _detach_sales(self, db: Any, user_id: str) -> None:
+        self._run(db, "UPDATE {orders} SET user_id = NULL WHERE user_id = ?", (user_id,))
+
     def forget_payments(self, user_id: str) -> None:
         """For a deleted account. Its orders stay (sales records), its payments do not.
         PostgreSQL also does this through the foreign key."""
         with self._connect() as db:
+            # Local stores have no foreign key to the separate accounts file.
+            self._detach_sales(db, user_id)
             self._run(db, "DELETE FROM {payments} WHERE user_id = ?", (user_id,))
 
     # Wrong guesses

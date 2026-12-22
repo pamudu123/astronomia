@@ -855,3 +855,183 @@ test("the chat shows what is left at the top, and a paid report's questions are 
   await expect(closed.getByRole("button")).toHaveCount(0);
   await expect(page.locator('[data-card="full-reading"]:visible')).toBeVisible();
 });
+
+test("a change of account clears the previous conversation and its charts", async ({ page }) => {
+  await mockAll(page);
+  await page.unroute("**/api/copilotkit**");
+  const runs: string[] = [];
+  await page.route("**/api/copilotkit**", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (!body.includes('"agent/run"')) return route.continue();
+    if (body.includes('"agentId":"suggest"')) return route.fulfill({ status: 404, body: "" });
+    runs.push(body);
+    return route.fulfill({ contentType: "text/event-stream", body: shows(body, "ring", runs.length) });
+  });
+  const ready = chatReady(page);
+  await quickMatch(page);
+  await ready;
+  const launcher = page.getByRole("button", { name: "Ask Astro" });
+  await launcher.click();
+  const panel = page.locator(".copilotKitSidebar");
+  await ask(page, "My private question");
+  await expect(panel.getByText("Answer 1.")).toBeVisible();
+  await page.evaluate(() => {
+    window.dispatchEvent(new StorageEvent("storage", {
+      key: "sb-supabase-auth-token",
+      oldValue: JSON.stringify({ user: { id: "one" } }),
+      newValue: JSON.stringify({ user: { id: "two" } }),
+    }));
+  });
+  await expect(panel.getByText("Answer 1.")).toHaveCount(0);
+  await expect(page.locator("[data-chat-visual]")).toHaveCount(0);
+  await launcher.click();
+  await ask(page, "A new question");
+  await expect(panel.getByText("Answer 2.")).toBeVisible();
+  expect(runs[1]).not.toContain("My private question");
+});
+
+test("an incomplete chat status cannot replace the page", async ({ page }) => {
+  await mockAll(page, new Set());
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.route("**/api/chat**", route => route.fulfill({ json: { enabled: false } }));
+  await page.goto("/en/porondam");
+  const status = page.waitForResponse(r => r.url().endsWith("/api/chat"));
+  await page.getByRole("button", { name: "Ask Astro" }).click();
+  await status;
+  const panel = page.locator(".copilotKitSidebar");
+  await panel.locator("textarea").fill("What is a birth star?");
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the chat ignores the allowance from a slower earlier request", async ({ page }) => {
+  await mockAll(page);
+  let count = 0;
+  let release = () => {};
+  const wait = new Promise<void>(done => (release = done));
+  await page.route("**/api/chat**", async route => {
+    const first = ++count === 1;
+    if (first) await wait;
+    return route.fulfill({ json: {
+      mode: "free", max_length: 1000, report: null, report_questions: 20, blocked: null,
+      free: { limit: 3, left: first ? 3 : 1, resets_at: null },
+    } });
+  });
+  await page.goto("/en/porondam");
+  const open = page.getByRole("button", { name: "Ask Astro" });
+  await open.click();
+  await expect.poll(() => count).toBe(1);
+  const panel = page.locator(".copilotKitSidebar");
+  await panel.getByRole("button", { name: "Close" }).click();
+  await open.click();
+  const top = panel.locator(".sidera-limit-bar");
+  await expect(top).toHaveText(/1 free question/);
+  const first = page.waitForResponse(r => r.url().endsWith("/api/chat"));
+  release();
+  await (await first).finished();
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await expect(top).toHaveText(/1 free question/);
+});
+
+test("an AI reading gives a sample length on the offer and at checkout", async ({ page }) => {
+  await mockAll(page, new Set(), { ...OPEN, features: [], paid_reports: true });
+  await quickMatch(page);
+  const offer = page.locator('[data-card="full-report"]');
+  await expect(offer).toContainText("The full AI reading, from the two birth stars");
+  await expect(offer).toContainText("Explain buttons on every main place");
+  await expect(offer).toContainText("About 20 pages with a sample reading. Length varies with the chapters.");
+  await offer.getByRole("button", { name: "Buy this report" }).click();
+  await expect(page.locator("[data-buy-report] li")).toHaveText(await offer.locator("li").allTextContents());
+});
+
+test("a closed chat cannot take focus and its shadow is gone", async ({ page }) => {
+  await mockAll(page);
+  await page.goto("/en/porondam");
+  const launcher = page.getByRole("button", { name: "Ask Astro" });
+  await expect(launcher).toBeVisible();
+  const panel = page.locator(".copilotKitSidebar");
+  await expect(panel).toHaveAttribute("aria-hidden", "true");
+  await launcher.focus();
+  await page.keyboard.press("Tab");
+  await expect.poll(() => panel.evaluate(el => el.contains(document.activeElement))).toBe(false);
+  await expect(panel).toHaveCSS("visibility", "hidden");
+  await launcher.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("textarea")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+  await expect(panel).toHaveCSS("visibility", "hidden");
+});
+
+test("every AI control refers to an available panel on the match", async ({ page }) => {
+  await mockAll(page);
+  await quickMatch(page);
+  const topic = page.locator("button[data-topic]").first();
+  await expect(topic).toBeVisible();
+  const missing = () => page.locator("main [aria-controls]").evaluateAll(nodes => nodes
+    .filter(e => !document.getElementById(e.getAttribute("aria-controls")!)).map(e => e.textContent));
+  expect(await missing()).toEqual([]);
+  await topic.click();
+  await expect(topic).toHaveAttribute("aria-pressed", "true");
+  expect(await missing()).toEqual([]);
+  await topic.click();
+  const explain = page.locator('[data-explain="match.summary"] button').first();
+  await explain.click();
+  await expect(explain).toHaveAttribute("aria-expanded", "true");
+  await expect(explain).toHaveAttribute("aria-controls", /.+/);
+  expect(await missing()).toEqual([]);
+});
+
+test("Astro keeps clear of phone fields, the drawing and all four tabs", async ({ page }) => {
+  await mockAll(page);
+  for (const lang of ["en", "si"]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/" + lang + "/hadahan");
+    const launcher = page.locator(".sidera-launcher");
+    await expect(launcher).toBeVisible();
+    const covered = () => launcher.evaluate(el => {
+      const area = el.getBoundingClientRect();
+      return [...document.querySelectorAll("main input,main button,main [data-drawing],header nav a")]
+        .filter(node => {
+          const rect = node.getBoundingClientRect();
+          const y = Math.max(rect.top, area.top) + 1;
+          const x = Math.max(rect.left, area.left) + 1;
+          if (rect.width === 0 || rect.height === 0 || x > Math.min(rect.right, area.right)
+            || y > Math.min(rect.bottom, area.bottom)) return false;
+          // Anything already outside the scrolling area, behind the tab bar, is excluded.
+          const bar = document.querySelector('header nav a[href$="/tools"][aria-current],header nav:last-child a[href$="/tools"]');
+          return node.closest("header") || !bar || y < bar.getBoundingClientRect().top;
+        }).map(node => node.tagName);
+    });
+    await expect(page.getByRole("combobox").first()).toBeVisible();
+    expect(await covered()).toEqual([]);
+    await page.goto("/" + lang + "/kendara");
+    const drawing = page.locator('[data-drawing="rashi"]');
+    await expect(drawing).toBeVisible();
+    await drawing.evaluate(node => window.scrollBy(0, node.getBoundingClientRect().bottom - innerHeight + 104));
+    await expect(launcher).toHaveClass(/sidera-launcher-small/);
+    expect(await covered()).toEqual([]);
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      const tabs = page.locator("header nav:last-child a:visible");
+      await expect(tabs).toHaveCount(4);
+      expect(await tabs.evaluateAll(links => links.every(link => link.clientWidth >= 44 &&
+        link.scrollWidth <= link.clientWidth + 1))).toBe(true);
+      expect(await covered()).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
+
+test("the Sinhala page name wraps inside the open Astro panel", async ({ page }) => {
+  await mockAll(page);
+  await page.goto("/si/kendara");
+  await page.locator(".sidera-launcher").click();
+  const title = page.locator(".sidera-panel-heading p");
+  await expect(title).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => title.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+});

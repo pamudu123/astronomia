@@ -87,7 +87,7 @@ describe("tara", () => {
 
   it("uses the same numbers as the backend's wedding rules", () => {
     const rules = readFileSync(
-      join(__dirname, "..", "..", "..", "backend", "app", "data", "rules", "wedding_si_v1.yaml"),
+      join(__dirname, "..", "..", "..", "backend", "app", "data", "rules", "wedding_si_v2.yaml"),
       "utf-8",
     );
     const list = (key: string) => JSON.parse(rules.match(new RegExp(`${key}: (\\[[^\\]]*\\])`))![1]);

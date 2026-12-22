@@ -13,7 +13,12 @@
     </tr>
   </tbody>
 </table>
-<p class="cover-score">{{ score }}</p>
+<div class="cover-score">
+  <p class="cover-check">{{ essential_answer }}</p>
+  <p>{{ score }}</p>
+  {% if unchecked %}<p class="cover-check">{{ unchecked }}</p>{% endif %}
+  {% if people[0].time_warning or people[1].time_warning %}<p class="cover-check">{{ r.time_check }}</p>{% endif %}
+</div>
 {% endblock %}
 
 {% block content %}
@@ -33,14 +38,22 @@
 <section id="glance"{% if full %} class="page-break"{% endif %}>
   <p class="eyebrow">{{ r.porondam_kind }}</p>
   <h1>{{ title }}</h1>
-
+  <p class="lead"><strong>{{ essential_answer }}.</strong> {{ score }}.</p>
+  <p class="soft">{{ next_step }}</p>
+  <p class="small">{{ r.medium_point }} {{ exceptions }}</p>
+  {% if unchecked %}
+  <p class="small"><strong>{{ unchecked }}.</strong> {{ r.missing_checks }}{% if missing_effect %} {{ r.missing_effect }}{% endif %}</p>
+  {% endif %}
 
   {% if full %}{{ v.banner(banners.match, r.people_title) }}{% else %}<h2>{{ r.people_title }}</h2>{% endif %}
   {{ v.people(people, r) }}
 
   <h2>{{ r.ring_title }}</h2>
   {{ v.ring(ring, passed, total, r, score) }}
-  <p class="lead">{{ summary }}</p>
+  <p class="soft small">{{ summary }}</p>
+  {% for person in people %}
+    {% if person.time_warning %}<p class="small"><strong>{{ person.role }}</strong> · {{ person.time_warning }}</p>{% endif %}
+  {% endfor %}
   {% if same_star %}<p class="soft lead">{{ same_star }}</p>{% endif %}
 </section>
 
@@ -58,7 +71,10 @@
       {% endfor %}
     </tbody>
   </table>
-  {% if kuja %}<p class="soft" style="margin-top: 2mm">{{ kuja.reason }}</p>{% endif %}
+  {% if kuja %}
+  <p class="soft" style="margin-top: 2mm">{{ kuja.reason }}</p>
+  <p class="small">{{ r.mars_guide }}{% if kuja.reduced %} {{ r.mars_reduction }}{% endif %}</p>
+  {% endif %}
 </section>
 
 <section id="factors">

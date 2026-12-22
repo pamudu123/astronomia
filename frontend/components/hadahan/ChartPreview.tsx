@@ -22,6 +22,7 @@ type Props = {
   lang: Locale;
   labels: Labels | null;
   t: ChartCheckText;
+  onMoon?: (moon: { key: string; star: string } | null) => void;
 };
 
 /**
@@ -29,7 +30,7 @@ type Props = {
  * place are all given, so they can be checked against a paper horoscope before going on.
  * Nothing shows until then. The birth goes in the body of a POST, as on submitting.
  */
-export function ChartPreview({ request, lang, labels, t }: Props) {
+export function ChartPreview({ request, lang, labels, t, onMoon }: Props) {
   const key = request ? JSON.stringify(request) : "";
   const [found, setFound] = useState<Found | null>(null);
 
@@ -38,28 +39,30 @@ export function ChartPreview({ request, lang, labels, t }: Props) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       fetchChart(JSON.parse(key) as BirthRequest, lang, controller.signal)
-        .then((result) =>
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          onMoon?.(result.status === "ok" && result.chart ? { key, star: result.chart.moon.nakshatra } : null);
           setFound(
             result.status === "ok" && result.chart
               ? { key, kind: "ok", chart: result.chart }
               : { key, kind: result.status === "ok" ? "failed" : "clock" },
-          ),
-        )
+          );
+        })
         .catch(() => {
-          if (!controller.signal.aborted) setFound({ key, kind: "failed" });
+          if (controller.signal.aborted) return;
+          onMoon?.(null);
+          setFound({ key, kind: "failed" });
         });
     }, WAIT_MS);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [key, lang]);
+  }, [key, lang, onMoon]);
 
   if (!key || !labels) return null;
   const current = found?.key === key ? found : null;
-  // The last chart stays, faded, while the new one is worked out.
-  const shown = current ?? (found?.kind === "ok" ? found : null);
-  const chart = shown?.kind === "ok" ? shown.chart : null;
+  const chart = current?.kind === "ok" ? current.chart : null;
   const moon = chart?.moon;
 
   return (
@@ -70,7 +73,7 @@ export function ChartPreview({ request, lang, labels, t }: Props) {
         {current?.kind === "clock" && <p className={styles.checkStatus}>{t.clock}</p>}
         {current?.kind === "failed" && <p className={styles.checkStatus}>{t.failed}</p>}
         {chart && moon && (
-          <p className={`${styles.checkFacts} ${current ? "" : styles.stale}`}>
+          <p className={styles.checkFacts}>
             {/* Read aloud with the facts below; the lagnas are written under each chart. */}
             <span className="visually-hidden">
               {fill(t.lagna, { sign: labels.rashi[chart.lagna.sign].name })},{" "}
@@ -81,7 +84,7 @@ export function ChartPreview({ request, lang, labels, t }: Props) {
         )}
       </div>
       {chart && (
-        <div className={current ? undefined : styles.stale} aria-busy={!current || undefined}>
+        <div>
           <ChartPair
             planets={chart.planets}
             labels={labels}

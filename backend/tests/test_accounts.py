@@ -366,3 +366,66 @@ def test_the_database_setting_picks_postgres(tmp_path: Path) -> None:
     url = need_postgres()
     migrate(url)
     assert account_store(Settings(database_url=url)) is account_store(Settings(database_url=url))
+
+
+def test_confirmation_only_reaches_the_live_buyer_copy(store: AccountStore, clock: Clock) -> None:
+    user, other, order = new_user(store), new_user(store), str(uuid.uuid4())
+    purchase, _ = store.save(user, report(), 10)
+    different, _ = store.save(other, report(), 10)
+    assert store.confirm_purchase(user, "hash-a", order) == purchase.id
+    assert store.confirm_purchase(user, "hash-a", order) == purchase.id
+    assert store.order_of(user, purchase.id) == order
+    assert store.order_of(other, different.id) is None
+    clock.advance(days=8)
+    assert store.confirm_purchase(other, "hash-a", order) is None
+    assert store.get_saved(other, different.id) is None
+    assert store.get_saved(user, purchase.id) is not None
+
+
+def test_old_paid_mixed_match_card_recovers_its_mode(store: AccountStore) -> None:
+    user = new_user(store)
+    original = NewReport(
+        kind="porondam",
+        input={"match": {"bride": {"date": "1995-04-19"}, "groom": {"nakshatra": "ashwini"}}},
+        input_hash="old-mixed-match",
+        snapshot={"match": {"score": {"passed": 15, "total": 20}}},
+        summary={"mode": "full"},
+        rules="porondam_si_v3",
+    )
+    saved, _ = store.save(user, original, limit=10, purchase_id=str(uuid.uuid4()))
+    assert store.list_saved(user)[0].summary["mode"] == "quick"
+    opened = store.get_saved(user, saved.id)
+    assert opened and opened.paid and opened.summary["mode"] == "quick"
+    assert opened.snapshot == original.snapshot
+    assert store.saved_inputs(user, "porondam")[0][0].summary["mode"] == "quick"
+    again, created = store.save(user, original, limit=10)
+    assert not created and again.id == saved.id and again.summary["mode"] == "quick"
+
+
+def test_old_paid_match_lists_its_original_checks_without_recalculation(
+    store: AccountStore,
+) -> None:
+    user = new_user(store)
+    facts = {
+        "hard_checks": [
+            {"id": "vedha", "passed": False},
+            {"id": "rajju", "passed": True, "softened_by": ["older_exception"]},
+        ],
+        "factors": [{"checked": False}, {"checked": False}] + [{"passed": True}] * 16,
+    }
+    original = NewReport(
+        kind="porondam",
+        input={"match": {"bride": {"nakshatra": "ashwini"}, "groom": {"nakshatra": "jyeshtha"}}},
+        input_hash="legacy-checks",
+        snapshot={"result": {"en": {"match": facts}}},
+        summary={"passed": 13, "total": 20, "mode": "quick"},
+        rules="porondam_si_v3",
+    )
+    saved, _ = store.save(user, original, limit=10, purchase_id=str(uuid.uuid4()))
+    card = store.list_saved(user)[0]
+    assert card.summary["essential"] == {"rajju": "exception", "vedha": "failed"}
+    assert card.summary["checked"] == 18
+    assert card.paid and card.id == saved.id
+    opened = store.get_saved(user, saved.id)
+    assert opened and opened.snapshot == original.snapshot
+    assert opened.summary == card.summary

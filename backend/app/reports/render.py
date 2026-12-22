@@ -9,7 +9,13 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from app.api.charts import ChartOut, HadahanBuild, HadahanRequest, KujaOut, chart_out
 from app.api.marriage import DeeperOut
-from app.api.porondam import FactorOut, PersonOut, PorondamBuild
+from app.api.porondam import (
+    FactorOut,
+    PersonOut,
+    PorondamBuild,
+    essential_answer,
+    score_explanation,
+)
 from app.engine.zodiac import RASHI
 from app.explain.labels import Lang, labels
 from app.reports.artwork import chapter_uri, cover_uri, glyph, rashi_uri, section_uris
@@ -115,6 +121,7 @@ def _two_columns(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any] | None
 def _about(lang: Lang, method: str, rule_sets: list[str], made_on: dt.date) -> list[str]:
     report = labels(lang)["report"]
     return [
+        report["provisional"],
         report["disclaimer"],
         f"{method} {report['rule_sets'].format(rules=', '.join(rule_sets))}",
         report["made_on"].format(date=format_date(made_on, lang)),
@@ -364,6 +371,7 @@ def render_hadahan(
         "any_retrograde": any(p.retrograde for p in chart.planets),
         "kuja": {
             "status": kuja_status,
+            "reduced": kuja.reduced,
             "reasons": kuja.reasons,
             "checks": [
                 {
@@ -384,6 +392,7 @@ def render_hadahan(
             else "",
         },
         "time_check": chart.time_check.reason,
+        "sensitive": not chart.time_check.stable,
         "dasha": _two_columns(
             [
                 {
@@ -443,6 +452,9 @@ def _person(person: PersonOut, role: str, table: dict[str, Any], lang: Lang) -> 
         "star": f"{star} · {rashi}",
         "sign": rashi,
         "detail": detail,
+        "time_warning": person.time_check.reason
+        if person.time_check and not person.time_check.stable
+        else None,
         "art": rashi_uri(person.rashi),
     }
 
@@ -476,6 +488,7 @@ def render_porondam(
                 f"{people[1]['name']}: {_kuja_status(k.groom, lang)}",
             ],
             "reason": k.reason,
+            "reduced": k.bride.reduced or k.groom.reduced,
         }
         rule_sets.append(k.bride.rule_set)
 
@@ -492,6 +505,11 @@ def render_porondam(
 
     factors = [_factor(f, table) for f in result.factors]
     hard_checks = [_factor(f, table) for f in result.hard_checks]
+    # Report the engine's count as it stands, including its exceptions.
+    all_factors = [*result.factors, *result.hard_checks]
+    checked = sum(f.checked for f in all_factors)
+    exceptions = sum(f.checked and f.passed and bool(f.softened_by) for f in all_factors)
+    essential, next_step = essential_answer(result, lang)
     # All 20 around the ring, Rajju and Vedha too, as the score counts them.
     ring = factor_ring(
         [
@@ -516,15 +534,24 @@ def render_porondam(
         "title": report["porondam_title"].format(bride=people[0]["name"], groom=people[1]["name"]),
         "people": people,
         "score": report["score"].format(passed=result.score.passed, total=result.score.total),
-        "summary": result.summary_text,
+        "essential_answer": essential,
+        "next_step": report[next_step],
+        "unchecked": report["only_checked"].format(count=checked)
+        if checked < result.score.total
+        else "",
+        "missing_effect": any(f.id == "stree_deergha" and not f.passed for f in result.factors),
+        "exceptions": report["exception_one"]
+        if exceptions == 1
+        else report["exception_points"].format(count=exceptions)
+        if exceptions
+        else "",
+        "summary": score_explanation(result, lang),
         "same_star": result.same_star_text,
         "hard_checks": hard_checks,
         "factors": factors,
         "kuja": kuja,
         "deeper": deeper_section,
         "charts": charts,
-        "about": _about(
-            lang, f"{report['method_porondam']} {report['porondam_provisional']}", rule_sets, today
-        ),
+        "about": _about(lang, report["method_porondam"], rule_sets, today),
     }
     return _render("porondam.html", lang, report["porondam_kind"], context)

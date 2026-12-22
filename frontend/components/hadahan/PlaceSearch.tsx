@@ -4,10 +4,25 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { type Place, fill, searchPlaces } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BirthForm.module.css";
 
+/** Blank uses the default place. A non-empty query needs an explicit selection. */
+export function useOptionalPlace() {
+  const input = useRef<HTMLInputElement>(null);
+  const [invalid, setInvalid] = useState(false);
+  function check(place: Place | null) {
+    if (place || !input.current?.value.trim()) return true;
+    setInvalid(true);
+    input.current.focus();
+    return false;
+  }
+  return { input, check, invalid, clear: () => setInvalid(false) };
+}
+
 type Props = {
+  optional?: ReturnType<typeof useOptionalPlace>;
   lang: Locale;
   label: string;
   hint: string;
@@ -30,9 +45,9 @@ type Props = {
  * Kept here, not in the message files: the box is used by tools that each have their own block
  * of text, and all of them need these.
  */
-const SEARCH_TEXT: Record<Locale, { searching: string; failed: string; retry: string }> = {
-  en: { searching: "Searching for places…", failed: "Places could not be searched.", retry: "Try again" },
-  si: { searching: "ස්ථාන සොයමින්…", failed: "ස්ථාන සෙවීමට නොහැකි විය.", retry: "නැවත උත්සාහ කරන්න" },
+const SEARCH_TEXT: Record<Locale, { searching: string; failed: string; retry: string; choose: string }> = {
+  en: { searching: "Searching for places…", failed: "Places could not be searched.", retry: "Try again", choose: "Choose a place from the list or clear the box to use Colombo." },
+  si: { searching: "ස්ථාන සොයමින්…", failed: "ස්ථාන සෙවීමට නොහැකි විය.", retry: "නැවත උත්සාහ කරන්න", choose: "ලැයිස්තුවෙන් ස්ථානයක් තෝරන්න. කොළඹ භාවිත කිරීමට කොටුව හිස් කරන්න." },
 };
 
 export function placeLabel(place: Place, lang: Locale): string {
@@ -71,10 +86,12 @@ export function PlaceSearch({
   chosen,
   inputId,
   invalid,
+  optional,
   searchLabel,
 }: Props) {
   const ownId = useId();
   const id = inputId ?? ownId;
+  const hydrated = useHydrated();
   const listId = `${id}-list`;
   const [query, setQuery] = useState(value ? placeLabel(value, lang) : "");
   const [results, setResults] = useState<Place[]>([]);
@@ -86,6 +103,9 @@ export function PlaceSearch({
   const words = SEARCH_TEXT[lang];
   // A place that is already chosen needs no search until its text changes.
   const skipNext = useRef(value !== null);
+  // A manual search can overtake a pending suggestion lookup and vice versa.
+  const activeSearch = useRef<AbortController | null>(null);
+  useEffect(() => () => activeSearch.current?.abort(), []);
   const labels = distinctLabels(results, lang);
 
   useEffect(() => {
@@ -96,9 +116,12 @@ export function PlaceSearch({
     const text = query.trim();
     if (text.length < 2) return;
     const controller = new AbortController();
+    activeSearch.current = controller;
     const timer = setTimeout(() => {
+      if (controller.signal.aborted) return;
       searchPlaces(text, controller.signal)
         .then((found) => {
+          if (controller.signal.aborted) return;
           setResults(found);
           setActive(found.length ? 0 : -1);
           setSearched(true);
@@ -126,30 +149,39 @@ export function PlaceSearch({
     }
     const text = query.trim();
     if (text.length < 2) return;
+    activeSearch.current?.abort();
+    const controller = new AbortController();
+    activeSearch.current = controller;
     setState("searching");
-    searchPlaces(text)
+    searchPlaces(text, controller.signal)
       .then((found) => {
+        if (controller.signal.aborted) return;
         setResults(found);
         setSearched(true);
         setState("idle");
         if (found.length > 0) choose(found[0]);
         else setOpen(true);
       })
-      .catch(() => setState("failed"));
+      .catch(() => {
+        if (!controller.signal.aborted) setState("failed");
+      });
   }
 
   function choose(place: Place) {
+    activeSearch.current?.abort();
     skipNext.current = true;
     setQuery(placeLabel(place, lang));
     setOpen(false);
     setState("idle");
+    optional?.clear();
     onChange(place);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (searchLabel && event.key === "Enter" && (!open || results.length === 0)) {
+    if (event.key === "Enter" && !value && query.trim() && (!open || results.length === 0)) {
+      // Do not submit a surrounding birth form before the new options arrive.
       event.preventDefault();
-      searchNow();
+      if (searchLabel) searchNow();
       return;
     }
     if (!open || results.length === 0) return;
@@ -174,6 +206,9 @@ export function PlaceSearch({
       <label htmlFor={id} className={styles.label}>
         {label}
       </label>
+      {optional?.invalid && (
+        <p id={id + "-choice"} className={styles.error} role="alert">{words.choose}</p>
+      )}
       <div className={styles.searchWrap}>
         <svg aria-hidden="true" className={styles.searchIcon} width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
           <circle cx="9" cy="9" r="6" />
@@ -181,32 +216,40 @@ export function PlaceSearch({
         </svg>
         <input
           id={id}
+          ref={optional?.input}
           className={`${styles.input} ${styles.searchInput}`}
           type="text"
           role="combobox"
+          disabled={!hydrated}
           aria-expanded={open && results.length > 0}
-          aria-controls={listId}
+          aria-controls={open && results.length > 0 ? listId : undefined}
           aria-autocomplete="list"
-          aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
-          aria-describedby={`${id}-hint`}
-          aria-invalid={invalid || undefined}
+          aria-activedescendant={open && active >= 0 && active < results.length ? `${listId}-${active}` : undefined}
+          aria-describedby={optional?.invalid ? id + "-choice " + id + "-hint" : id + "-hint"}
+          aria-invalid={invalid || optional?.invalid || undefined}
           autoComplete="off"
           placeholder={placeholder}
           value={query}
           onChange={(event) => {
             const text = event.target.value.trim();
+            activeSearch.current?.abort();
             skipNext.current = false;
             setQuery(event.target.value);
             setSearched(false);
             setState(text.length < 2 ? "idle" : "searching");
-            if (text.length < 2) {
-              setResults([]);
-              setOpen(false);
-            }
-            if (value) onChange(null);
+            setResults([]);
+            setActive(-1);
+            setOpen(false);
+            optional?.clear();
+            if (value || optional) onChange(null);
           }}
           onKeyDown={onKeyDown}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onBlur={(event) => {
+            const field = event.currentTarget;
+            setTimeout(() => {
+              if (document.activeElement !== field) setOpen(false);
+            }, 150);
+          }}
           onFocus={() => results.length > 0 && !value && setOpen(true)}
         />
         {searchLabel && (

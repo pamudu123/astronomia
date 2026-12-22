@@ -103,7 +103,7 @@ def test_hadahan_report_in_english(client: TestClient) -> None:
     assert "For guidance and cultural interest" in last
     assert "Lahiri ayanamsa" in last
     assert "kuja_v2" in last
-    assert "provisional" not in last
+    assert "provisional" in last
     assert "Made on 12 November 2026." in last
 
 
@@ -187,7 +187,7 @@ def test_full_porondam_report(client: TestClient) -> None:
         "Good years to marry",
         "For your reference only",
         "Customs some families follow",
-        "marriage_v1",
+        "marriage_v2",
     ):
         assert expected in content, expected
     assert content.count("For your reference only") >= 10
@@ -229,6 +229,7 @@ def test_unknown_place(client: TestClient) -> None:
 
 def test_a_clock_change_time_must_be_chosen_first(client: TestClient) -> None:
     london: dict[str, Any] = {
+        "guardian_consent": True,
         "place_id": None,
         "latitude": 51.5,
         "longitude": -0.12,
@@ -360,3 +361,88 @@ def test_a_softened_factor_prints_as_medium_with_its_reason(client: TestClient) 
     assert "Rajju Does not pass" not in content
     assert "Rajju Medium" in content
     assert "ascending" in content
+
+
+@pytest.mark.parametrize(
+    ("star", "answer"),
+    [
+        ("mula", "Rajju needs review"),
+        ("ashlesha", "Rajju passes only by an exception"),
+    ],
+)
+def test_the_cover_names_an_essential_concern_before_the_count(
+    client: TestClient, star: str, answer: str
+) -> None:
+    reader = post(
+        client,
+        porondam({"nakshatra": "ashwini", "pada": 1}, {"nakshatra": star, "pada": 3}),
+    )
+    cover = " ".join(reader.pages[0].extract_text().split())
+    assert cover.index(answer) < cover.index("of 20 factors agree")
+    assert "Only 18 checked" in cover
+    assert "birth weekdays" in flat(reader)
+    assert "chart rulers" in flat(reader)
+
+
+def test_the_quick_pdf_explains_the_count_without_a_cover(client: TestClient) -> None:
+    paid_reports(client)
+    reader = post(
+        client,
+        porondam({"nakshatra": "anuradha", "pada": 2}, {"nakshatra": "rohini", "pada": 1}),
+    )
+    first = " ".join(reader.pages[0].extract_text().split())
+    assert "15 of 20 factors agree" in first
+    assert "Only 18 checked" in first
+    assert "2 points come from exceptions" in first
+    assert "Medium counts as a full point" in first
+    assert "birth weekdays" in first
+
+
+def test_the_chart_pdf_explains_a_reduction_and_warns_about_the_time(client: TestClient) -> None:
+    reader = post(client, hadahan(time="06:00"))
+    cover = " ".join(reader.pages[0].extract_text().split())
+    assert "Check the birth time" in cover
+    reduced = post(client, hadahan())
+    assert "A reduction means an exception applies" in flat(reduced)
+
+
+def test_print_half_the_score_is_not_less_than_half(client: TestClient) -> None:
+    body = porondam({"nakshatra": "ashwini", "pada": 1}, {"nakshatra": "krittika", "pada": 2})
+    printed = " ".join(text(post(client, body)).split())
+    assert "fewer than half" not in printed
+    assert "Exactly half" in printed
+
+
+@pytest.mark.parametrize("lang", ["si", "en"])
+@pytest.mark.parametrize("kind", ["hadahan", "porondam"])
+def test_long_report_names_stay_on_the_printed_page(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, lang: str, kind: str
+) -> None:
+    from weasyprint import HTML
+
+    original = HTML.render
+    outside = []
+    pages = []
+
+    def measure(document: Any, *args: Any, **kwargs: Any) -> Any:
+        result = original(document, *args, **kwargs)
+        pages.extend(result.pages)
+        for i, page in enumerate(result.pages):
+            # PDF text extraction alone also finds words drawn beyond the page.
+            for box in page._page_box.descendants(placeholders=True):
+                if not getattr(box, "text", "").strip():
+                    continue
+                if box.position_x < 0 or box.position_x + box.width > page.width:
+                    outside.append((i + 1, box.element_tag, box.text[:25]))
+        return result
+
+    monkeypatch.setattr(HTML, "render", measure)
+    name = (("JayawardenaSamarasinghe" if lang == "en" else "ජයවර්ධනසමරසිංහ") * 6)[:60]
+    body = (
+        hadahan(lang, name, time="06:00")
+        if kind == "hadahan"
+        else porondam({**NIMALI, "name": name}, {**KASUN, "name": name}, lang)
+    )
+    post(client, body)
+    assert pages
+    assert not outside

@@ -2,7 +2,7 @@
 
 Facts first: the dasha periods, Saturn's Erashtaka and Jupiter's returns to its birth sign are
 dates from the ephemeris. The "quality" number that shapes the road is a rule set
-(app/data/rules/journey_v1.yaml) confirmed by a practising astrologer.
+of our own (app/data/rules/journey_v2.yaml). Its weights are provisional.
 
 Every road runs to the same length, so nothing here says how long a life is.
 """
@@ -18,24 +18,25 @@ import yaml
 from app.engine.chart import Chart
 from app.engine.dasha import YEAR_DAYS, vimshottari
 from app.engine.ephemeris import Ephemeris, julian_day
-from app.engine.transits import SignChange
+from app.engine.transits import SignChange, minute_changes
 from app.engine.zodiac import RASHI, RASHI_LORD, Body, sign_index, whole_sign_house
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
 
 Tone = Literal["good", "mixed", "careful"]
 
-# Saturn and Jupiter stay in a sign for months. A thirty day step finds every stay that matters
-# on a road a hundred years long, and passes over a backward step of a few days. Dates are
-# good to a few hours, which is far finer than the road is drawn.
-_STEP = timedelta(days=30)
-_PRECISION = timedelta(hours=6)
+DEFAULT_RULES = "journey_v2"
+# A daily check for 1800 to 2300 found no Saturn or Jupiter stay shorter than five days.
+# Sample every four days, then use the same minute boundary as the change pages.
+_STEP = timedelta(days=4)
+_STEP_V1 = timedelta(days=30)
+_PRECISION_V1 = timedelta(hours=6)
 _ERASHTAKA_HOUSES = (12, 1, 2)
 MONTH_DAYS = YEAR_DAYS / 12
 
 
 @lru_cache
-def load_rules(version: str = "journey_v1") -> dict[str, Any]:
+def load_rules(version: str = DEFAULT_RULES) -> dict[str, Any]:
     with (RULES_DIR / f"{version}.yaml").open(encoding="utf-8") as handle:
         rules: dict[str, Any] = yaml.safe_load(handle)
     return rules
@@ -90,11 +91,11 @@ def _signs(ephemeris: Ephemeris, moment: datetime) -> dict[Body, int]:
     return {body: sign_index(longitude) for body, longitude in found.items()}
 
 
-def _crossing(
+def _crossing_v1(
     ephemeris: Ephemeris, body: Body, before: datetime, after: datetime, old_sign: int
 ) -> datetime:
     """When the planet leaves old_sign between two moments, to within a few hours."""
-    while after - before > _PRECISION:
+    while after - before > _PRECISION_V1:
         middle = before + (after - before) / 2
         if _signs(ephemeris, middle)[body] == old_sign:
             before = middle
@@ -104,31 +105,36 @@ def _crossing(
 
 
 @lru_cache(maxsize=256)
-def _year_changes(ephemeris: Ephemeris, year: int) -> tuple[SignChange, ...]:
+def _year_changes(
+    ephemeris: Ephemeris, year: int, version: str = DEFAULT_RULES
+) -> tuple[SignChange, ...]:
     """Saturn's and Jupiter's sign changes in one calendar year. The same for everyone."""
     moment = datetime(year, 1, 1, tzinfo=UTC)
     end = datetime(year + 1, 1, 1, tzinfo=UTC)
+    if version != "journey_v1":
+        return tuple(minute_changes(moment, end, _SLOW, lambda at: _signs(ephemeris, at), _STEP))
+
     changes: list[SignChange] = []
     signs = _signs(ephemeris, moment)
     while moment < end:
-        following = min(moment + _STEP, end)
+        following = min(moment + _STEP_V1, end)
         next_signs = _signs(ephemeris, following)
         for body in _SLOW:
             if next_signs[body] != signs[body]:
-                when = _crossing(ephemeris, body, moment, following, signs[body])
+                when = _crossing_v1(ephemeris, body, moment, following, signs[body])
                 changes.append(SignChange(body, when, signs[body], next_signs[body]))
         moment, signs = following, next_signs
     return tuple(sorted(changes, key=lambda change: change.moment))
 
 
 def stays(
-    ephemeris: Ephemeris, body: Body, start: datetime, end: datetime
+    ephemeris: Ephemeris, body: Body, start: datetime, end: datetime, version: str = DEFAULT_RULES
 ) -> list[tuple[int, Span]]:
     """The signs one slow planet passes through from start to end, in order."""
     found: list[tuple[int, Span]] = []
     sign, since = _signs(ephemeris, start)[body], start
     for year in range(start.year, end.year + 1):
-        for change in _year_changes(ephemeris, year):
+        for change in _year_changes(ephemeris, year, version):
             if change.body is not body or not start < change.moment < end:
                 continue
             found.append((sign, Span(since, change.moment)))
@@ -169,6 +175,10 @@ def strength(chart: Chart, body: Body, rules: dict[str, Any]) -> float:
 
 
 def _tone(value: float, rules: dict[str, Any]) -> Tone:
+    if rules["version"] == "journey_v2":
+        # Two decimal places for a lord, one for the blend weights. Restore the
+        # exact thousandths before comparing (e.g. -0.30 + 0.10 equals -0.20).
+        value = round(value, 3)
     if value >= rules["tone"]["good"]:
         return "good"
     return "careful" if value <= rules["tone"]["careful"] else "mixed"
@@ -178,7 +188,7 @@ def _inside(spans: tuple[Span, ...], moment: datetime) -> bool:
     return any(span.start <= moment < span.end for span in spans)
 
 
-def life_journey(ephemeris: Ephemeris, chart: Chart, version: str = "journey_v1") -> Journey:
+def life_journey(ephemeris: Ephemeris, chart: Chart, version: str = DEFAULT_RULES) -> Journey:
     rules = load_rules(version)
     weights = rules["weights"]
     birth = chart.utc
@@ -213,7 +223,7 @@ def life_journey(ephemeris: Ephemeris, chart: Chart, version: str = "journey_v1"
     )
 
     join = rules["join_days"]
-    saturn = list(stays(ephemeris, Body.SATURN, birth, end))
+    saturn = list(stays(ephemeris, Body.SATURN, birth, end, version))
 
     def erashtaka_from(sign_from: int) -> tuple[Span, ...]:
         return tuple(
@@ -235,7 +245,7 @@ def life_journey(ephemeris: Ephemeris, chart: Chart, version: str = "journey_v1"
         for span in _joined(
             [
                 span
-                for sign, span in stays(ephemeris, Body.JUPITER, birth, end)
+                for sign, span in stays(ephemeris, Body.JUPITER, birth, end, version)
                 if sign == jupiter_sign
             ],
             timedelta(days=join["guru_return"]),

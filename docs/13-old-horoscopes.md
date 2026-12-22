@@ -19,8 +19,8 @@ So a drawing is the lagna sign plus the house of each planet. The house turns in
    - It is built once, like the place index: in the Docker image, and on first use if missing (about 10 seconds, 750 KB).
    - A day is kept when every planet's path that day passes through its sign, widened by the edge margin.
 3. **Minutes, from the ephemeris.**
-   - Each run of kept days is stepped through every 5 minutes at the birth place, checking every planet, the lagna and, when given, the navamsha boxes.
-   - Window edges are then found to the minute.
+   - Version 2 checks every whole minute at the birth place, including short windows between the old five-minute samples. It rules out an impossible rising sign before calculating the planets.
+   - A window includes the first matching minute and stops at the first excluded minute. Stars use the same measurements. The deadline is checked every two hours of chart time even during a continuous run of candidate days. Only complete windows with the requested star count towards the cap.
 4. **Grade each window.**
    - "Exact": everything is inside its box.
    - "Near": something only fits within the edge margin. The result names it.
@@ -30,7 +30,9 @@ A full search from 1900 to today takes well under a second for a complete drawin
 
 The navamsha narrows each window from about 2 hours to about 13 minutes. Usually only one window is left.
 
-## The edge margins (`backend/app/data/rules/kendara_v1.yaml`, provisional)
+The API leaves the upper bound out of the search. Its existing `last` field gives the local date of that bound. Use `through` to display the last date included. For example, a search for 1996 stops at the start of 1 January 1997 and includes 31 December 1996. A search without an ending date runs up to the current instant, even in the hours after local midnight while UTC is still on the previous day. This is the change from v2 to v3. Both earlier rule files remain available.
+
+## The edge margins (`backend/app/data/rules/kendara_v3.yaml`, provisional)
 
 - **Signs:** 2 degrees, for the planets and the lagna.
 - **Navamsha boxes:** 1 degree, since each one is only 3 degrees 20 minutes wide.
@@ -52,24 +54,24 @@ Sources:
 
 ## Using a result
 
-Each window in the results has three buttons:
+When the place is available, an adult window offers these actions. For a child, only the guardian’s chart form is available.
 
 - **Open as a hadahan:** opens the hadahan form with the date, time and place filled in.
 - **Use as the bride** and **Use as the groom:** open the porondam form in full birth details mode, with that person filled in. The other person stays empty.
 
 How it works:
 
-- **The time:** the middle of the window, in the place's own UTC offset (`middleOf()` in `frontend/lib/kendara.ts`). A window longer than half an hour says so, and points to the hadahan's birth time check, which shows what may change inside the window.
-- **The place:** the place given on the kendara form, or Colombo when none was given, the same default as the search.
-- **Nothing is sent yet:** the form opens filled in, with a line saying where the values came from. The person checks them and presses the button.
-- **Handing over:** the details go through session storage, never the URL. The form reads them once and removes them, so a reload shows an empty form. A saved earlier result does not override them.
+- **The time:** the middle of the window, converted on the server to the local time in effect at that midpoint, including a clock change inside the window (`middleOf()` in `frontend/lib/kendara.ts`). The estimate is shown for every window with a handoff. The chart samples 5 and 15 minutes on either side of the estimate. This cannot establish the true time or verify the whole range. A match graded exact means the positions drawn match their boxes.
+- **The place:** the place given on the kendara form, or Colombo when none was given, the same default as the search. If that exact place cannot be resolved, the dates remain visible and the person can choose the birthplace again.
+- The new form opens with a source note. For adults it can request a zone and preview charts. The person checks the values and submits the full calculation. A guardian must consent before a child’s preview.
+- **Handing over:** adult details use tab storage. A child’s handoff stays in memory. Neither goes in the URL. The form reads them once and removes them, so a reload shows an empty form. A saved earlier result does not override them.
 
 When every window has the same single birth star and pada, a box above the list says so. It links to the birth star porondam match (`/{lang}/porondam?bride=star.pada` or `?groom=star.pada`). A star and pada alone are not birth details; the star pages use the same links.
 
 ## Privacy
 
 - **Birth data:** a kendara is birth data. It travels in the body of a POST (`/v1/kendara/search`), never in the URL.
-- **Handing a result to a form:** through session storage, used once, never the URL.
+- A handoff is used once. An adult’s details can be held in tab storage and a child’s stay in memory.
 - **Nothing kept:** the drawing is not stored or logged.
 
 ## Free for now

@@ -62,7 +62,7 @@ test("the year list leads to one lagna's year", async ({ page }) => {
   await expect(main.getByRole("table")).toContainText("June");
   await expect(main.locator('[data-year="lagna"] [data-change]')).toHaveCount(5);
   await expect(main.getByText(/It does not predict events/)).toBeVisible();
-  await expect(main.getByText(/provisional/i)).toHaveCount(0);
+  await expect(main.getByText(/provisional/i).first()).toBeVisible();
   await noSidewaysScroll(page);
 
   await main
@@ -180,4 +180,45 @@ test("an unknown year or lagna is not found", async ({ page }) => {
   await expect(page.getByText("This page could not be found.")).toBeVisible();
   await page.goto("/en/forecast/2027/leo");
   await expect(page.getByText("This page could not be found.")).toBeVisible();
+});
+
+test("yearly discards a late forecast when the guardian withdraws", async ({ page }) => {
+  await mockBackend(page, "en");
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  const endpoint = "**/api/v1/yearly/2027/personal";
+  await page.route(endpoint, async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await page.goto("/en/forecast/2027/makara");
+  const panel = page.locator('[data-card="personal-year"]');
+  await panel.getByRole("button", { name: "Enter birth details" }).click();
+  await panel.getByLabel("Date of birth").fill("2017-04-19");
+  await panel.getByLabel("Time of birth").fill("14:35");
+  await panel.getByRole("combobox").fill("kandy");
+  await panel.getByRole("option").first().click();
+  const consent = panel.locator("[data-guardian-consent] input");
+  await consent.check();
+  const started = page.waitForRequest(endpoint);
+  const submit = panel.getByRole("button", { name: "Show my year" });
+  await submit.click();
+  const request = await started;
+  await consent.uncheck();
+  release();
+  await request.response();
+  await expect(submit).toBeEnabled();
+  await expect(panel).not.toContainText("Your lagna: Simha");
+});
+
+test("the forecast leads with the top theme and its limit before the planet tables", async ({ page }) => {
+  await mockBackend(page, "en");
+  await page.goto("/en/forecast/2027/makara");
+  const answer = page.locator('[data-year="lagna"] [data-year-answer]');
+  await expect(answer).toContainText("Marriage and partnership");
+  await expect(answer).toContainText(/provisional/i);
+  await expect(answer).toContainText(/does not predict/i);
+  await expect(page.locator("main")).toContainText(/rising sign/i);
+  await expect(page.locator("main")).toContainText(/Marriage and partnership[\s\S]*All 12 lagnas/);
+  await noSidewaysScroll(page);
 });

@@ -93,7 +93,7 @@ export function useReading(plan: ReadingPlan, lang: Locale, kind: "chart" | "mat
   });
   // What the paid report keeps on the server: those words replace this device's, so they are
   // the same everywhere. Without an answer, the AI route still looks before it writes.
-  const reportKey = paid && report ? JSON.stringify(report) : "";
+  const reportKey = words && paid && report ? JSON.stringify(report) : "";
   const [kept, setKept] = useState<{ key: string; chapters: Partial<Record<ChapterId, string>> } | null>(null);
   useEffect(() => {
     if (!reportKey) return;
@@ -158,7 +158,7 @@ export function useReading(plan: ReadingPlan, lang: Locale, kind: "chart" | "mat
 
   const forPdf = async (progress?: (done: number, total: number) => void): Promise<PdfChapter[]> => {
     // Only the full PDF of a paid report prints the reading.
-    if (!words || !fullPdf) return [];
+    if (!words || !fullPdf || !canRead) return [];
     const until = Date.now() + FACTS_WAIT_MS;
     const waiting = () => latest.current.ids.some((id) => !latest.current.factsFor(id));
     while (waiting() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 250));
@@ -176,5 +176,5 @@ export function useReading(plan: ReadingPlan, lang: Locale, kind: "chart" | "mat
     return chapters.map(({ id, text }) => ({ id, title: words.chapters[id], text }));
   };
   // The paid PDF sends the chapters not written yet to the AI: the AI notice comes first.
-  return { forPdf, aiNotice: Boolean(words) && fullPdf && !acknowledged };
+  return { forPdf, aiNotice: Boolean(words) && canRead && fullPdf && !acknowledged };
 }

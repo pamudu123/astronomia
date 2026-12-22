@@ -46,8 +46,8 @@ export const CHANGES: PlanetChange[] = [
   {
     id: "rahu-ketu-2026-12",
     kind: "rahu-ketu",
-    moment: "2026-12-05T17:02:00Z",
-    local: "2026-12-05T22:32",
+    moment: "2026-12-05T17:03:00Z",
+    local: "2026-12-05T22:33",
     moves: [
       {
         body: "rahu",
@@ -91,8 +91,8 @@ export const CHANGES: PlanetChange[] = [
   {
     id: "saturn-2027-06",
     kind: "saturn",
-    moment: "2027-06-02T23:58:00Z",
-    local: "2027-06-03T05:28",
+    moment: "2027-06-02T23:59:00Z",
+    local: "2027-06-03T05:29",
     moves: [
       {
         body: "saturn",
@@ -127,8 +127,8 @@ export const CHANGES: PlanetChange[] = [
   {
     id: "saturn-2027-10",
     kind: "saturn",
-    moment: "2027-10-20T01:42:00Z",
-    local: "2027-10-20T07:12",
+    moment: "2027-10-20T01:43:00Z",
+    local: "2027-10-20T07:13",
     moves: [
       {
         body: "saturn",
@@ -145,8 +145,8 @@ export const CHANGES: PlanetChange[] = [
   {
     id: "jupiter-2027-11",
     kind: "jupiter",
-    moment: "2027-11-26T13:15:00Z",
-    local: "2027-11-26T18:45",
+    moment: "2027-11-26T13:16:00Z",
+    local: "2027-11-26T18:46",
     moves: [
       {
         body: "jupiter",
@@ -198,18 +198,19 @@ export async function fetchChangeLagna(id: string, lagna: string, lang: Locale):
 }
 
 /** Birth details go in the body of a POST, never in the URL. */
-async function post<T>(path: string, request: BirthRequest, lang: Locale): Promise<T> {
+async function post<T>(path: string, request: BirthRequest, lang: Locale, signal?: AbortSignal): Promise<T> {
   return json<T>(
     await fetch(`/api${path}`, {
       method: "POST",
+      signal,
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...request, lang }),
     }),
   );
 }
 
-export const fetchPersonalChange = (id: string, request: BirthRequest, lang: Locale) =>
-  post<PersonalChange>(`/v1/changes/${encodeURIComponent(id)}/personal`, request, lang);
+export const fetchPersonalChange = (id: string, request: BirthRequest, lang: Locale, signal?: AbortSignal) =>
+  post<PersonalChange>(`/v1/changes/${encodeURIComponent(id)}/personal`, request, lang, signal);
 
 // One request per birth and language while the page is open: the "Coming changes" section and
 // the written reading (the year ahead) both use it.
@@ -220,6 +221,7 @@ export function fetchUpcomingChanges(request: BirthRequest, lang: Locale): Promi
   const known = upcoming.get(key);
   if (known) return known;
   const pending = post<Upcoming>("/v1/changes/personal", request, lang);
+  if (request.guardian_consent) return pending;
   upcoming.set(key, pending);
   pending.catch(() => upcoming.delete(key)); // a failed request can be tried again
   return pending;

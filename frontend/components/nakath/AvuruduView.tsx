@@ -73,50 +73,91 @@ function difference(t: Dictionary["avurudu"], minutes: number | null | undefined
 
 export function AvuruduView({ lang, t, year, zone: initialZone, fixed, initial }: Props) {
   const hydrated = useHydrated();
-  const [zone, setZone] = useState(initialZone);
+  const [reset, setReset] = useState(0);
   const [data, setData] = useState<Avurudu | null>(initial);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [place, setPlace] = useState<Place | null>(null);
-  // What the AI assistant sees: this result, with no birth details.
-  const context = data ? avuruduContext(data, lang) : null;
+  // A fixed city page keeps its own zone. On a year page even an explicit
+  // Sri Lankan city takes precedence over the visitor’s browser zone.
+  const browser = hydrated ? browserTimezone() : null;
+  const wanted = fixed ? initialZone : (place?.timezone ?? browser ?? initialZone);
+  const shown = data && data.timezone === wanted && data.year === year ? data : null;
+  const context = shown ? avuruduContext(shown, lang) : null;
   useAssistantContext(context);
 
-  // On the year page, show the visitor's own time next to Sri Lanka time.
-  const browser = hydrated ? browserTimezone() : null;
-  const wanted = !fixed && zone === SRI_LANKA && browser && browser !== SRI_LANKA ? browser : zone;
-
-  const current = data && data.timezone === wanted && data.year === year ? data : null;
-
   useEffect(() => {
-    if (current) return;
+    if (shown) return;
     let stale = false;
     fetchAvurudu(year, wanted, lang)
-      .then((result) => !stale && setData(result))
+      .then((result) => {
+        if (stale) return;
+        if (result?.timezone !== wanted || result.year !== year) setFailed(true);
+        else setData(result);
+      })
       .catch(() => !stale && setFailed(true));
     return () => {
       stale = true;
     };
-  }, [current, year, wanted, lang, attempt]);
+  }, [shown, year, wanted, lang, attempt]);
 
-  const shown = current ?? data;
+  const controls = !fixed && (
+    <div className={styles.controls}>
+      <div className={styles.control}>
+        <PlaceSearch
+          key={reset}
+          lang={lang}
+          label={t.choosePlace}
+          hint={t.placeHint}
+          empty={t.noPlaces}
+          placeholder={t.placePlaceholder}
+          searchLabel={t.searchPlace}
+          value={place}
+          onChange={(chosen) => {
+            setPlace(chosen);
+            setFailed(false);
+          }}
+        />
+      </div>
+      <p className={styles.meta} aria-live="polite">
+        {shown && fill(t.showing, { zone: shown.timezone, offset: shown.offset })}
+      </p>
+      {browser && browser !== wanted && (
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => {
+            setPlace(null);
+            setFailed(false);
+            setReset((n) => n + 1);
+          }}
+        >
+          {t.useBrowser}
+        </button>
+      )}
+    </div>
+  );
+
   if (!shown) {
     return (
-      <div className={styles.status} role="status">
-        <p>{failed ? t.failed : t.loading}</p>
-        {failed && (
-          <button
-            type="button"
-            className="btn btn-outline lift"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((n) => n + 1);
-            }}
-          >
-            {t.retry}
-          </button>
-        )}
-      </div>
+      <>
+        {controls}
+        <div className={styles.status} role="status">
+          <p>{failed ? t.failed : t.loading}</p>
+          {failed && (
+            <button
+              type="button"
+              className="btn btn-outline lift"
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              {t.retry}
+            </button>
+          )}
+        </div>
+      </>
     );
   }
 
@@ -125,33 +166,7 @@ export function AvuruduView({ lang, t, year, zone: initialZone, fixed, initial }
 
   return (
     <>
-      {!fixed && (
-        <div className={styles.controls}>
-          <div className={styles.control}>
-            <PlaceSearch
-              lang={lang}
-              label={t.choosePlace}
-              hint={t.placeHint}
-              empty={t.noPlaces}
-              placeholder={t.placePlaceholder}
-              searchLabel={t.searchPlace}
-              value={place}
-              onChange={(chosen) => {
-                setPlace(chosen);
-                if (chosen) setZone(chosen.timezone);
-              }}
-            />
-          </div>
-          <p className={styles.meta} aria-live="polite">
-            {fill(t.showing, { zone: shownZone, offset: shown.offset })}
-          </p>
-          {browser && browser !== shownZone && (
-            <button type="button" className={styles.linkButton} onClick={() => setZone(browser)}>
-              {t.useBrowser}
-            </button>
-          )}
-        </div>
-      )}
+      {controls}
 
       <span className={shown.official ? styles.badgeGold : styles.badge}>
         {shown.official ? t.official : t.calculated}
@@ -187,6 +202,7 @@ export function AvuruduView({ lang, t, year, zone: initialZone, fixed, initial }
           {shown.official ? t.compareTitle : t.ourTitle}
         </h2>
         <p className="soft">{t.compareLead}</p>
+        <p className={styles.small}>{t.provisional}</p>
         <div className={styles.compare}>
           <div className={styles.item}>
             <p className={styles.itemName}>{t.ourDawn}</p>

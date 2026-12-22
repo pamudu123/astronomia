@@ -185,3 +185,126 @@ test("a birth star alone needs no consent", async ({ page }) => {
   await expect(page.locator('[data-card="first-letters-result"]')).toBeVisible();
   expect(JSON.parse(posted[0])).not.toHaveProperty("guardian_consent");
 });
+
+const firstResult = '[data-card="first-letters-result"]';
+const findDates = '[data-card="first-letters"] button[type=submit]';
+
+test("a different date or mode starts a fresh guardian decision", async ({ page }) => {
+  const posts = await mockBackend(page, "first-letters-full-en.json");
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  const birth = page.locator('[data-card="first-letters-child"] input[type=date]');
+  await birth.fill("2023-05-10");
+  await consentBox(page).check();
+  await birth.fill("2022-10-14");
+  await expect(consentBox(page)).not.toBeChecked();
+  await page.locator(findDates).click();
+  expect(posts).toHaveLength(0);
+  await consentBox(page).check();
+  await page.getByRole("button", { name: "Birth details", exact: true }).click();
+  await expect(consentBox(page)).not.toBeChecked();
+});
+
+test("editing the child or months retires the first letters result", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  const answer = page.locator(firstResult);
+  await page.locator(findDates).click();
+  await expect(answer).toBeVisible();
+  await page.getByRole("button", { name: "1 month", exact: true }).click();
+  await expect(answer).toHaveCount(0);
+  await page.locator(findDates).click();
+  await expect(answer).toBeVisible();
+  await page.locator('[data-card="first-letters-child"] select').first().selectOption("revati");
+  await expect(answer).toHaveCount(0);
+  await page.locator(findDates).click();
+  await expect(answer).toBeVisible();
+  await page.locator('[data-card="first-letters"] [role=combobox]').fill("Kandy");
+  await page.getByRole("listbox").getByRole("option").first().click();
+  await expect(answer).toHaveCount(0);
+});
+
+test("a pending first letters search cannot restore the earlier star", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  let unblock!: () => void;
+  const gate = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/first-letters", async (r) => {
+    await gate;
+    await r.fallback();
+  });
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  const started = page.waitForRequest("**/api/v1/first-letters");
+  await page.locator(findDates).click();
+  const pending = await started;
+  await page.locator('[data-card="first-letters-child"] select').first().selectOption("revati");
+  unblock();
+  await pending.response();
+  await expect(page.locator(findDates)).toBeEnabled();
+  await expect(page.locator(firstResult)).toHaveCount(0);
+});
+
+test("first letters explains the suggested start before the reasons", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  await page.locator(findDates).click();
+  const result = page.locator(firstResult);
+  await expect(result.getByRole("heading").first()).toContainText("possible times");
+  await expect(result).toContainText("before the end time");
+  await expect(result.locator("[data-date]").first().locator("details")).toContainText("rising sign");
+  await expect(result.locator("[data-date]").first().locator("details")).toContainText("birth star");
+});
+
+test("a typed ceremony place must be chosen before searching", async ({ page }) => {
+  const posts = await mockBackend(page, "first-letters-full-en.json");
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  const place = page.locator('[data-card="first-letters"] [role=combobox]');
+  await place.fill("Kandy");
+  await page.locator(findDates).click();
+  await expect(place).toBeFocused();
+  await expect(place).toHaveAttribute("aria-invalid", "true");
+  expect(posts).toHaveLength(0);
+  await page.getByRole("listbox").getByRole("option").first().click();
+  await page.locator(findDates).click();
+  await expect(page.locator(firstResult)).toBeVisible();
+  expect(JSON.parse(posts[0])).toMatchObject({ place_id: 1241622 });
+});
+
+test("first letters require new permission when replacing a full birth date", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  await page.goto("/en/first-letters");
+  await consentBox(page).check();
+  const date = page.getByRole("textbox", { name: "Date of birth" });
+  await date.fill("2023-05-10");
+  await expect(consentBox(page)).toBeChecked();
+  await date.fill("2022-10-14");
+  await expect(consentBox(page)).not.toBeChecked();
+});
+
+test("first letters shows the clock offset for each date across a summer clock change", async ({ page }) => {
+  await mockBackend(page, "first-letters-full-en.json");
+  const data = JSON.parse(fixture("first-letters-full-en.json"));
+  data.place = { id: 2643743, name: "London", timezone: "Europe/London", offset: "UTC+00:00" };
+  const dates = data.suggestions;
+  const one = dates[0];
+  dates.splice(0, dates.length,
+    { ...one, date: "2027-03-10", date_text: "10 March 2027",
+      start: { date: "2027-03-10", clock: "10:03", local: "2027-03-10T10:03:00Z", utc: "2027-03-10T10:03:00Z" },
+      end: { date: "2027-03-10", clock: "10:23", local: "2027-03-10T10:23:00Z", utc: "2027-03-10T10:23:00Z" } },
+    { ...one, date: "2027-04-14", date_text: "14 April 2027",
+      start: { date: "2027-04-14", clock: "10:03", local: "2027-04-14T10:03:00+01:00", utc: "2027-04-14T09:03:00Z" },
+      end: { date: "2027-04-14", clock: "10:23", local: "2027-04-14T10:23:00+01:00", utc: "2027-04-14T09:23:00Z" } },
+  );
+  data.last = "2027-04-30";
+  await page.route("**/api/v1/first-letters", (route) => route.fulfill({ json: data }));
+  await page.goto("/en/first-letters");
+  await page.getByRole("button", { name: "Birth star only" }).click();
+  await page.locator(findDates).click();
+  const section = page.locator(firstResult);
+  await expect(section.locator('[data-date="2027-03-10"]')).toContainText("UTC+00:00");
+  await expect(section.locator('[data-date="2027-04-14"]')).toContainText("UTC+01:00");
+  await expect(section).not.toContainText("London (UTC+00:00)");
+});

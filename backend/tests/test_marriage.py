@@ -2,18 +2,22 @@
 
 import copy
 from datetime import UTC, datetime, timedelta
+from math import inf, nextafter
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api.charts import EPHEMERIS
+from app.api.marriage import DeeperOut
 from app.engine import couple, marriage, wedding
-from app.engine.chart import compute_chart
+from app.engine.chart import Point, compute_chart
 from app.engine.dasha import Period
 from app.engine.panchanga import Place
 from app.engine.porondam import star_point
 from app.engine.wedding import Person, day_plan
 from app.engine.zodiac import RASHI, Body
+from app.explain.labels import Lang, labels
+from app.reports.deeper import deeper_blocks
 from app.store.orders import OrderStore
 from tests.test_api_paid import paid_reports, sign_in
 
@@ -298,6 +302,57 @@ def test_deeper_with_birth_stars_only(client: TestClient) -> None:
     assert rows["ashtakoota"]["checked"] and not rows["papa_samya"]["checked"]
 
 
+@pytest.mark.parametrize("lang", ["en", "si"])
+def test_quick_ashtakoota_discloses_the_vashya_split(client: TestClient, lang: Lang) -> None:
+    # Shravana 2 spans the 15 degree boundary in Capricorn.
+    bride = star_point("rohini", 1)
+    early, late = Point.at(284), Point.at(286)
+    assert early.pada == late.pada == 2 and early.nakshatra == late.nakshatra
+    assert marriage.ashtakoota(bride, early).total == 18
+    assert marriage.ashtakoota(bride, late).total == 17
+    quick = {
+        "bride": {"nakshatra": "rohini", "pada": 1},
+        "groom": {"nakshatra": "shravana", "pada": 2},
+        "lang": lang,
+    }
+    result = client.post("/v1/porondam/deeper", json=quick).json()["deeper"]
+    score = result["ashtakoota"]
+    assert score["total"] == 17 and score["grade"] == "attention"
+    assert score["possible_totals"] == [17, 18]
+    pdf = deeper_blocks(DeeperOut.model_validate(result), labels(lang), ("A", "B"), lang)
+    block = pdf["blocks"][0]
+    assert "17, 18" in block["lead"]
+    marker = "Estimate" if lang == "en" else "ඇස්තමේන්තුව"
+    assert marker in block["grade"] and marker in pdf["glance"][0]["grade"]
+
+
+def test_ashtakoota_range_only_for_unknown_positions_that_matter(client: TestClient) -> None:
+    def scores(star: str, pada: int, other: str, other_pada: int) -> list[float] | None:
+        pair = {
+            "bride": {"nakshatra": star, "pada": pada},
+            "groom": {"nakshatra": other, "pada": other_pada},
+        }
+        answer = client.post("/v1/porondam/deeper", json=pair).json()["deeper"]
+        return DeeperOut.model_validate(answer).ashtakoota.possible_totals
+
+    assert scores("shravana", 1, "rohini", 1) is None
+    assert scores("shravana", 3, "rohini", 1) is None
+    assert scores("shravana", 2, "rohini", 1) is not None
+    # Some groups award the same points on either side of the boundary.
+    assert scores("shravana", 2, "anuradha", 1) is None
+    stars = [star_point("purva_ashadha", 1), star_point("shravana", 2)]
+    assert [p.longitude for p in stars] == pytest.approx([255, 285])
+    assert marriage.ashtakoota(stars[0], stars[1]).possible_totals is None
+    possibilities = sorted(
+        {
+            marriage.ashtakoota(Point.at(b), Point.at(g)).total
+            for b in (254, 256)
+            for g in (284, 286)
+        }
+    )
+    assert scores("purva_ashadha", 1, "shravana", 2) == possibilities
+
+
 def test_deeper_is_in_the_full_report(client: TestClient, orders: OrderStore) -> None:
     orders.create_coupon("pamudu", 100, max_uses=200, max_uses_per_account=10)
     paid_reports(client)
@@ -349,3 +404,27 @@ def test_the_page_gets_the_words_of_the_deeper_checks(client: TestClient) -> Non
     for lang in ("en", "si"):
         words = client.get(f"/v1/labels/{lang}").json()["marriage"]
         assert words["reference_only"] and words["glance"]["row"]["ashtakoota"]
+
+
+def test_every_seventh_division_at_and_either_side_of_the_boundary() -> None:
+    for index in range(1, 85):
+        boundary = index * 360 / 84
+        # Count the sign and seventh independently. Odd signs start from
+        # themselves, even ones from the opposite sign.
+        for angle, slot in (
+            (nextafter(boundary, -inf), index - 1),
+            (boundary, index),
+            (nextafter(boundary, inf), index),
+        ):
+            sign, part = divmod(slot, 7)
+            expected = (sign + (6 if sign % 2 else 0) + part) % 12
+            assert marriage.saptamsha_sign(angle) == expected, (angle, slot)
+
+
+def test_d7_keeps_the_previous_version_and_the_same_assessment_tables() -> None:
+    old = marriage.load_rules("marriage_v1")
+    new = marriage.load_rules()
+    assert new["version"] == "marriage_v2"
+    assert all(new[key] == value for key, value in old.items() if key != "version")
+    assert marriage.saptamsha_sign(240 / 7, "marriage_v1") == 7
+    assert marriage.saptamsha_sign(240 / 7) == 8

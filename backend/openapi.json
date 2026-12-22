@@ -158,7 +158,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -200,7 +200,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -501,7 +501,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -543,7 +543,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -801,7 +801,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           },
@@ -856,7 +856,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HadahanRequest"
+                "$ref": "#/components/schemas/HadahanRequest-Input"
               }
             }
           }
@@ -1799,6 +1799,63 @@
         }
       }
     },
+    "/v1/reports/result": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Full Result",
+        "description": "Rebuild the complete report only for the account and inputs entitled to it.",
+        "operationId": "full_result_v1_reports_result_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HadahanReport-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PorondamReport"
+                  }
+                ],
+                "title": "Body",
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "hadahan": "#/components/schemas/HadahanReport-Input",
+                    "porondam": "#/components/schemas/PorondamReport"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/reports/pdf": {
       "post": {
         "tags": [
@@ -2093,26 +2150,6 @@
       }
     },
     "/v1/saved": {
-      "get": {
-        "tags": [
-          "saved"
-        ],
-        "summary": "List Saved",
-        "description": "Every report the signed in account keeps, newest first. Free reports past their 7 days\nare deleted, not listed.",
-        "operationId": "list_saved_v1_saved_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SavedList"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": [
           "saved"
@@ -2120,30 +2157,49 @@
         "summary": "Save Report",
         "description": "Saves a hadahan or a match to My reports. The page signs in (anonymously) first.\n\nA free result is deleted 7 days after saving, and an account keeps at most\n`free_saved_limit` of them at a time. A report this account paid for is kept as paid, for\nas long as the account exists (docs/18, section 3).",
         "operationId": "save_report_v1_saved_post",
+        "parameters": [
+          {
+            "name": "X-Sidera-Payment",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Sidera-Payment"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/HadahanReport"
+                    "$ref": "#/components/schemas/HadahanReport-Input"
                   },
                   {
                     "$ref": "#/components/schemas/PorondamReport"
                   }
                 ],
-                "title": "Body",
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
-                    "hadahan": "#/components/schemas/HadahanReport",
+                    "hadahan": "#/components/schemas/HadahanReport-Input",
                     "porondam": "#/components/schemas/PorondamReport"
                   }
-                }
+                },
+                "title": "Body"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -2175,6 +2231,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "saved"
+        ],
+        "summary": "List Saved",
+        "description": "Every report the signed in account keeps, newest first. Free reports past their 7 days\nare deleted, not listed.",
+        "operationId": "list_saved_v1_saved_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedList"
                 }
               }
             }
@@ -2381,7 +2457,7 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/HadahanReport"
+                    "$ref": "#/components/schemas/HadahanReport-Input"
                   },
                   {
                     "$ref": "#/components/schemas/PorondamReport"
@@ -2391,7 +2467,7 @@
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
-                    "hadahan": "#/components/schemas/HadahanReport",
+                    "hadahan": "#/components/schemas/HadahanReport-Input",
                     "porondam": "#/components/schemas/PorondamReport"
                   }
                 }
@@ -3420,6 +3496,20 @@
               "attention"
             ],
             "title": "Grade"
+          },
+          "possible_totals": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible Totals"
           }
         },
         "type": "object",
@@ -4458,7 +4548,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -4468,7 +4558,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -4702,13 +4792,26 @@
           "passed": {
             "type": "boolean",
             "title": "Passed"
+          },
+          "medium": {
+            "type": "boolean",
+            "title": "Medium"
+          },
+          "softened_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Softened By"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "passed"
+          "passed",
+          "medium",
+          "softened_by"
         ],
         "title": "CheckOut"
       },
@@ -4717,7 +4820,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -4727,7 +4830,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -6604,6 +6707,32 @@
         ],
         "title": "FullPerson"
       },
+      "FullResult": {
+        "properties": {
+          "hadahan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HadahanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "porondam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PorondamResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "FullResult"
+      },
       "GlanceRow": {
         "properties": {
           "id": {
@@ -6796,7 +6925,7 @@
             "default": ""
           },
           "birth": {
-            "$ref": "#/components/schemas/HadahanRequest"
+            "$ref": "#/components/schemas/HadahanRequest-Input"
           },
           "reading": {
             "items": {
@@ -6814,7 +6943,7 @@
         ],
         "title": "HadahanPdf"
       },
-      "HadahanReport": {
+      "HadahanReport-Input": {
         "properties": {
           "kind": {
             "type": "string",
@@ -6828,7 +6957,7 @@
             "default": ""
           },
           "birth": {
-            "$ref": "#/components/schemas/HadahanRequest"
+            "$ref": "#/components/schemas/HadahanRequest-Input"
           }
         },
         "type": "object",
@@ -6838,7 +6967,148 @@
         ],
         "title": "HadahanReport"
       },
-      "HadahanRequest": {
+      "HadahanReport-Output": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "hadahan",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Name",
+            "default": ""
+          },
+          "birth": {
+            "$ref": "#/components/schemas/HadahanRequest-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "birth"
+        ],
+        "title": "HadahanReport"
+      },
+      "HadahanRequest-Input": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "time": {
+            "type": "string",
+            "format": "time",
+            "title": "Time"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Id",
+            "description": "A place id from /v1/places"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 90.0,
+                "exclusiveMinimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Needed with latitude and longitude"
+          },
+          "fold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fold"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "si",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "en"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "guardian_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Consent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "time"
+        ],
+        "title": "HadahanRequest"
+      },
+      "HadahanRequest-Output": {
         "properties": {
           "date": {
             "type": "string",
@@ -7214,6 +7484,16 @@
       },
       "KendaraMatchOut": {
         "properties": {
+          "middle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalTimeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "start": {
             "$ref": "#/components/schemas/LocalTimeOut"
           },
@@ -7370,6 +7650,17 @@
             ],
             "title": "Date"
           },
+          "guardian_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Consent"
+          },
           "nakshatra": {
             "anyOf": [
               {
@@ -7495,6 +7786,19 @@
             "type": "string",
             "format": "date",
             "title": "Last"
+          },
+          "through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Through",
+            "description": "Last local date in the requested interval, if non-empty."
           },
           "matches": {
             "items": {
@@ -9305,6 +9609,28 @@
             "type": "string",
             "const": "mock",
             "title": "Provider"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "saved_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Id"
           }
         },
         "type": "object",
@@ -9391,6 +9717,16 @@
               }
             ],
             "title": "Placements"
+          },
+          "time_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9647,6 +9983,17 @@
               }
             ],
             "title": "As Of"
+          },
+          "guardian_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Consent"
           },
           "name": {
             "type": "string",
@@ -10096,6 +10443,36 @@
               "quick"
             ],
             "title": "Mode"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "essential": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "passed",
+                    "exception",
+                    "failed"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essential"
           }
         },
         "type": "object",
@@ -10712,7 +11089,7 @@
           "request": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Output"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -10722,7 +11099,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Output",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -10911,7 +11288,7 @@
             "default": ""
           },
           "birth": {
-            "$ref": "#/components/schemas/HadahanRequest"
+            "$ref": "#/components/schemas/HadahanRequest-Input"
           },
           "show_names": {
             "type": "boolean",
@@ -11055,14 +11432,14 @@
             "title": "Longitude"
           },
           "lagna": {
-            "$ref": "#/components/schemas/PointOut"
+            "$ref": "#/components/schemas/SharedPoint"
           },
           "moon": {
-            "$ref": "#/components/schemas/PointOut"
+            "$ref": "#/components/schemas/SharedPoint"
           },
           "planets": {
             "items": {
-              "$ref": "#/components/schemas/PlanetOut"
+              "$ref": "#/components/schemas/SharedPlanet"
             },
             "type": "array",
             "title": "Planets"
@@ -11071,7 +11448,7 @@
             "$ref": "#/components/schemas/TimeCheckOut"
           },
           "method": {
-            "$ref": "#/components/schemas/MethodOut"
+            "$ref": "#/components/schemas/SharedMethod"
           }
         },
         "type": "object",
@@ -11085,8 +11462,7 @@
           "time_check",
           "method"
         ],
-        "title": "SharedChart",
-        "description": "A shared chart. The birth moment and place are None when birth details are hidden."
+        "title": "SharedChart"
       },
       "SharedDasha": {
         "properties": {
@@ -11120,6 +11496,14 @@
             },
             "type": "array",
             "title": "Current"
+          },
+          "current_lords": {
+            "items": {
+              "$ref": "#/components/schemas/Body"
+            },
+            "type": "array",
+            "title": "Current Lords",
+            "default": []
           }
         },
         "type": "object",
@@ -11250,8 +11634,190 @@
           "dasha",
           "kuja"
         ],
-        "title": "SharedHadahanResult",
-        "description": "A shared hadahan result. With birth details hidden there is no time block (date, clock\ntime, time zone), no birth moment or place in the chart, and no dasha balance."
+        "title": "SharedHadahanResult"
+      },
+      "SharedMethod": {
+        "properties": {
+          "ayanamsa": {
+            "type": "string",
+            "title": "Ayanamsa"
+          },
+          "ayanamsa_degrees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ayanamsa Degrees"
+          },
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "house_system": {
+            "type": "string",
+            "title": "House System"
+          },
+          "ephemeris": {
+            "type": "string",
+            "title": "Ephemeris"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ayanamsa",
+          "ayanamsa_degrees",
+          "node",
+          "house_system",
+          "ephemeris"
+        ],
+        "title": "SharedMethod"
+      },
+      "SharedPlanet": {
+        "properties": {
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "sign": {
+            "type": "string",
+            "title": "Sign"
+          },
+          "sign_number": {
+            "type": "integer",
+            "title": "Sign Number"
+          },
+          "nakshatra": {
+            "type": "string",
+            "title": "Nakshatra"
+          },
+          "nakshatra_number": {
+            "type": "integer",
+            "title": "Nakshatra Number"
+          },
+          "pada": {
+            "type": "integer",
+            "title": "Pada"
+          },
+          "navamsha_sign": {
+            "type": "string",
+            "title": "Navamsha Sign"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "house": {
+            "type": "integer",
+            "title": "House"
+          },
+          "navamsha_house": {
+            "type": "integer",
+            "title": "Navamsha House"
+          },
+          "retrograde": {
+            "type": "boolean",
+            "title": "Retrograde"
+          }
+        },
+        "type": "object",
+        "required": [
+          "longitude",
+          "degree",
+          "sign",
+          "sign_number",
+          "nakshatra",
+          "nakshatra_number",
+          "pada",
+          "navamsha_sign",
+          "body",
+          "house",
+          "navamsha_house",
+          "retrograde"
+        ],
+        "title": "SharedPlanet"
+      },
+      "SharedPoint": {
+        "properties": {
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "sign": {
+            "type": "string",
+            "title": "Sign"
+          },
+          "sign_number": {
+            "type": "integer",
+            "title": "Sign Number"
+          },
+          "nakshatra": {
+            "type": "string",
+            "title": "Nakshatra"
+          },
+          "nakshatra_number": {
+            "type": "integer",
+            "title": "Nakshatra Number"
+          },
+          "pada": {
+            "type": "integer",
+            "title": "Pada"
+          },
+          "navamsha_sign": {
+            "type": "string",
+            "title": "Navamsha Sign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "longitude",
+          "degree",
+          "sign",
+          "sign_number",
+          "nakshatra",
+          "nakshatra_number",
+          "pada",
+          "navamsha_sign"
+        ],
+        "title": "SharedPoint"
       },
       "Side": {
         "properties": {
@@ -12421,7 +12987,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -12431,7 +12997,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }
@@ -13082,7 +13648,7 @@
           "report": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HadahanReport"
+                "$ref": "#/components/schemas/HadahanReport-Input"
               },
               {
                 "$ref": "#/components/schemas/PorondamReport"
@@ -13092,7 +13658,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
-                "hadahan": "#/components/schemas/HadahanReport",
+                "hadahan": "#/components/schemas/HadahanReport-Input",
                 "porondam": "#/components/schemas/PorondamReport"
               }
             }

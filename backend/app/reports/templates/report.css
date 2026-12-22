@@ -67,6 +67,8 @@
 
 html {
   font-family: "DM Sans", "Noto Sans Sinhala";
+  /* A full Sinhala or Latin name can be one word. Keep it within its column. */
+  overflow-wrap: anywhere;
   font-size: 9.5pt;
   line-height: 1.45;
   color: #1b1914;
@@ -263,6 +265,7 @@ html[lang="si"] .cover-label {
   color: #9d9482;
 }
 .cover-pair {
+  table-layout: fixed;
   margin: 14mm auto 0;
   border-collapse: collapse;
 }
@@ -278,6 +281,15 @@ html[lang="si"] .cover-label {
 .cover-match .cover-frame {
   border: none;
   outline: none;
+}
+/* Both names appear in full under their signs. For a long pair, use the
+   report's title once above the artwork instead of repeating the names. */
+.cover-match .cover-title.long {
+  display: none;
+}
+.cover-match .long + .cover-pair .cover-value {
+  font-size: 10pt;
+  line-height: 1.35;
 }
 .cover-match .cover-foot {
   bottom: 24mm;
@@ -312,11 +324,19 @@ html[lang="si"] .cover-label {
   position: absolute;
   left: 0;
   right: 0;
-  top: 186mm;
+  top: 176mm;
   text-align: center;
   font-family: "Marcellus", "Noto Sans Sinhala";
   font-size: 18pt;
   color: #f4f1ea;
+}
+
+.cover-score .cover-check {
+  color: #e8b84b;
+  font-size: 12pt;
+  line-height: 1.5;
+  margin: 1mm auto;
+  max-width: 150mm;
 }
 
 .back-cover {
@@ -410,10 +430,20 @@ h1 + .banner {
 }
 /* A long name: smaller, so the signs under it stay clear of the foot. */
 .cover-chart .cover-title.long {
-  font-size: 17pt;
+  font-size: 15pt;
+  line-height: 1.25;
+}
+.cover-chart .long ~ .cover-signs {
+  margin-top: 3mm;
 }
 .cover-chart .cover-signs {
   margin-top: 7mm;
+}
+.cover-alert {
+  margin-top: 3mm;
+  color: #e8b84b;
+  font-size: 10pt;
+  font-weight: 700;
 }
 .cover-chart .cover-foot {
   bottom: 51mm;
@@ -937,6 +967,7 @@ html[lang="si"] .table-tight th {
 
 /* The two people, joined. */
 .duo {
+  table-layout: fixed;
   width: 100%;
   border-collapse: collapse;
   break-inside: avoid;

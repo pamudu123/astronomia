@@ -12,7 +12,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Body, Header, HTTPException, Path, Query, Response, status
 from pydantic import BaseModel
 
-from app.api.deps import PlacesDb, Shares
+from app.api.deps import PlacesDb, SettingsDep, Shares
+from app.api.guardian import is_child
 from app.api.porondam import PorondamResponse
 from app.api.report_requests import HadahanReport, PorondamReport
 from app.api.snapshots import (
@@ -22,7 +23,6 @@ from app.api.snapshots import (
     open_shared_hadahan,
     porondam_snapshot,
 )
-from app.config import get_settings
 from app.explain.labels import Lang
 from app.store.shares import DeleteRefused
 
@@ -71,10 +71,12 @@ class ShareOut(BaseModel):
 
 @router.post("/v1/shares", status_code=status.HTTP_201_CREATED, response_model=ShareCreated)
 def create_share(
-    body: ShareRequest, db: PlacesDb, shares: Shares, response: Response
+    body: ShareRequest, db: PlacesDb, shares: Shares, response: Response, settings: SettingsDep
 ) -> ShareCreated:
     """Keep a snapshot of a hadahan or a match and return its link code."""
     response.headers.update(PRIVATE)
+    if body.includes_child():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "cannot share a child result")
     hide_names, hide_birth = not body.show_names, not body.show_birth
     if isinstance(body, ShareHadahan):
         snapshot = hadahan_snapshot(body, db, hide_names, hide_birth)
@@ -82,7 +84,7 @@ def create_share(
         snapshot = porondam_snapshot(body, db, hide_names, hide_birth)
     snapshot["names_hidden"] = hide_names
     snapshot["birth_hidden"] = hide_birth
-    created = shares.create(body.kind, snapshot, get_settings().share_days)
+    created = shares.create(body.kind, snapshot, settings.share_days)
     return ShareCreated(
         code=created.code, delete_token=created.delete_token, expires_at=created.expires_at
     )
@@ -90,7 +92,11 @@ def create_share(
 
 @router.get("/v1/shares/{code}", response_model=ShareOut)
 def open_share(
-    code: Code, shares: Shares, response: Response, lang: Annotated[Lang, Query()] = "en"
+    code: Code,
+    shares: Shares,
+    response: Response,
+    settings: SettingsDep,
+    lang: Annotated[Lang, Query()] = "en",
 ) -> ShareOut:
     """The shared result in one language. Unknown, expired and deleted links are all 404."""
     response.headers.update(PRIVATE)
@@ -98,6 +104,13 @@ def open_share(
     if found is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, GONE, headers=PRIVATE)
     payload = found.payload
+    # Do not republish an identifiable child's chart from an older link.
+    if (
+        found.kind == "hadahan"
+        and payload.get("date")
+        and is_child(dt.date.fromisoformat(payload["date"]))
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, GONE, headers=PRIVATE)
     out = ShareOut(
         kind="hadahan" if found.kind == "hadahan" else "porondam",
         created_at=found.created_at,
@@ -108,8 +121,12 @@ def open_share(
     )
     if found.kind == "hadahan":
         out.hadahan = open_shared_hadahan(payload, lang)
+        if settings.paid_reports and out.hadahan.result.kuja:
+            out.hadahan.result.kuja.cancellations = []
     else:
         out.porondam = open_porondam(payload, lang)
+        if settings.paid_reports and out.porondam.kuja:
+            out.porondam.kuja.omit_conditions()
     return out
 
 

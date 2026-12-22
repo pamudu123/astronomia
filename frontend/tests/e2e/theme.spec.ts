@@ -93,3 +93,37 @@ test("the menu shows the theme in use when the browser blocks storage (A-07)", a
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   await expect(page.getByRole("button", { name: "Theme: System" })).toBeVisible();
 });
+
+test("small gold, coral and feedback text stays readable on light and dark panels", async ({ page }) => {
+  await page.goto("/si/feedback");
+  const counter = page.locator('main [id$="-count"]').first();
+  await expect(counter).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(theme => document.documentElement.setAttribute("data-theme", theme), theme);
+    const pairs = await counter.evaluate((counter) => {
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      function luminance(css: string) {
+        ctx.fillStyle = css;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data).map(part => {
+          const v = part / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      function contrast(a: string, b: string) {
+        const x = luminance(a), y = luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      }
+      const colour = (name: string) => getComputedStyle(document.body).getPropertyValue("--" + name).trim();
+      return {
+        gold: contrast(colour("gold"), colour("night-raised")),
+        coral: contrast(colour("coral"), colour("night-raised")),
+        count: contrast(getComputedStyle(counter).color, colour("panel")),
+      };
+    });
+    for (const [name, ratio] of Object.entries(pairs)) {
+      expect.soft(ratio, theme + " " + name).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});

@@ -185,3 +185,116 @@ test("with no shared star, there is no star box", async ({ page }) => {
   await mockForUse(page);
   await expect(page.locator("[data-shared-star]")).toHaveCount(0);
 });
+
+test("a known child birth needs consent before searching a drawing", async ({ page }) => {
+  const sent = await mockBackend(page, "en", "kendara-en.json");
+  await drawNimali(page, "en");
+  await page.locator("#known-date").fill("2017-04-19");
+  const submit = page.getByRole("button", { name: "Find the births" });
+  await submit.click();
+  const consent = page.locator("[data-guardian-consent] input");
+  await expect(consent).toBeFocused();
+  expect(sent).toHaveLength(0);
+  await consent.check();
+  await submit.click();
+  await expect(page.locator("[data-match]")).toHaveCount(3);
+  expect(JSON.parse(sent[0])).toMatchObject({ date: "2017-04-19", guardian_consent: true });
+});
+
+test("kendara explains the estimated time before the first suggested birth", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  await drawNimali(page, "en");
+  await page.getByRole("button", { name: "Find the births" }).click();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("3 possible births");
+  await expect(main).toContainText("15 minutes either side");
+  await expect(main).not.toContainText("what may change inside it");
+  await expect(main.locator("[data-match]").first()).toContainText("estimate");
+  expect(await main.innerText()).toMatch(/provisional[\s\S]*17 April 1995/);
+});
+
+test("withdrawing consent during a drawing search keeps the result private", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/kendara/search", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await drawNimali(page, "en");
+  await page.locator("#known-date").fill("2017-04-19");
+  const consent = page.locator("[data-guardian-consent] input");
+  await consent.check();
+  const submit = page.getByRole("button", { name: "Find the births" });
+  const started = page.waitForRequest("**/api/v1/kendara/search");
+  await submit.click();
+  const pending = await started;
+  await consent.uncheck();
+  unblock();
+  await pending.response();
+  await expect(submit).toBeEnabled();
+  await expect(page.locator("[data-match]")).toHaveCount(0);
+});
+
+test("a typed birthplace must be chosen before searching a drawing", async ({ page }) => {
+  const sent = await mockBackend(page, "en", "kendara-en.json");
+  await drawNimali(page, "en");
+  const place = page.getByRole("combobox").and(page.locator("input"));
+  await place.fill("London");
+  const submit = page.getByRole("button", { name: "Find the births" });
+  await submit.click();
+  await expect(place).toBeFocused();
+  await expect(place).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toHaveLength(0);
+  await place.clear();
+  await submit.click();
+  await expect(page.locator("[data-match]")).toHaveCount(3);
+});
+
+test("kendara can retry a failed label request without a reload", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  await page.route("**/api/v1/labels/*", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto("/en/kendara");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("alert")).toBeVisible();
+  const retry = main.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(main.locator("#rashi-lagna")).toBeEnabled();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+});
+
+test("a missing Colombo lookup cannot hand a different city to the chart", async ({ page }) => {
+  await mockBackend(page, "en", "kendara-en.json");
+  await page.route("**/api/v1/places?*", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("places-kandy.json") }),
+  );
+  await drawNimali(page, "en");
+  await page.getByRole("button", { name: "Find the births" }).click();
+  const first = page.locator("[data-match]").first();
+  await expect(first).toBeVisible();
+  await expect(first.getByRole("button", { name: "Open as a hadahan" })).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText("choose the birthplace");
+});
+
+test("kendara shows the last local day and offsets in a clock-changing window", async ({ page }) => {
+  const response = JSON.parse(fixture("kendara-en.json"));
+  response.first = "1996-01-01";
+  response.last = "1997-01-01"; // exclusive bound
+  response.through = "1996-12-31";
+  response.place.offset = "UTC+06:00"; // at the search limit, not the May birth
+  Object.assign(response.matches[0], {
+    text: "24 May 1996 23:52 to 25 May 1996 02:39", minutes: 107,
+    start: { local: "1996-05-24T23:52:00+05:30", utc: "1996-05-24T18:22:00Z", date: "1996-05-24", clock: "23:52" },
+    end: { local: "1996-05-25T02:39:00+06:30", utc: "1996-05-24T20:09:00Z", date: "1996-05-25", clock: "02:39" },
+    middle: { local: "1996-05-25T01:45:30+06:30", utc: "1996-05-24T19:15:30Z", date: "1996-05-25", clock: "01:45" },
+  });
+  await mockForUse(page, JSON.stringify(response));
+  const main = page.getByRole("main");
+  await expect(main).not.toContainText("1997");
+  await expect(main).not.toContainText("UTC+06:00");
+  const first = main.locator("[data-match]").first();
+  await expect(first).toContainText("UTC+05:30");
+  await expect(first).toContainText("UTC+06:30");
+  await expect(first).toContainText("01:45");
+});

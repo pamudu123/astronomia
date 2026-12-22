@@ -8,7 +8,7 @@
 #   and others.
 # - Varna uses the Moon sign table and the "groom equal or higher" rule most sources give.
 # - Graha uses lankahandahana.com's lagna lord and Moon sign lord method.
-# Confirmed by a practising astrologer.
+# Provisional. No practitioner has verified these rules.
 #
 # "count" is the groom's star counted from the bride's star, both included (1 to 27).
 # "sign_count" is the groom's Moon sign counted from the bride's (1 to 12).
@@ -17,7 +17,7 @@
 # the nearer way round between the two stars, 1 (the same star) to 15.
 
 version: porondam_si_v3
-provisional: false
+provisional: true
 
 tables:
   gana:
@@ -204,12 +204,12 @@ factors:
 # show it (owner's decision, 2026-12-06). It lists the exceptions that apply, so the page and
 # the assistant can say "this is medium because tradition softens it...". An essential check
 # (Rajju) too: a softened Rajju passes as medium (owner's decision, 2026-12-06).
-# Confirmed, like the rest of this file.
+# Provisional. Traditions differ on which exceptions count.
 #
-# Sources: lankaastrology.com's twenty factor articles and "porondam-nogalapunoth-vivaha-weema-
-# dosha-bhanga" (November 2026). The Nadi, Gana and Rashi exceptions are also the classical ones
-# (same star with a different pada, or the same Moon sign with a different star, for Nadi; the
-# Moon sign lords being friends for Gana and Rashi). The others are as that site gives them.
+# These are Sidera's provisional variants. Compare the factor articles on
+# lankaastrology.com and B. V. Raman, Muhurtha, chapter on marriage. They differ
+# on several tests. In particular, lords_friendly means that Rashyadhipathi
+# passes, which also allows the same ruler and neutral relations.
 #
 # Types:
 # - factors_agree: every factor listed was checked and agrees.

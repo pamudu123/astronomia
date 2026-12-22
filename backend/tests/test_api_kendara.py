@@ -33,7 +33,9 @@ def post(client: TestClient, **body: object) -> dict:  # type: ignore[type-arg]
 def test_search_finds_the_birth(client: TestClient) -> None:
     body = post(client, rashi=NIMALI, place_id=KANDY)
     assert body["status"] == "ok"
-    assert body["rule_set"] == "kendara_v1"
+    assert body["rule_set"] == "kendara_v3"
+    for old in ("kendara_v1", "kendara_v2"):
+        assert engine.load_rules(old)["version"] == old
     assert body["place"]["name"] == "Kandy"
     assert body["first"] == "1900-01-01"
     hits = [
@@ -112,7 +114,7 @@ def test_no_match_and_a_place_by_coordinates(client: TestClient) -> None:
     )
     assert body["status"] == "ok"
     assert body["matches"] == []
-    assert body["note"].startswith("No birth from 1900")
+    assert body["note"].startswith("No birth in the dates searched")
     assert body["place"]["timezone"] == "Europe/London"
 
 
@@ -183,3 +185,43 @@ def test_the_paid_lock_goes_in_one_place(client: TestClient) -> None:
     client.app.dependency_overrides[kendara_access] = locked  # type: ignore[attr-defined]
     assert client.post("/v1/kendara/search", json={"rashi": NIMALI}).status_code == 402
     assert client.get("/v1/labels/en").status_code == 200
+
+
+def test_open_range_reaches_today_after_local_midnight(client: TestClient) -> None:
+    from datetime import UTC, datetime
+
+    from app.api.charts import EPHEMERIS
+    from app.engine.chart import compute_chart
+    from app.engine.zodiac import BODIES, RASHI
+
+    # Kandy 1 January 1996, 01:30 local. UTC has not reached New Year yet.
+    birth = datetime(1995, 12, 31, 20, 0, tzinfo=UTC)
+    chart = compute_chart(EPHEMERIS, birth, 7.2906, 80.6337)
+    drawing = {
+        "lagna": RASHI[chart.lagna.sign],
+        "houses": {b.value: chart.planets[b].house for b in BODIES},
+    }
+    now = "1995-12-31T21:00:00Z"
+    open_range = post(client, rashi=drawing, place_id=KANDY, year_from=1996, as_of=now)
+    day = post(client, rashi=drawing, place_id=KANDY, date="1996-01-01", as_of=now)
+    assert day["matches"]
+    assert open_range["matches"] == day["matches"]
+    assert open_range["through"] == "1996-01-01"
+
+
+def test_year_limit_keeps_exclusive_boundary_and_gives_last_day(client: TestClient) -> None:
+    answer = post(client, rashi=NIMALI, place_id=KANDY, year_from=1995, year_to=1995)
+    assert answer["last"] == "1996-01-01"
+    assert answer["through"] == "1995-12-31"
+    day = post(client, rashi=NIMALI, place_id=KANDY, date="1995-04-19")
+    assert day["first"] == day["through"] == "1995-04-19"
+
+
+@pytest.mark.parametrize("lang", ["si", "en"])
+def test_empty_single_day_does_not_rule_out_the_whole_century(
+    client: TestClient, lang: str
+) -> None:
+    answer = post(client, rashi=NIMALI, place_id=KANDY, date="1996-01-04", lang=lang)
+    assert not answer["matches"]
+    assert answer["note"]
+    assert "1900" not in answer["note"]

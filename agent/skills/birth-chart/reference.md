@@ -29,7 +29,7 @@ Background facts for the site's assistant. Everything here describes **tradition
 
 So the Sri Lankan chart works like the North Indian one, but uses boxes and triangles instead of diamonds. Chart software lists it as a separate style.
 
-*Site note:* the site draws house 1 at top centre and counts anticlockwise. A practising astrologer has confirmed the direction.
+*Site note:* the site draws house 1 at top centre and counts anticlockwise. The owner checked the direction against one paper example. The site’s rules are provisional.
 
 **Sources (section 1)**
 - https://www.cambridge.org/core/journals/journal-of-asian-studies/article/abs/sinhalese-astrology-south-asian-caste-systems-and-the-notion-of-individuality/92F0E2F27BB41283BB3B0846B81C6867 (Kemper, *Journal of Asian Studies* 38(3), 1979)
@@ -317,7 +317,7 @@ Sri Lankan writers list many more cancellations (lankaastrology.com lists twenty
 | Stree Deergha (ස්ත්‍රී දීර්ඝ) | Bride-to-groom star distance; bride's wellbeing |
 | Yoni (යෝනි) | Animal symbols; natural attraction |
 | Rashi (රාශි) | Relative position of the two Moon signs |
-| Rashyadhipathi (රාශ්‍යාධිපති) | Friendship of the Moon-sign rulers |
+| Rashyadhipathi (රාශ්‍යාධිපති) | The same ruler, or neither Moon sign ruler treats the other as an enemy. Neutral counts. |
 | Vashya (වශ්‍ය) | Mutual attraction between signs |
 | Rajju (රජ්ජු) | Body-part groups; same group is a blemish |
 | Vedha (වේධ) | Star pairs that obstruct each other |
@@ -330,9 +330,9 @@ Sri Lankan writers list many more cancellations (lankaastrology.com lists twenty
 | Linga (ලිංග) | Male, female or neuter stars |
 | Nadi (නාඩි) | Three groups; different is preferred |
 | Dina (දින) | Birth weekdays (some sites: a star count) |
-| Graha (ග්‍රහ) | Friendship of lagna and Moon-sign lords |
+| Graha (ග්‍රහ) | Comparing the rising and Moon sign rulers in both directions. At least two of four must be the same, friendly or neutral. |
 
-No source publishes full scoring tables, and the exact rules vary between astrologers **(unverified)**. **On a match result, always use the site's own factor names and meanings from the page**, not this table: the site's list is what the person sees.
+This reference has no independent confirmation of all the scoring tables. The exact rules vary between astrologers **(unverified)**. **On a match result, always use the site's own factor names and meanings from the page**, not this table: the site's list is what the person sees.
 
 **Sources (section 7)**
 - https://www.dailymirror.lk/print/jyotisha-news/Comparison-of-Horoscopes-Conjugal-blemishes-visible-at-a-glance/312-169786 (Daily Mirror, 2019)

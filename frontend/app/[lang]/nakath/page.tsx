@@ -27,7 +27,7 @@ async function Today({ lang, t }: { lang: Locale; t: Awaited<ReturnType<typeof g
   await connection();
   const day = todayIn(SRI_LANKA);
   const initial = await backendJson<Panchanga>(panchangaPath(day, { placeId: COLOMBO }, lang));
-  return <DailyView lang={lang} t={t} day={day} initial={initial} />;
+  return <DailyView lang={lang} t={t} day={day} initial={initial} today />;
 }
 
 export default async function TodayPage({ params }: PageProps<"/[lang]/nakath">) {

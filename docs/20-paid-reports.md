@@ -35,6 +35,10 @@ has finished it, with the key only the two servers hold, so a browser cannot put
   `ASTRONOMIA_CHAT_KEY` (local runs) nothing is kept and the PDF prints what the page sent.
 - Deleting the saved report or the account deletes its chapters. The order stays.
 
+## What the buyer sees
+
+The assistant switch also controls the offer, the checkout and the PDF choice. With AI off the full PDF contains the calculated report. The offer says that readings and Explain buttons are unavailable. With AI on the page counts are examples using 300 words per chapter. The language, number of chapters, their length and the checks in this report all affect the actual count. The download uses the chosen language.
+
 ## The switch
 
 `ASTRONOMIA_PAID_REPORTS` on the backend. Off: everyone has every feature and the form is hidden.
@@ -59,7 +63,7 @@ after the Google sign in PR (#67), so visitors can sign in and use a coupon from
 
 | # | Gap | Effect | Possible fix |
 |---|---|---|---|
-| 1 | The AI route checks that the report sent with a request is paid, but cannot prove that the AI's input (the page's facts) belongs to that report | Someone who unlocked one report could, by crafting requests, get chapters written for another chart | Have the server build the facts from the report itself, or sign the facts with the report |
+| 1 | Closed on 21 December. After checking the order, the server rebuilds report chapter facts from the same inputs, language and calculation routes. | Changing the browser’s facts cannot substitute a different report. | A failed calculation can be retried. The agent receives results without the account token or raw birth details. |
 | 2 | Shared links show only the free result while paid features are on. "Full share" (docs/18, section 6) is not built | The family and their astrologer do not see the paid result through a share link | Record the order on the share link when a paid report is shared, and let its viewers have the paid features |
 | 3 | Porondam has no extra detail on the page to lock | Full detail on a match is only the AI reading and the PDF; docs/18 lists each factor explained and the couple Kuja comparison | Decide what porondam detail is paid, then gate it with `full_detail` |
 | 4 | Order records keep a hash of the request (the birth details) after an account is deleted | Not the details themselves, but birth details are few enough that the hash could be matched by trying them | Clear `report_hash` from orders when an account is deleted, or hash with a server secret |

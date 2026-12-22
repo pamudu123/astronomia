@@ -13,6 +13,35 @@ import type { components } from "./api-types";
 export type Feature = components["schemas"]["AccessOut"]["features"][number];
 export type Access = components["schemas"]["AccessOut"];
 
+const FEATURES: ReadonlySet<Feature> = new Set([
+  "ai_reading", "ai_explain", "full_detail", "full_pdf", "wedding_dates", "personal_year",
+]);
+
+/** Only an explicit false opens paid features on a shared report. */
+export function readPaidSwitch(value: unknown): boolean {
+  const on = (value as { paid_reports?: unknown } | null)?.paid_reports;
+  if (typeof on !== "boolean") throw new Error("Missing paid reports setting");
+  return on;
+}
+
+/** Browser and AI must agree even when a successful HTTP reply is incomplete. */
+export function readAccess(value: unknown): Access {
+  const on = readPaidSwitch(value);
+  const access = value as Access;
+  const { paid, features, account, price, checkout, order_id: order } = access;
+  if (
+    typeof paid !== "boolean" ||
+    !Array.isArray(features) || !features.every(feature => FEATURES.has(feature)) ||
+    (on && !paid && features.length > 0) ||
+    !(account === "guest" || account === "google" || (!paid && account === null)) ||
+    (order != null && (!paid || typeof order !== "string")) ||
+    !price || !Number.isSafeInteger(price.amount) || price.amount < 0 ||
+    !(price.currency === "LKR" || price.currency === "USD") ||
+    (checkout != null && checkout !== "mock")
+  ) throw new Error("Invalid report permissions");
+  return { ...access, checkout: checkout ?? null };
+}
+
 /**
  * What the page knows about the report on it:
  * - none: the page shows no report (nakath, baby names and the other tools). Their explain
@@ -49,11 +78,11 @@ export function chapterFitsReport(id: string, report: unknown): boolean {
 }
 
 /**
- * Chapters written from something the person can change after paying: the wedding dates are
- * those of the latest search. A paid report keeps the newest text of these, and they are
+ * Chapters written from something the person can change after paying: the wedding search and
+ * the first three years from the selected wedding date. A paid report keeps the newest text of these, and they are
  * written again when their facts change. Every other chapter is written once. The backend
  * knows the same list (backend/app/api/chapters.py).
  */
 export function isRewrittenChapter(id: string): boolean {
-  return id === "match.wedding";
+  return id === "match.wedding" || id === "match.timing";
 }

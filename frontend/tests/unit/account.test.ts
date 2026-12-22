@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SAVE_LOCK,
   birthOf,
+  deleteEverything,
   keepLabel,
   keepOf,
   keepReminder,
   listSaved,
   matchOf,
+  onAccountChange,
   mergeGuest,
   saveReport,
   signOutEverywhere,
@@ -21,7 +23,7 @@ import si from "@/messages/si.json";
 const auth = vi.hoisted(() => ({
   token: null as string | null,
   guests: 0,
-  signOut: vi.fn<(options: unknown) => Promise<{ error: null }>>(async () => ({ error: null })),
+  signOut: vi.fn<(options: unknown) => Promise<{ error: Error | null }>>(async () => ({ error: null })),
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -190,6 +192,77 @@ describe("the sign in goes with every account call", () => {
     expect(token(0)).toBe("old.guest.token");
     expect(token(1)).toBe("guest.token.1");
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the current form on first guest creation while saved and private views refresh", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const form = vi.fn(), saved = vi.fn(), privateView = vi.fn();
+    const stop = [onAccountChange(form, false, true), onAccountChange(saved, true), onAccountChange(privateView)];
+    const guest = JSON.stringify({ user: { id: "a", is_anonymous: true } });
+    const change = (oldValue: string | null, newValue: string | null) =>
+      window.dispatchEvent(Object.assign(new Event("storage"), { key: "sb-test-auth-token", oldValue, newValue }));
+    change(null, guest);
+    expect(form).not.toHaveBeenCalled();
+    expect(saved).toHaveBeenCalledOnce();
+    expect(privateView).toHaveBeenCalledOnce();
+    change(guest, null);
+    change(null, "invalid");
+    change(null, JSON.stringify({ user: { id: "b", is_anonymous: false } }));
+    change(guest, JSON.stringify({ user: { id: "b", is_anonymous: true } }));
+    expect(form).toHaveBeenCalledTimes(4);
+    stop.forEach((unsubscribe) => unsubscribe());
+  });
+
+  it("ignores token renewal, invalidates account changes and unsubscribes", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const reload = vi.fn();
+    const stop = onAccountChange(reload);
+    const storage = (key: string | null, before: string | null, after: string | null) => {
+      const event = Object.assign(new Event("storage"), { key, oldValue: before, newValue: after });
+      window.dispatchEvent(event);
+    };
+    const authKey = "sb-test-auth-token";
+    const guest = JSON.stringify({ user: { id: "a", is_anonymous: true } });
+    const first = JSON.stringify({ user: { id: "a", is_anonymous: false } });
+    const second = JSON.stringify({ user: { id: "b", is_anonymous: false } });
+    storage("theme", null, "light");
+    storage(authKey, first, JSON.stringify({ ...JSON.parse(first), expires_at: 123 }));
+    window.dispatchEvent(new Event("focus"));
+    expect(reload).not.toHaveBeenCalled();
+    storage(authKey, guest, first);
+    storage(authKey, first, second);
+    storage(authKey, second, null);
+    storage(null, null, null);
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(reload).toHaveBeenCalledTimes(5);
+    stop();
+    storage(authKey, second, null);
+    expect(reload).toHaveBeenCalledTimes(5);
+  });
+
+  it("a late refusal cannot sign out a different account or repeat a save on it", async () => {
+    auth.token = "old.token";
+    const { fetch } = recordedFetch(201);
+    fetch.mockImplementationOnce(async () => {
+      auth.token = "fresh.token";
+      return new Response(null, { status: 401 });
+    });
+    await expect(saveReport(body)).rejects.toMatchObject({ status: 401 });
+    expect(auth.token).toBe("fresh.token");
+    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refusal to delete does not claim that all the reports were wiped", async () => {
+    auth.token = "expired.token";
+    recordedFetch(401);
+    await expect(deleteEverything()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it.each(["global", "local"])("reports a failed %s sign out", async (scope) => {
+    vi.stubGlobal("window", new EventTarget());
+    auth.signOut.mockResolvedValueOnce({ error: new Error("offline") });
+    await expect(scope === "local" ? signOutHere() : signOutEverywhere()).rejects.toThrow("offline");
   });
 
   it("a refused token on a read signs out and does not loop", async () => {

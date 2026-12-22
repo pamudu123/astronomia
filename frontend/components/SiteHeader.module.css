@@ -1,6 +1,7 @@
 .header {
   position: relative;
-  z-index: 2;
+  /* The mobile tabs must sit above the raised result actions and PDF choice. */
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

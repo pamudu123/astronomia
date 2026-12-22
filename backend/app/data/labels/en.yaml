@@ -76,9 +76,11 @@ reason:
   kuja_not_mars_simha_kumbha: "Mars is in {sign}, not Simha or Kumbha."
   kuja_cancel_benefic_in_lagna: "Jupiter or Venus is in the lagna, {sign}."
   kuja_not_benefic_in_lagna: "Neither Jupiter nor Venus is in the lagna, {sign}."
-  time_stable: "The lagna and birth star stay the same even if the time is off by 15 minutes."
-  time_lagna: "The lagna changes if the birth time is off by {minutes} minutes. Check the time."
-  time_nakshatra: "The birth star changes if the birth time is off by {minutes} minutes."
+  time_stable: "The rising sign, birth star and its quarter stayed the same at 5 and 15 minutes either side of the time you entered."
+  time_lagna: "The rising sign (lagna) may change with a {minutes}-minute difference."
+  time_nakshatra: "The birth star may change with a {minutes}-minute difference."
+  time_pada: "The birth star’s quarter (pada) may change with a {minutes}-minute difference."
+  time_verify: "Check the recorded birth time."
 
 kuja_rule:
   lagna_kataka_simha: The lagna is Kataka or Simha
@@ -195,8 +197,9 @@ porondam_reason:
   rajju_softened: "Both stars are in the {bride_rajju} rajju, which on its own would not pass this essential check."
   vedha_pass: "{bride_star} and {groom_star} are not an afflicting pair."
   vedha_fail: "{bride_star} and {groom_star} are an afflicting pair. This essential check does not pass."
-  summary_majority_pass: "More than half of the factors agree, and both essential checks pass."
-  summary_minority_pass: "Both essential checks pass, but fewer than half of the factors agree."
+  summary_majority_pass: "More than half of the factors agree."
+  summary_half: "Exactly half of the factors agree."
+  summary_minority_pass: "Fewer than half of the factors agree."
   summary_essential_fail: "An essential check does not pass. Tradition treats this seriously, whatever the count."
   same_star: "Both have the same birth star. Traditions differ on this case, so an astrologer should review it."
   kuja_both: "Both charts show Kuja dosha, so they are often read as balancing each other."
@@ -207,17 +210,17 @@ porondam_reason:
 # Traditional exceptions that soften a factor that does not agree (dosha bhanga). Information
 # only: the factor still counts as not agreeing.
 porondam_softening:
-  rashi_and_lords_agree: "Tradition softens this because the Rashi and Rashyadhipathi factors agree."
-  lords_friendly: "Tradition softens this because the rulers of the two Moon signs are friendly (Rashyadhipathi agrees)."
-  vruksha_and_nadi_agree: "Tradition softens this for family growth because the Vruksha and Nadi factors agree."
-  rashi_and_graha_agree: "Tradition softens this because the Rashi and Graha factors agree."
-  rashi_and_yoni_agree: "Tradition softens this because the Rashi and Yoni factors agree."
-  different_star_or_pada: "Tradition softens this because the two birth stars, or their padas, are different."
-  main_factors_agree: "Tradition softens this because Gana, Yoni, Rashi and Nadi all agree."
-  yoni_and_rashi_agree: "Tradition softens this because the Yoni and Rashi factors agree."
-  graha_agrees: "Tradition softens this because the Graha factor agrees."
-  same_star_different_pada: "Tradition softens this because, although the birth star is the same, the padas are different."
-  same_sign_different_star: "Tradition softens this because the Moon sign is the same but the birth stars are different."
+  rashi_and_lords_agree: "Sidera counts this as medium because the Rashi and Rashyadhipathi factors agree."
+  lords_friendly: "Sidera counts this as medium because the Moon sign rulers pass Rashyadhipathi. They can be the same, or neither treats the other as an enemy."
+  vruksha_and_nadi_agree: "Sidera counts this as medium for family growth because the Vruksha and Nadi factors agree."
+  rashi_and_graha_agree: "Sidera counts this as medium because the Rashi and Graha factors agree."
+  rashi_and_yoni_agree: "Sidera counts this as medium because the Rashi and Yoni factors agree."
+  different_star_or_pada: "Sidera counts this as medium because the two birth stars, or their padas, are different."
+  main_factors_agree: "Sidera counts this as medium because Gana, Yoni, Rashi and Nadi all agree."
+  yoni_and_rashi_agree: "Sidera counts this as medium because the Yoni and Rashi factors agree."
+  graha_agrees: "Sidera counts this as medium because the Graha factor agrees."
+  same_star_different_pada: "Sidera counts this as medium because, although the birth star is the same, the padas are different."
+  same_sign_different_star: "Sidera counts this as medium because the Moon sign is the same but the birth stars are different."
   rajju_direction: "Some astrologers soften this because one star is ascending and the other descending in the rajju. This is a named variant, not the usual rule."
 
 # Month names for dates in the PDF report.
@@ -274,6 +277,22 @@ report:
   groom: Groom
   birth_star_only: Matched by birth star only
   person_lagna: "Lagna {lagna}"
+  essential_clear: "Rajju and Vedha both pass"
+  essential_attention: "{name} needs review"
+  essential_both: "Rajju and Vedha need review"
+  essential_exception: "{name} passes only by an exception"
+  review_next: "The total cannot override an essential check that did not pass. Ask an astrologer to review it."
+  exception_next: "Traditions differ on this exception. Ask an astrologer to review it with you."
+  clear_next: "These are two traditional star checks. Read the reasons together before making a decision."
+  only_checked: "Only {count} checked"
+  missing_checks: "Dina (birth weekdays) and Graha (chart rulers) add no points without both sets of birth details. The Mars check also needs those details."
+  missing_effect: "A missing Graha result can also affect Stree Deergha, the traditional check on the bride’s wellbeing."
+  medium_point: "Medium counts as a full point."
+  exception_one: "One point comes from an exception."
+  exception_points: "{count} points come from exceptions."
+  check_time: "Check the birth time"
+  mars_guide: "Kuja dosha describes where Mars sits in a chart. It cannot predict harm or decide a marriage."
+  mars_reduction: "A reduction means an exception applies. Sidera applies it to the whole chart. Traditions differ."
   score: "{passed} of {total} factors agree"
   essential: Essential checks
   pass: Pass
@@ -287,9 +306,9 @@ report:
   charts: Rashi charts
   about: About this report
   method_hadahan: "Lahiri ayanamsa ({ayanamsa}°), whole sign houses, mean node, Swiss Ephemeris."
-  method_porondam: "Lahiri ayanamsa. Matching uses the Moon of each person. All 20 factors count, Rajju and Vedha too."
+  method_porondam: "Lahiri ayanamsa. The score includes Rajju and Vedha. In a star-only match, the two unchecked factors remain in the total and add no points. A full match also uses the rising signs and birth weekdays."
   rule_sets: "Rule sets: {rules}."
-  porondam_provisional: "This report uses all 20 traditional porondam factors."
+  provisional: "Sidera’s rules are provisional. An astrologer has yet to verify them."
   kendara_note: "Houses run from the lagna box at the top."
   guide: "This is a guide to the charts, not a decision. Share it with your family and your astrologer."
   disclaimer: "For guidance and cultural interest. For important decisions, speak with your family and a practising astrologer."
@@ -554,6 +573,7 @@ wedding:
     note: "Each time is chosen by the rising sign at the venue: not the 8th or 12th from either person's Moon sign, with no hard planet in the 8th from it, and outside Rahu kalaya. For your reference only: confirm every time with your astrologer before you plan."
 
 baby:
+  day_no_sunrise: "There is no sunrise here on this date. We use the calendar day, {weekday}."
   day_after_sunrise: "Born after sunrise, so the day is {weekday}."
   day_before_sunrise: "Born before sunrise, so the Sinhala day is still {weekday}, the day before."
   nearby_before: "{minutes} minutes earlier the Moon was in {star} pada {pada}, which gives the letter {letter}."
@@ -585,7 +605,7 @@ kendara:
   window_days: "{start_date} {start} to {end_date} {end}"
   lagna: the lagna
   near: "{names} only fit near the edge of the box drawn. An older horoscope may use another method of calculation."
-  none: "No birth from 1900 to now fits this drawing. Please check each planet's box, or allow a wider range."
+  none: "No birth in the dates searched fits this drawing. Check the planet positions or try more dates."
   cut_off: "There are more matches than the {count} shown. Give a year range or the birth star to narrow them."
   cut_off_star: "There are more matches for this birth star than the {count} shown. Give a year range to narrow them."
   time_limit: "The search took too long and stopped at {date}, so later births are not checked. Matches found so far: {count}. Give a year range to check the rest."
@@ -644,8 +664,10 @@ marriage:
   ashtakoota:
     title: "Ashtakoota (36 points)"
     lead: "The North Indian count. It weighs eight factors out of 36 points."
+    estimate: "Estimate · {grade}"
+    uncertain: "Possible scores out of 36 are {totals}. The Moon could be in either of two groups for attraction (Vashya). The table uses the middle of the star quarter. Enter both birth times and places to check."
     total: "{total} of 36"
-    enough: "Most guides take under 18 of 36 as not recommended, from 18 to under 25 as acceptable and 25 or more as good."
+    enough: "Sidera marks under 18 as needing attention, 18 to under 25 as a partial match and 25 or more as good."
     differs: "Ashtakoota weighs the factors differently from the 20 Sinhala porondam, so the two can disagree. Neither replaces reading both charts."
     points: "{points} of {out_of}"
   koota:

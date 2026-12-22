@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { ArrowRight } from "@/components/Icons";
 import {
   type BirthRequest,
@@ -11,6 +12,7 @@ import {
   type FormValues,
   type Labels,
   fill,
+  isChild,
   resolveTime,
   todayIn,
 } from "@/lib/hadahan";
@@ -40,6 +42,12 @@ type Props = {
   t: Dictionary["hadahan"];
   initial: FormValues;
   busy: boolean;
+  /** Keep inputs editable while labels load. Lock only a submitted birth. */
+  submitting?: boolean;
+  onWithdraw?: () => void;
+  onReplaceDate?: () => void;
+  /** Actual edits only, separate from updating the draft on initial render. */
+  onEdit?: () => void;
   error: string | null;
   /** Set when the form's names could not be loaded: says so, with a way to ask again. */
   onRetry?: () => void;
@@ -54,6 +62,8 @@ type Props = {
   notice?: string;
   /** Called as the values change, so a page can keep a draft. */
   onChange?: (values: FormValues) => void;
+  /** The two dedicated child tools already collect consent outside this form. */
+  guardian?: Dictionary["guardian"];
   /** False where no name is needed (the child tools). */
   askName?: boolean;
   /** False keeps the birth details in the browser until submitted: no time zone lookup. */
@@ -147,6 +157,10 @@ export function BirthForm({
   t,
   initial,
   busy,
+  submitting = busy,
+  onWithdraw,
+  onReplaceDate,
+  onEdit,
   error,
   onRetry,
   onSubmit,
@@ -154,7 +168,8 @@ export function BirthForm({
   notice,
   onChange,
   askName = true,
-  lookUpTime = true,
+  guardian,
+  lookUpTime: lookupEnabled = true,
   preview,
 }: Props) {
   const hydrated = useHydrated();
@@ -187,12 +202,17 @@ export function BirthForm({
   };
   const [values, setValues] = useState<FormValues>(initial);
   const [unknownTime, setUnknownTime] = useState(false);
-  const [offset, setOffset] = useState<string | null>(null);
+  const [zoneInfo, setZoneInfo] = useState<{ key: string; offset: string | null } | null>(null);
+  const [moon, setMoon] = useState<{ key: string; star: string } | null>(null);
   // Problems and missing details show once the visitor has tried to submit, then update as they type.
   const [checked, setChecked] = useState(false);
   const f = t.form;
 
-  const request = toRequest(values);
+  const consent = useGuardianConsent(onWithdraw);
+  const child = Boolean(guardian && isChild(values.date));
+  const lookUpTime = lookupEnabled && (!child || consent.given);
+  const raw = toRequest(values);
+  const request = raw && child && consent.given ? { ...raw, guardian_consent: true as const } : raw;
   const problems = checked ? fieldProblems(values) : [];
   const missing = checked ? missingFields(values) : [];
   const invalid = (field: MissingField | FieldProblem) =>
@@ -204,13 +224,19 @@ export function BirthForm({
       </p>
     ) : null;
   const requestKey = request ? JSON.stringify(request) : "";
+  const offset = zoneInfo?.key === requestKey ? zoneInfo.offset : null;
+  const previewStar = moon?.key === requestKey ? moon.star : undefined;
 
   useEffect(() => {
     if (!requestKey || !lookUpTime) return;
     const controller = new AbortController();
     resolveTime(JSON.parse(requestKey) as BirthRequest, controller.signal)
-      .then((result) => setOffset(result.offset_label ?? null))
-      .catch(() => setOffset(null));
+      .then((result) => {
+        if (!controller.signal.aborted) setZoneInfo({ key: requestKey, offset: result.offset_label ?? null });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setZoneInfo(null);
+      });
     return () => controller.abort();
   }, [requestKey, lookUpTime]);
 
@@ -218,42 +244,54 @@ export function BirthForm({
     onChange?.(values);
   }, [values, onChange]);
 
-  const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
+  const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
+    onEdit?.();
+    if (key === "date" && value !== values.date) {
+      if (values.date) onReplaceDate?.();
+      consent.reset();
+    }
+    if (WHEN_AND_WHERE.has(key)) {
+      setMoon(null);
+      setZoneInfo(null);
+    }
     setValues((current) => {
       const next = { ...current, [key]: value };
       if (WHEN_AND_WHERE.has(key)) delete next.fold;
       return next;
     });
+  };
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy || unknownTime) return;
     setChecked(true);
     const wrong = [...missingFields(values), ...fieldProblems(values)];
-    const ready = toRequest(values);
+    const ready = request;
     if (wrong.length > 0 || !ready) {
       // Take the visitor to the first field to fix; its message is read with it.
       if (wrong.length > 0) document.getElementById(fieldIds[wrong[0]])?.focus();
       return;
     }
+    if (child && !consent.check()) return;
     const placeText = values.manual
       ? `${values.latitude}, ${values.longitude}`
       : values.place
         ? placeLabel(values.place, lang)
         : "";
-    onSubmit(ready, values, placeText);
+    onSubmit(ready, child ? { ...values, name: "" } : values, placeText);
   }
 
   const Heading = embedded ? "h2" : "h1";
   const fields = (
     <>
+      <fieldset className="form-lock" disabled={submitting}>
         {notice && (
           <p className={styles.note} data-notice>
             {notice}
           </p>
         )}
 
-        {askName && (
+        {askName && !child && (
           <div className={styles.field}>
             <label htmlFor={ids.name} className={styles.label}>
               {f.name}
@@ -306,6 +344,11 @@ export function BirthForm({
           </div>
         </div>
 
+      </fieldset>
+      {guardian && child && (
+        <GuardianConsent t={guardian} lang={lang} tool="hadahan" consent={consent} />
+      )}
+      <fieldset className="form-lock" disabled={submitting}>
         <label className={embedded ? styles.check : `${styles.check} ${styles.checkQuiet}`}>
           <input
             type="checkbox"
@@ -396,7 +439,7 @@ export function BirthForm({
 
         <div className={styles.placeFooter}>
           <span className="soft" aria-live="polite">
-            {request && offset ? fill(f.timezoneOnDate, { offset }) : ""}
+            {lookUpTime && request && offset ? fill(f.timezoneOnDate, { offset }) : ""}
           </span>
           <button
             type="button"
@@ -406,7 +449,7 @@ export function BirthForm({
             {values.manual ? f.usePlace : f.coordinates}
           </button>
         </div>
-
+      </fieldset>
     </>
   );
   const messages = (
@@ -473,12 +516,12 @@ export function BirthForm({
         </div>
         {moonUp && (
           <div className={styles.moonArrive}>
-            <BirthMoon lang={lang} date={values.date} t={f} stars />
+            <BirthMoon lang={lang} date={values.date} t={f} star={previewStar} />
           </div>
         )}
       </div>
 
-      <form className={styles.form} onSubmit={submit} noValidate>
+      <form className={styles.form} onInputCapture={onEdit} onSubmit={submit} noValidate>
         <fieldset className={`form-lock ${styles.formFields}`} disabled={!hydrated}>
           <div className={styles.columns}>
             <div className={styles.detailsColumn}>
@@ -491,7 +534,13 @@ export function BirthForm({
             </div>
             {moonUp && preview && request ? (
               <section className={`rise ${styles.checkCard}`} style={{ animationDelay: ".15s" }}>
-                <ChartPreview request={request} lang={lang} labels={preview.labels} t={t.chartCheck} />
+                <ChartPreview
+                  request={request}
+                  lang={lang}
+                  labels={preview.labels}
+                  t={t.chartCheck}
+                  onMoon={setMoon}
+                />
               </section>
             ) : (
               <div className={`rise ${styles.moonSide}`} style={{ animationDelay: ".15s" }}>

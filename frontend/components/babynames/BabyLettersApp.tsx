@@ -10,6 +10,7 @@ import { BirthForm, EMPTY_FORM, type FormValues } from "@/components/hadahan/Bir
 import { type BabyLetters, fetchBabyLetters } from "@/lib/babynames";
 import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 
 import styles from "./BabyNames.module.css";
@@ -32,28 +33,26 @@ type Props = {
 export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
   const hydrated = useHydrated();
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clock, setClock] = useState(false);
   const [result, setResult] = useState<BabyLetters | null>(null);
-  const consent = useGuardianConsent();
+  const { busy, calculate, cancel } = useCalculation();
+  const consent = useGuardianConsent(cancel);
   // A hadahan made earlier in this tab saves typing. Read only after hydration.
   const saved = hydrated ? loadResult() : null;
 
   async function run(request: BirthRequest) {
     if (!consent.check()) return;
-    setBusy(true);
     setError(null);
     setClock(false);
-    try {
-      const answer = await fetchBabyLetters(request, lang, true);
-      if (answer.status === "ok") setResult(answer);
-      else setClock(true);
-    } catch {
-      setError(t.failed);
-    } finally {
-      setBusy(false);
-    }
+    await calculate(
+      (signal) => fetchBabyLetters(request, lang, true, signal),
+      (answer) => {
+        if (answer.status === "ok") setResult(answer);
+        else setClock(true);
+      },
+      () => setError(t.failed),
+    );
   }
 
   const chart = result?.chart;
@@ -82,6 +81,31 @@ export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
               <dt>{t.pada}</dt>
               <dd>{chart.pada}</dd>
             </div>
+          </dl>
+        </div>
+        <div className={`${styles.check} ${warn ? styles.checkWarn : ""}`} data-card="time-check">
+          <span className={styles.checkTitle}>{t.timeCheck}</span>
+          <p>{check.reason}</p>
+          {result.nearby.map((near) => (
+            <p key={`${near.star}-${near.pada}`}>{near.text}</p>
+          ))}
+          {result.nearby.length > 0 && <p className={styles.small}>{t.timeNote}</p>}
+          {!check.stable && result.nearby.length === 0 && <p>{t.sameLetter}</p>}
+        </div>
+        <p className={styles.small}>
+          {fill(t.timezone, { timezone: chart.timezone, offset: chart.offset })} · {chart.day_note}
+        </p>
+        <p className="soft">{t.nextLetter}</p>
+        <p className={styles.small}>{t.provisional} {fill(t.method, { rules: result.rule_set })}</p>
+
+        <h3 className={`display ${styles.sectionTitle}`}>
+          {fill(t.allPadas, { star: result.star_letters.star_name })}
+        </h3>
+        <PadaCards t={t} padas={result.star_letters.padas} current={chart.pada} />
+
+        <details className={styles.family}>
+          <summary>{t.extraTitle}</summary>
+          <dl className={styles.facts}>
             <div>
               <dt>{t.rashi}</dt>
               <dd>{chart.rashi_name}</dd>
@@ -95,53 +119,32 @@ export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
               <dd>{chart.weekday_name}</dd>
             </div>
           </dl>
-        </div>
-        <p className={styles.small}>
-          {fill(t.timezone, { timezone: chart.timezone, offset: chart.offset })} · {chart.day_note}
-        </p>
-        <div className={`${styles.check} ${warn ? styles.checkWarn : ""}`} data-card="time-check">
-          <span className={styles.checkTitle}>{t.timeCheck}</span>
-          <p>{check.reason}</p>
-          {result.nearby.map((near) => (
-            <p key={`${near.star}-${near.pada}`}>{near.text}</p>
-          ))}
-          {warn && <p className={styles.small}>{t.timeNote}</p>}
-        </div>
-
-        <h3 className={`display ${styles.sectionTitle}`}>
-          {fill(t.allPadas, { star: result.star_letters.star_name })}
-        </h3>
-        <PadaCards t={t} padas={result.star_letters.padas} current={chart.pada} />
-
-        {result.lagna_letters && result.weekday_letters && (
-          <>
-            <h3 className={`display ${styles.sectionTitle}`}>{t.extraTitle}</h3>
-            <p className="soft">{t.extraLead}</p>
-            <div className={styles.extra}>
-              <div className={styles.extraCard}>
-                <span className={styles.small}>{fill(t.lagnaLetters, { lagna: result.lagna_letters.name })}</span>
-                <span className={`sinhala ${styles.letterRow}`} lang="si">
-                  {result.lagna_letters.letters.map((letter) => (
-                    <span key={letter}>{letter}</span>
-                  ))}
-                </span>
+          {result.lagna_letters && result.weekday_letters && (
+            <>
+              <p className="soft">{t.extraLead}</p>
+              <div className={styles.extra}>
+                <div className={styles.extraCard}>
+                  <span className={styles.small}>{fill(t.lagnaLetters, { lagna: result.lagna_letters.name })}</span>
+                  <span className={`sinhala ${styles.letterRow}`} lang="si">
+                    {result.lagna_letters.letters.map((letter) => (
+                      <span key={letter}>{letter}</span>
+                    ))}
+                  </span>
+                </div>
+                <div className={styles.extraCard}>
+                  <span className={styles.small}>
+                    {fill(t.weekdayLetters, { weekday: result.weekday_letters.name })}
+                  </span>
+                  <span className={`sinhala ${styles.letterRow}`} lang="si">
+                    {result.weekday_letters.letters.map((letter) => (
+                      <span key={letter}>{letter}</span>
+                    ))}
+                  </span>
+                </div>
               </div>
-              <div className={styles.extraCard}>
-                <span className={styles.small}>
-                  {fill(t.weekdayLetters, { weekday: result.weekday_letters.name })}
-                </span>
-                <span className={`sinhala ${styles.letterRow}`} lang="si">
-                  {result.weekday_letters.letters.map((letter) => (
-                    <span key={letter}>{letter}</span>
-                  ))}
-                </span>
-              </div>
-            </div>
-          </>
-        )}
-        <p className={styles.small}>
-          {t.provisional} {fill(t.method, { rules: result.rule_set })}
-        </p>
+            </>
+          )}
+        </details>
         <div className={styles.actions}>
           <Link href={`/${lang}/baby-names/${chart.star}`} className="btn btn-outline lift">
             {fill(t.starTitle, { star: chart.star_name })}
@@ -180,6 +183,7 @@ export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
 
   return (
     <section className={styles.panel} data-card="baby-form">
+      <p className={styles.small}>{t.provisional}</p>
       <GuardianConsent t={guardian} lang={lang} tool="babyNames" consent={consent} />
       {saved && (
         <div className={styles.actions}>
@@ -201,6 +205,7 @@ export function BabyLettersApp({ t, hadahan, guardian, lang, next }: Props) {
         error={error}
         askName={false}
         lookUpTime={consent.given}
+        onReplaceDate={consent.reset}
         embedded={{ title: t.formTitle, lead: t.formLead, submit: t.submit, working: t.working }}
         onSubmit={(request, values) => {
           setForm(values);

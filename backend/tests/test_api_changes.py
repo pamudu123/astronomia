@@ -13,7 +13,7 @@ def test_the_list(client: TestClient) -> None:
     response = client.get("/v1/changes?lang=en")
     assert response.headers["cache-control"] == "public, max-age=3600"
     body = response.json()
-    assert body["provisional"] is False
+    assert body["provisional"] is True
     assert [c["id"] for c in body["changes"]] == [
         "rahu-ketu-2026-12",
         "jupiter-2027-01",
@@ -24,8 +24,8 @@ def test_the_list(client: TestClient) -> None:
     ]
     first = body["changes"][0]
     assert first["title"] == "Rahu and Ketu change"
-    assert first["when"] == "5 December 2026, 22:32 Sri Lanka time"
-    assert first["moment"] == "2026-12-05T17:02:00Z"
+    assert first["when"] == "5 December 2026, 22:33 Sri Lanka time"
+    assert first["moment"] == "2026-12-05T17:03:00Z"
     assert first["moves"][0]["text"] == "Rahu moves from Kumbha into Makara."
     assert first["moves"][0]["until_text"] == (
         "Rahu stays in Makara until 24 June 2028, when it moves into Dhanu."
@@ -118,6 +118,7 @@ def test_upcoming_after_a_change_leaves_it_out(client: TestClient) -> None:
 def test_a_clock_change_time_returns_the_options(client: TestClient) -> None:
     birth = {
         "date": "2025-10-26",
+        "guardian_consent": True,
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

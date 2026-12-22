@@ -107,7 +107,7 @@ select.input {
 .count {
   margin: 0;
   font-size: 12px;
-  color: var(--mist);
+  color: var(--ink-soft);
 }
 
 .fieldError {

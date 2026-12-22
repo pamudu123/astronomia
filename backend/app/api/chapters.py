@@ -38,10 +38,10 @@ class ChaptersOut(BaseModel):
     keeps: bool
 
 
-# Chapters written from something the person can change after paying: the wedding dates are
-# those of the latest search. The newest text replaces the kept one; every other chapter is
-# written once. The website knows the same list (frontend/lib/entitlements.ts).
-REWRITTEN = frozenset({"match.wedding"})
+# Chapters written from something the person can change after paying: wedding dates and
+# the first three years from the selected wedding date. Keep the latest reading of these.
+# The website knows the same list (frontend/lib/entitlements.ts).
+REWRITTEN = frozenset({"match.wedding", "match.timing"})
 # Each kind of report has its own chapters.
 PREFIX = {"hadahan": "chart.", "porondam": "match."}
 
@@ -57,6 +57,8 @@ class KeptOut(BaseModel):
 
 def _order(orders: OrderStore, session: CurrentSession, body: ChaptersIn) -> Order | None:
     if session.found is None:
+        return None
+    if body.report.includes_child():
         return None
     report_hash = input_hash(body.report.model_dump(mode="json"))
     return orders.paid_order(session.found.user.id, body.report.kind, report_hash)

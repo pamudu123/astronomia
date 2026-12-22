@@ -26,7 +26,7 @@ def test_hadahan_full_result(client: TestClient) -> None:
     assert body["dasha"]["periods"][0]["lord"] == "mercury"
     assert [p["lord"] for p in body["dasha"]["current"]] == ["sun", "jupiter", "sun"]
     assert body["kuja"]["present"] is True
-    assert body["kuja"]["provisional"] is False
+    assert body["kuja"]["provisional"] is True
     assert body["kuja"]["houses"] == [1, 2, 4, 7, 8, 12]
     assert body["kuja"]["reasons"][0] == "Mars is in the 12th house counted from the lagna."
 
@@ -41,6 +41,7 @@ def test_ambiguous_time_returns_options_not_a_chart(client: TestClient) -> None:
         "/v1/hadahan",
         json={
             "date": "2025-10-26",
+            "guardian_consent": True,
             "time": "01:30",
             "latitude": 51.5,
             "longitude": -0.12,
@@ -118,7 +119,7 @@ def test_hadahan_birth_table(client: TestClient) -> None:
         "gothra": "pulasthi",
         "linga": "male",
     }
-    assert table["provisional"] is False
+    assert table["provisional"] is True
 
 
 def test_birth_before_sunrise_belongs_to_the_day_before(client: TestClient) -> None:

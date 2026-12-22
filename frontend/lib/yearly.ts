@@ -6,6 +6,7 @@
 import type { components } from "./api-types";
 import type { BirthRequest } from "./hadahan";
 import type { Locale } from "./i18n";
+import { accountHeaders } from "./paid";
 import type { SpotName } from "./spots";
 
 export type Year = components["schemas"]["YearOut"];
@@ -36,10 +37,12 @@ export async function fetchPersonalYear(
   request: BirthRequest,
   lang: Locale,
   name = "",
+  signal?: AbortSignal,
 ): Promise<PersonalYear> {
   const response = await fetch(`/api/v1/yearly/${year}/personal`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    signal,
+    headers: { "content-type": "application/json", ...(await accountHeaders()) },
     body: JSON.stringify({ ...request, lang, name }),
   });
   if (!response.ok) {

@@ -51,10 +51,13 @@ function Flow({ cards }: { cards: { label: string; value: string; note?: ReactNo
 }
 
 function SkyWheel({ chart, labels, t }: { chart: Chart; labels: Labels; t: Words }) {
-  const layout = wheelLayout(
-    chart.lagna.longitude,
-    chart.planets.map((p) => ({ key: p.body, label: labels.planet[p.body]?.short ?? p.body, longitude: p.longitude })),
+  const planets = chart.planets.flatMap((p) =>
+    p.longitude === null ? [] : [{ key: p.body, label: labels.planet[p.body]?.short ?? p.body, longitude: p.longitude }],
   );
+  if (chart.lagna.longitude === null || planets.length !== chart.planets.length) {
+    return <Houses chart={chart} labels={labels} t={t} />;
+  }
+  const layout = wheelLayout(chart.lagna.longitude, planets);
   const sector = (() => {
     const a = layout.lagnaStart;
     const [x1, y1] = point(a, 146);
@@ -211,11 +214,11 @@ function MarsFlow({ kuja, labels, t }: { kuja: Kuja; labels: Labels; t: Words })
             </ul>
           ),
         },
-        {
+        ...(kuja.cancellations.length ? [{
           label: t.marsRules,
           value: fill(t.marsRulesCount, { count: applying.length, total: kuja.cancellations.length }),
           note: applying.map((c) => labels.kuja_rule[c.id] ?? c.id).join(" · "),
-        },
+        }] : []),
         { label: t.marsResult, value: status, tone: kuja.present ? "attention" : "good" },
       ]}
     />
@@ -286,7 +289,7 @@ function drawChart(
     case "houses":
       return <Houses chart={chart} labels={labels} t={t} on={houses} />;
     case "periods":
-      return dasha ? (
+      return dasha?.periods.length ? (
         <>
           {saved}
           <PeriodsBar dasha={dasha} birth={birth || dasha.periods[0]?.start} labels={labels} t={t} saved={saved} now={today} />

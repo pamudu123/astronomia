@@ -8,9 +8,9 @@ from app.engine.ephemeris import Ephemeris
 from app.engine.transits import SLOW_BODIES, retrograde_at, sign_changes, signs_at
 from app.engine.zodiac import Body, whole_sign_house
 
-RULE_SET = "forecast_v1"
-# House themes and the choice of planets are confirmed by a practising astrologer.
-PROVISIONAL = False
+RULE_SET = "forecast_v2"
+# The house themes and choice of planets reflect Sidera's editorial choices, pending review.
+PROVISIONAL = True
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def month_forecast(ephemeris: Ephemeris, lagna_sign: int, day: date) -> MonthFor
         moves = tuple(
             Move(c.moment, c.to_sign, whole_sign_house(c.to_sign, lagna_sign))
             for c in changes
-            if c.body is body
+            if c.body is body and c.moment > start
         )
         planets.append(
             PlanetMonth(

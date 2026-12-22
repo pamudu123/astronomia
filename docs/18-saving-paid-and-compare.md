@@ -59,7 +59,7 @@ The technical design is in `docs/19-supabase-build-plan.md`: Supabase Auth handl
 - **A paid user who also uses free tools.** Their next free result saves as free and expires after 7 days, even though the account has paid reports. The label tells them which is which.
 - **Expiry is real deletion,** not hiding. The privacy notice will say 7 days, so the data must be gone after 7 days.
 - **Reminder before expiry.** A free report with 2 days or less left shows "Deleted in 2 days. Get the full report to keep it."
-- **Child results** (baby names, first letters, or a chart with a child's birth date) are saved only by pressing Save, after the guardian consent box from the launch list. Never automatically, and never sent to the AI, paid or not (legal review).
+- **Child results** are private. This plan originally proposed optional saving with guardian consent. The public privacy notice says child results are never saved or sent to AI. The calculator follows that promise. Any change to allow saving, even by request, needs a separate owner decision and notice. See docs/09.
 - **A guest account with nothing left in it** (all free reports expired, no chat this week) is deleted, with its cookie.
 
 ### The note at the bottom of My reports
@@ -210,7 +210,7 @@ The rule from docs/07 stays: **free shows the facts and a one line reason, paid 
 | Topic | Decision |
 |---|---|
 | What is compared | Saved **paid** porondam reports only, with the paid match on the page |
-| The same person | The same birth date, time and place, on the same side (bride or groom). Names are not looked at: people type them differently |
+| The same person | The same birth date, time (including seconds when entered) and place, on the same side (bride or groom). Names are not looked at: people type them differently |
 | Bride or groom | If only one side has other matches, it is used. If both do, the person picks which one stays the same |
 | Where | At the bottom of a paid porondam result, on the match page and in a saved report. Not in My reports |
 | Consent | A tick box every time, before anything shows: every adult in the reports agreed. The server refuses without it and logs a line with no names |

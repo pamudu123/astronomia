@@ -92,7 +92,7 @@ Each step is one pull request with tests. "Check" is how the owner can confirm i
 | 3 | **Chart engine** | Ephemeris adapter, lagna, houses, nine planets, nakshatra and pada, navamsha. `/v1/charts`. First golden charts. Birth time boundary warning. | Golden tests pass. A known chart matches an independent source for lagna, Moon star and planet signs. |
 | 4 | **Hadahan pages** | Home, birth details form, result page (free level): key cards, kendara drawing with motion, planets table. Screens: Home, Hadahan form, Hadahan result. | Enter a birth, see the chart. Works on a phone. Language switch changes every label. |
 | 5 | **Dasha** | Vimshottari at three levels in the engine. `/v1/dasha`. Free timeline on the result page. | Dates match a reference for two sample charts. |
-| 6 | **Porondam engine** | YAML rule format, the confirmed factors, Rajju and Vedha as separate checks, quick match by birth star. `/v1/porondam`. | Unit test per factor. Sample couple returns the expected passes and fails. |
+| 6 | **Porondam engine** | YAML rule format, the provisional factors, Rajju and Vedha as separate checks, quick match by birth star. `/v1/porondam`. | Unit test per factor. Sample couple returns the expected passes and fails. |
 | 7 | **Kuja dosha** | Check from lagna, Moon and Venus, and every cancellation rule with the fact it used. `/v1/kuja-dosha`. Rules marked provisional. | Tests for each rule, both applying and not applying. |
 | 8 | **Porondam pages** | Two person form, quick match mode, result page (free level): score ring, checks, factor cards, Kuja comparison. Screens: Porondam form, Porondam result, Mobile porondam. | Enter two births, see the match. Quick match works with stars only. |
 | 9 | **One line reasons** | A reason code for every factor and check, with text in Sinhala and English. Shown on all free results. | Every factor card shows a reason in both languages. No missing text (a test checks all codes). |
@@ -104,12 +104,12 @@ Each step is one pull request with tests. "Check" is how the owner can confirm i
 
 - **Chart engine:** Swiss Ephemeris (built-in Moshier mode, no data files needed), Lahiri ayanamsa, mean node, whole sign houses. Planets checked against astropy's independent ephemeris: within 30 arcseconds (90 for Jupiter and Saturn, where astropy's model is less precise). A birth time check flags a lagna or nakshatra change within 5 or 15 minutes.
 - **Dasha:** vimshottari, three levels, years of 365.25 days.
-- **Kuja dosha:** houses 1, 2, 4, 7, 8, 12 from the lagna, Moon and Venus, plus seven cancellation checks, from `backend/app/data/rules/kuja_v2.yaml` (version 1's four plus three from B. V. Raman's *Muhurtha*; version 1 is kept). Confirmed by a practising astrologer. Porondam factors that do not agree also list the traditional exceptions that soften them (`softening` in the porondam rules), without changing the count.
+- **Kuja dosha:** houses 1, 2, 4, 7, 8, 12 from the lagna, Moon and Venus, plus seven cancellation checks, from `backend/app/data/rules/kuja_v2.yaml` (version 1's four plus three from B. V. Raman's *Muhurtha*; version 1 is kept). The rules are provisional. In porondam v3, exceptions can soften a mismatch. A softened factor earns one point and a softened Rajju clears that essential check.
 - **Labels and reasons:** `backend/app/data/labels/si.yaml` and `en.yaml` hold every name and one line reason. The Sinhala needs a native speaker's review.
 - **Pages:** the birth details form (place search, time zone shown for the date, coordinates option, clock change choice) and the result page (key cards, kendara in rashi and navamsha, planets table, dasha timeline, Kuja card, birth time check).
 - **Endpoints:** `POST /v1/charts`, `POST /v1/hadahan`, `GET /v1/labels/{lang}`.
 - **Golden charts:** 6 charts in `backend/tests/golden/charts.json`, marked `"checked": false` until confirmed.
-- **Confirmed:** the kendara house direction (anticlockwise from the top box). The owner checked it against a paper horoscope on 2026-11-13.
+- **Example checked** for the kendara house direction (anticlockwise from the top box). The owner checked it against a paper horoscope on 2026-11-13.
 
 
 **Done together in one pull request:** steps 6 and 8, and the porondam part of step 9.
@@ -131,7 +131,8 @@ Each step is one pull request with tests. "Check" is how the owner can confirm i
 
 **Done in one pull request:** step 10.
 
-- **Transit engine** (`backend/app/engine/transits.py`): the sign of every planet at any moment, and every sign change in a date range, found to the minute. Retrograde steps back into an earlier sign are reported like any other change. Checked against published almanacs for 2025 to 2027 (Lahiri, mean node): Saturn into Meena and Mesha, Jupiter's five changes, and Rahu and Ketu on 5 December 2026 to the minute.
+- **Transit engine** (`backend/app/engine/transits.py`): the sign of every planet at any moment, and every sign change in a date range, found to the minute. The current versions `changes_v2`, `forecast_v2`, `yearly_v2` and `couple_v2` share the first whole minute with the new sign. Search includes the first minute and excludes the end. A saved report can still contain the earlier estimate. Retrograde steps back into an earlier sign are reported like any other change. Checked against published almanacs for 2025 to 2027 (Lahiri, mean node): Saturn into Meena and Mesha, Jupiter's five changes, and Rahu and Ketu on 5 December 2026. The published 22:32 is within one minute of 22:33, the first whole Sri Lanka minute with both nodes in their new signs.
+- **Life road** (`journey_v2`) uses the same first minute for Saturn and Jupiter. A four-day search step covers even their short visits in a daily comparison for 1800 to 2300. The traditional interpretations remain provisional. Sidera chose all numeric weights and the 100-year display. Tones compare exact thousandths to the inclusive ±0.20 limits. The old `journey_v1` file and its estimates remain available for comparison.
 - **Forecast** (`backend/app/engine/forecast.py`): for the current month, where Saturn, Jupiter, Rahu and Ketu are counted from the lagna, and any sign change inside the month.
 - **Endpoint:** `POST /v1/forecast`, with one line for each planet, a line for each move and a short theme for the house, in Sinhala and English.
 - **Page:** "This month for you" on the hadahan result. The hadahan still shows if the forecast cannot load.
@@ -181,9 +182,9 @@ Planned set by set in `docs/10-extra-features.md`. Category A is porondam depth.
 
 **Done in one pull request:** A1, which stars match mine.
 
-- **Engine:** `star_matches()` in `backend/app/engine/porondam.py` runs the usual match against all 27 stars. A star that lies across two signs is listed once for each sign, which gives 36 rows. Rows that pass both essential checks come first, then the higher count.
+- **Engine:** `star_matches()` in `backend/app/engine/porondam.py` runs the usual match against all 27 stars. Each row groups quarters with the same Moon sign and the same factor results. A different quarter of the same star can change Nadi and Gothra. This gives 36 or 37 rows. Rows that pass both essential checks come first, then the higher count.
 - **Endpoint:** `GET /v1/porondam/stars/{star}?pada=&role=&lang=`. A star name is not personal data, so this one is a GET and may be cached for an hour.
-- **Pages:** `/{lang}/porondam/stars` lists the 27 stars. `/{lang}/porondam/stars/{star}` shows the ranked list, with a choice of bride or groom and, for the nine stars that lie across two signs, the Moon sign. The first list is in the page as served, for search engines.
+- **Pages:** `/{lang}/porondam/stars` lists the 27 stars. `/{lang}/porondam/stars/{star}` shows the ranked list, with a choice of bride or groom and, the exact quarter with its Moon sign. The first list is in the page as served, for search engines.
 - **Links:** each row opens the quick match with both stars filled in (`/porondam?bride=star.pada&groom=star.pada`). The porondam form and the home page link to the star pages.
 - **Search:** `sitemap.xml` lists every public page in both languages, and `robots.txt` points to it. A staging site has an empty sitemap.
 - **Star names** for page titles live in `frontend/lib/nakshatra.ts`. A test keeps them equal to the backend label files.
@@ -212,13 +213,13 @@ Planned set by set in `docs/10-extra-features.md`. Category A is porondam depth.
 - **Saturn periods shown:** the 12th, 1st and 2nd sign from the Moon as one period (Erashtaka), and the 8th on its own. A retrograde step back into an earlier sign splits a period.
 - **Endpoint:** `POST /v1/porondam/timeline`, with the same body as `/v1/porondam`. A birth star only person gets Saturn periods but no dasha, which needs the exact Moon position.
 - **Page:** "Years ahead for the couple" on the match result: one ten year line with a Saturn row and a dasha row for each person and a row for the overlaps, then the same facts in words. It loads on its own, so the match still shows if it fails. It is not on shared pages or in the PDF.
-- **Facts only:** dates, planets and houses. Nothing is judged good or bad. Marked provisional (`couple_v1`). Dates are UTC.
+- **Facts only:** dates, planets and houses. Nothing is judged good or bad. Marked provisional (`couple_v2`). Dates are UTC.
 
 Category B is planet changes and forecasts.
 
 **Done in one pull request:** B1, the Rahu and Ketu change (5 December 2026).
 
-- **Engine** (`backend/app/engine/changes.py`): every sign change of Saturn, Jupiter, Rahu and Ketu from 1 November 2026, from `sign_changes()`. Rahu and Ketu are one change. Each change has a fixed id such as `rahu-ketu-2026-12`, the minute it happens, the signs it leaves and enters, whether it is a backward step, and when the planet moves on again. The list is the same for everyone, so it is worked out once and kept. `count_from()` gives the houses counted from any sign.
+- **Engine** (`backend/app/engine/changes.py`): every sign change of Saturn, Jupiter, Rahu and Ketu from 1 November 2026, from `sign_changes()`. Rahu and Ketu are one change. Each change has a fixed id such as `rahu-ketu-2026-12`, the first whole minute it holds, the signs it leaves and enters, whether it is a backward step, and when the planet moves on again. The list is the same for everyone, so it is worked out once and kept. `count_from()` gives the houses counted from any sign.
 - **Endpoints:** `GET /v1/changes`, `GET /v1/changes/{change}` (all 12 lagnas) and `GET /v1/changes/{change}/{lagna}`. They need no personal data, so they are GET and may be cached for an hour. `POST /v1/changes/{change}/personal` counts one change from the chart's lagna and from its Moon sign (gochara). `POST /v1/changes/personal` gives every change in the next twelve months for a chart.
 - **Pages:** `/{lang}/changes` lists all changes. `/{lang}/changes/{change}` shows one change for all 12 lagnas. `/{lang}/changes/{change}/{lagna}` shows one lagna with drawings before and after, each planet's houses and their themes, and what stays. Each page has a title, a description and links between the two languages. The list and the change page need no backend. The lagna page asks the backend on the server and streams it in, and the browser asks again if that failed.
 - **Your own version:** a panel on each change page. It offers the hadahan made earlier in the same tab, or the birth form. It sends a POST and shows the change counted from the lagna and from the Moon sign. Nothing goes in the address.
@@ -226,7 +227,7 @@ Category B is planet changes and forecasts.
 - **Why one page per change and lagna:** a broad search ("Rahu Ketu change 2026") finds the change page. A lagna search ("Rahu Ketu 2026 Makara lagna") finds that lagna's page. Each lagna page has its own houses and themes, so the pages are not copies.
 - **Search:** the sitemap lists every published change page in both languages. The home page and the footer link to the changes.
 - **Published so far:** only the Rahu and Ketu change. The Saturn and Jupiter changes are on the list as "coming soon". `PUBLISHED` in `frontend/lib/changes.ts` says which have pages. A test keeps that list equal to the backend.
-- **Times** are Sri Lanka time (UTC+05:30), as the almanacs print them. Marked provisional (`changes_v1`).
+- **Times** are Sri Lanka time (UTC+05:30), as the almanacs print them. Marked provisional (`changes_v2`).
 - **Known limit:** as with the star pages, an unknown change address shows the not found page. `dynamicParams` cannot be used with Cache Components.
 
 **Done in a second pull request:** B2, the Saturn and Jupiter changes.
@@ -250,7 +251,7 @@ Category C is nakath (auspicious times). Rules and sources are in `docs/11-nakat
 **Done in one pull request:** C1, the nakath engine.
 
 - **Sunrise and sunset** (`ephemeris.py`): the upper edge of the Sun with standard refraction, behind the `Ephemeris` protocol. A place where the Sun does not rise that day gets none.
-- **Panchanga** (`backend/app/engine/panchanga.py`, rules in `panchanga_v1.yaml`): the weekday counted from sunrise, thithi, nakatha, yoga and karana, each with its start and end to the minute, and Rahu kalaya. A day runs from one sunrise to the next. Each day at each place is worked out once and kept; 60 days take under a second.
+- **Panchanga** (`backend/app/engine/panchanga.py`, rules in `panchanga_v2.yaml`): the weekday counted from sunrise, thithi, nakatha, yoga and karana, each with its start and end to the minute, and Rahu kalaya. A day runs from one sunrise to the next. Each day at each place is worked out once and kept; 60 days take under a second.
 - **Times to the minute** follow the Sri Lankan sites: sunrise drops the seconds, a change is shown at the first whole minute it holds, and Rahu kalaya is counted in whole minutes.
 - **Endpoint:** `GET /v1/panchanga?date=&place_id=` (or latitude, longitude and time zone). A place and a date are not personal, so it is cached for an hour. Every time comes in UTC and local time, with the offset.
 - **Checked against** porondam.lk for 40 made-up moments (thithi, nakatha, yoga, karana and weekday all 40 of 40; sunrise 39 of 40) and 10 change times (all within a minute), Rahu kalaya from two Sri Lankan sites, and drikpanchang.com (within 3 minutes).
@@ -258,7 +259,7 @@ Category C is nakath (auspicious times). Rules and sources are in `docs/11-nakat
 
 **Done in a second pull request:** C2, Avurudu and daily nakath (free).
 
-- **Avurudu engine** (`backend/app/engine/avurudu.py`): the moment the Sun enters Mesha and punya kalaya (6 hours 24 minutes either side). The official lists for 2022 to 2027 are data in `rules/avurudu_v1.yaml`, with the source of each year. No other Avurudu time is calculated.
+- **Avurudu engine** (`backend/app/engine/avurudu.py`): the first whole minute in Mesha and punya kalaya (6 hours 24 minutes either side). The official lists for 2022 to 2027 are data in `rules/avurudu_v1.yaml`, with the source of each year. No other Avurudu time is calculated.
 - **Endpoint:** `GET /v1/avurudu/{year}?timezone=`, every time in Sri Lanka time and in the chosen time zone, with our calculated times beside the official ones and the difference in minutes.
 - **Pages:** `/{lang}/avurudu` (years and cities), `/{lang}/avurudu/{year}` for 2022 to 2028, and `/{lang}/avurudu/2027/{city}` for 18 cities with many Sri Lankans. The year page adds the visitor's own time from the browser, and any place can be chosen. A year without an official list (2028) shows only our times, marked as not official.
 - **Daily nakath:** `/{lang}/nakath` (today in Colombo, worked out at request time) and `/{lang}/nakath/{date}`, with sunrise, Rahu kalaya, thithi, nakatha, yoga and karana, any place, and the next and previous day.
@@ -268,7 +269,7 @@ Category C is nakath (auspicious times). Rules and sources are in `docs/11-nakat
 
 **Done in a third pull request:** C3, the wedding nakath finder. A paid feature, open to everyone for now (file 07, section 4.7).
 
-- **Rules** in `rules/wedding_si_v1.yaml`: the nakathas for each ceremony, thithis and karana to avoid, weekdays, tara bala and chandra bala for both people, Rahu kalaya, daylight only, Venus and Jupiter not combust, and for the poruwa no malefic in the 7th house from the lagna. Weaker points (some sources only) are shown as cautions, not hidden.
+- **Rules** in `rules/wedding_si_v2.yaml`: the nakathas for each ceremony, thithis and karana to avoid, weekdays, tara bala and chandra bala for both people, Rahu kalaya, daylight only, Venus and Jupiter not combust, and for the poruwa no malefic in the 7th house from the lagna. Weaker points (some sources only) are shown as cautions, not hidden.
 - **Engine** (`backend/app/engine/wedding.py`): days that cannot pass are dropped by cheap checks first, then daylight is scanned in 5 minute steps and each window's edges are found to the minute. The best day in each week is kept, then the best 8. Two years for all three ceremonies take about 3 seconds.
 - **Endpoint:** `POST /v1/wedding-nakath` with both people (full birth details or a birth star, as in porondam), the place, 3, 6, 12 or 24 months, and the ceremonies wanted. It depends on `wedding_access()`.
 - **Page:** "Wedding nakath for this couple" on the porondam result. It searches only when asked. Each date shows its time window, nakatha, thithi and lagna, any weaker points, and every rule it passes in plain words.
@@ -296,7 +297,7 @@ Category D is baby and child. Tables and sources are in `docs/12-baby-rules.md`.
 
 **Done in a third pull request:** D3, the first letters ceremony finder (free for now, file 07, section 4.8).
 
-- **Rules** in `rules/first_letters_si_v1.yaml`: twelve nakathas, a good tara from the child's birth star, Wednesday to Friday (Monday and Sunday as cautions), a dual lagna with an empty 8th house, no rikta thithi, new moon or Vishti karana, outside Rahu kalaya, in daylight. Sources and conflicts are in file 11, section 7.
+- **Rules** in `rules/first_letters_si_v2.yaml`: twelve nakathas, a good tara from the child's birth star, Wednesday to Friday (Monday and Sunday as cautions), a dual lagna with an empty 8th house, no rikta thithi, new moon or Vishti karana, outside Rahu kalaya, in daylight. Sources and conflicts are in file 11, section 7.
 - **Engine** (`backend/app/engine/first_letters.py`): the same scan as the wedding finder, reusing its moment and tara. Six months take about two seconds.
 - **Endpoint:** `POST /v1/first-letters` with the child's birth details or birth star (and birth date for the age), the place, and 1, 3 or 6 months. It depends on `first_letters_access()`. The place lookup is shared with the wedding finder.
 - **Page:** `/{lang}/first-letters`, linked from the baby names pages, the home page and the footer.

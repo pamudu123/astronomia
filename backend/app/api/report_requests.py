@@ -10,6 +10,7 @@ from fastapi import Body
 from pydantic import BaseModel, Field
 
 from app.api.charts import HadahanRequest
+from app.api.guardian import is_child
 from app.api.porondam import PorondamRequest
 
 NEEDS_CHOICE = "the birth time happened twice or not at all on that date: choose one first"
@@ -37,10 +38,16 @@ class HadahanReport(BaseModel):
     name: str = Field(default="", max_length=60)
     birth: HadahanRequest
 
+    def includes_child(self) -> bool:
+        return is_child(self.birth.date)
+
 
 class PorondamReport(BaseModel):
     kind: Literal["porondam"]
     match: PorondamRequest
+
+    def includes_child(self) -> bool:
+        return self.match.includes_child()
 
 
 ReportRequest = Annotated[HadahanReport | PorondamReport, Body(discriminator="kind")]

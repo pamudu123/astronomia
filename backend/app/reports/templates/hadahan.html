@@ -15,6 +15,7 @@
     </tr>
   </tbody>
 </table>
+{% if sensitive %}<p class="cover-alert">{{ r.check_time }}</p>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -37,6 +38,7 @@
 <section id="glance"{% if full %} class="page-break"{% endif %}>
   <p class="eyebrow">{{ r.hadahan_kind }}</p>
   <h1>{{ title }}</h1>
+  {% if sensitive %}<p class="small"><strong>{{ r.check_time }}.</strong> {{ time_check }}</p>{% endif %}
   <p class="soft lead">{{ born }}</p>
   <p class="soft small">{{ time_zone }}</p>
 
@@ -175,6 +177,7 @@
 <section id="kuja" class="keep{% if full %} page-break{% endif %}">
   {{ v.banner(banners.kuja, r.mars_flow, "", not full) }}
   {{ v.mars(mars, r) }}
+  <p class="small">{{ r.mars_guide }}{% if kuja.reduced %} {{ r.mars_reduction }}{% endif %}</p>
   {% for line in kuja.reasons %}<p class="soft" style="margin-top: 1.5mm">{{ line }}</p>{% endfor %}
   {% if kuja.checks %}
   <table class="table" style="margin-top: 3mm">

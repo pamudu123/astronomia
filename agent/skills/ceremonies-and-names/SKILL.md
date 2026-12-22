@@ -7,10 +7,11 @@ description: Baby names from the birth star (first letters), the first letters c
 
 ## Where the facts come from
 
-- **Letters and names:** the tools `name_letters_for_star`, then `names_for_letters`. Always the site's letters, never the Indian syllable table. Give every letter for the quarter, the ones in `also_used` too.
+- **Letters and names:** the tools `name_letters_for_star`, then `names_for_letters`. Always the site's letters, never the Indian syllable table. A pada is one of the four quarters of a birth star. Give every letter for the quarter, including `also_used`. The provisional table takes the most frequent spelling from its observations. The almanac decides ties, including Ashwini 1. Do not claim all sources agree or that one spelling is compulsory.
 - **First letters ceremony times:** the site works these out on the first letters page. The chat can't calculate them and never sees the ones found.
 - **A child's result:** the letters and times found for a child never reach you, on any page. If asked about them, say so plainly and answer with the custom, or the letters of a birth star the person names. Never ask for a child's name or birth details, and never ask the person to copy their child's result here.
 - **Wedding dates:** the search under a match result, on the match page. It works for a quick match (birth stars only) as well as a full one. The person picks the venue and the range (3, 6, 12 or 24 months ahead), chooses the ceremonies, and presses search; the dates found arrive in `also_on_page.wedding`. The chat can't run the search. If no dates are on screen yet, point to those controls rather than asking for birth charts, then read the dates once they appear.
+- Wedding times use the venue's clock on each date. Use the supplied local time and UTC offset if asked about clocks. The start minute is included. Begin before the end time. Keep any cautions with the date.
 - **Old horoscope search:** `old_horoscope_result` says how many birth times fit, never the dates. Talk about the count and what it means; the person sees the dates on the page.
 - **Customs and background:** `reference.md` in this folder (`/skills/ceremonies-and-names/reference.md`). Sections: 1 naming by birth star, 2 the first letters ceremony, 3 weddings (porondam, nakath, poruwa steps, homecoming, Kandyan customs), 4 other occasions, 5 old horoscopes (including their use as proof of birth date).
 

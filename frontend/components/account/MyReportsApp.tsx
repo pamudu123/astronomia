@@ -19,9 +19,11 @@ import {
 } from "@/lib/account";
 import { type Labels, fetchLabels, fill, formatDate } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { essentialAnswer } from "@/lib/porondam";
 
 import { GoogleSignIn, useWho } from "./GoogleSignIn";
 import styles from "./MyReports.module.css";
+import { useAccountRevision } from "./useAccountRevision";
 
 type View =
   | { kind: "loading" }
@@ -32,7 +34,12 @@ type View =
 type Props = { lang: Locale; dict: Dictionary };
 
 /** My reports: every result saved by whoever is signed in on this browser, grouped by tool. */
-export function MyReportsApp({ lang, dict }: Props) {
+export function MyReportsApp(props: Props) {
+  const revision = useAccountRevision(true);
+  return <MyReports key={props.lang + revision} {...props} />;
+}
+
+function MyReports({ lang, dict }: Props) {
   const t = dict.saved;
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -104,7 +111,7 @@ export function MyReportsApp({ lang, dict }: Props) {
           {view.kind !== "wiped" && <p className="soft">{t.emptyText}</p>}
           {view.kind === "wiped" && (
             <p className="soft" data-shares-separate>
-              {t.sharesSeparate}
+              {t.salesRecord} {t.sharesSeparate}
             </p>
           )}
           <div className={styles.links}>
@@ -206,7 +213,24 @@ function summaryOf(item: SavedItem, dict: Dictionary, labels: Labels): string {
   }
   const match = item.porondam!;
   const score = fill(dict.share.summaryPorondam, { passed: match.passed, total: match.total });
-  return match.mode === "quick" ? `${score} · ${dict.saved.quick}` : score;
+  const t = dict.porondam.result;
+  const { checked, essential } = match;
+  const answer = essential?.rajju && essential.vedha
+    ? essentialAnswer(
+        Object.entries(essential).map(([id, state]) => ({
+          id, passed: state !== "failed", exception: state === "exception",
+        })),
+        labels,
+        t,
+      ).answer
+    : dict.saved.openChecks;
+  return [
+    answer,
+    score,
+    match.mode === "quick" && dict.saved.quick,
+    checked != null && checked < match.total && fill(t.onlyChecked, { count: checked }),
+    dict.saved.provisional,
+  ].filter(Boolean).join(" · ");
 }
 
 type CardProps = {

@@ -25,10 +25,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import Accounts, Admin, Chapters, Chats, Feedbacks, Orders, PlacesDb, Tokens
+from app.api.deps import SettingsDep as SettingsDep
 from app.api.porondam import PorondamResponse
 from app.api.report_requests import HadahanReport, PorondamReport, ReportRequest
 from app.api.snapshots import (
@@ -39,9 +40,16 @@ from app.api.snapshots import (
     porondam_snapshot,
 )
 from app.auth import BadToken, Caller, KeysUnavailable, TokenChecker, bearer_token
-from app.config import Settings, get_settings
+from app.config import Settings
 from app.explain.labels import Lang
-from app.store.accounts import LimitReached, NewReport, SavedSummary, User
+from app.store.accounts import (
+    AlreadyLinked,
+    LimitReached,
+    NewReport,
+    SavedSummary,
+    User,
+    match_checks,
+)
 from app.tiers import report_access, save_access
 
 router = APIRouter(tags=["saved"])
@@ -75,9 +83,6 @@ def _set_hint(response: Response, settings: Settings, count: int) -> None:
 # Dependencies
 
 
-SettingsDep = Annotated[Settings, Depends(get_settings)]
-
-
 @dataclass(frozen=True)
 class SignedIn:
     user: User  # id: the Supabase user id; kind: "guest" or "google"
@@ -99,19 +104,37 @@ def _refused(detail: str) -> HTTPException:
     )
 
 
-def check_token(token: str, checker: TokenChecker | None) -> Caller:
+def check_token(token: str, checker: TokenChecker | None, admin: Admin) -> Caller:
     """The caller a token names, or the right refusal."""
     if checker is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "sign in is not set up")
     try:
-        return checker.check(token)
+        caller = checker.check(token)
+        if caller.kind == "guest" and admin is not None and not admin.is_guest(caller.id):
+            raise _refused("sign in again")
+        return caller
     except BadToken as error:
         raise _refused("sign in again") from error
-    except KeysUnavailable as error:
-        log.warning("supabase signing keys unavailable: %s", error)
+    except (KeysUnavailable, OSError) as error:
+        log.warning("supabase account check unavailable")
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "sign in is unavailable"
         ) from error
+
+
+def existing_user(
+    request: Request, accounts: Accounts, tokens: Tokens, admin: Admin
+) -> User | None:
+    """Optional attribution for chat and feedback. Never registers a user."""
+    token = bearer_token(request.headers.get("authorization"))
+    if not token:
+        return None
+    try:
+        caller = check_token(token, tokens, admin)
+    except HTTPException:
+        return None
+    user = accounts.find_user(caller.id, caller.kind)
+    return user if user and user.kind == caller.kind else None
 
 
 def same_site(request: Request, settings: SettingsDep) -> None:
@@ -180,6 +203,7 @@ def current_session(
     response: Response,
     accounts: Accounts,
     tokens: Tokens,
+    admin: Admin,
     limiter: Annotated[RateLimit, Depends(guest_limit)],
 ) -> CurrentSession:
     """The signed in user behind this request's access token, or nobody.
@@ -192,12 +216,14 @@ def current_session(
     token = bearer_token(request.headers.get("authorization"))
     if token is None:
         return CurrentSession(None)
-    caller = check_token(token, tokens)
+    caller = check_token(token, tokens, admin)
     user = accounts.find_user(caller.id, caller.kind)
     if user is None:
         if caller.kind == "guest" and not limiter.allow(_client_address(request)):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many new accounts")
         user = accounts.add_user(caller.id, caller.kind)
+    if user.kind != caller.kind:
+        raise _refused("sign in again")
     return CurrentSession(SignedIn(user=user, caller=caller))
 
 
@@ -228,6 +254,8 @@ class PorondamCard(BaseModel):
     passed: int
     total: int
     mode: Literal["full", "quick"]
+    checked: int | None = None
+    essential: dict[str, Literal["passed", "exception", "failed"]] | None = None
 
 
 class SavedOut(BaseModel):
@@ -298,6 +326,10 @@ def input_hash(request: dict[str, Any]) -> str:
 
 
 def _new_report(body: HadahanReport | PorondamReport, db: Path) -> NewReport:
+    # A calculation is not permission to store a child's chart. This also runs before
+    # a coupon is spent or a checkout that saves the report can begin.
+    if body.includes_child():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "cannot save a child result")
     request = body.model_dump(mode="json")
     if isinstance(body, HadahanReport):
         snapshot = hadahan_snapshot(body, db)
@@ -317,9 +349,12 @@ def _new_report(body: HadahanReport | PorondamReport, db: Path) -> NewReport:
         summary = {
             "bride": en["bride"]["name"],
             "groom": en["groom"]["name"],
+            **match_checks(en["match"]),
             "passed": en["match"]["score"]["passed"],
             "total": en["match"]["score"]["total"],
-            "mode": en["bride"]["mode"],
+            "mode": "quick"
+            if any(en[role]["mode"] == "quick" for role in ("bride", "groom"))
+            else "full",
         }
         rules = en["match"]["rule_set"]
     return NewReport(
@@ -437,15 +472,36 @@ def merge_guest(
         raise HTTPException(status.HTTP_409_CONFLICT, "that is not a guest")
     if guest.id == me.user.id:
         return MergeOut(moved=0, saved=accounts.count_saved(me.user.id))
-    # What was paid for goes first: if this stops half way, the guest is still there to try again.
-    orders.move_user(guest.id, me.user.id)
-    chapters.move_user(guest.id, me.user.id)
-    chats.move_user(guest.id, me.user.id)
-    feedbacks.move_user(guest.id, me.user.id)
-    moved = accounts.move_reports(guest.id, me.user.id)
-    if admin is not None:
+
+    transferred = False
+
+    def move_related() -> None:
+        nonlocal transferred
+        # Check Supabase as well as our row. The link may have completed before
+        # the first request with the new Google token reaches this server.
+        if admin is None:
+            if settings.environment != "development":
+                raise HTTPException(503, "account check is unavailable")
+        else:
+            try:
+                if not admin.is_guest(guest.id):
+                    raise AlreadyLinked
+            except OSError as error:
+                raise HTTPException(503, "account check is unavailable") from error
+        orders.move_user(guest.id, me.user.id)
+        chapters.move_user(guest.id, me.user.id)
+        chats.move_user(guest.id, me.user.id)
+        feedbacks.move_user(guest.id, me.user.id)
+        transferred = True
+
+    try:
+        moved = accounts.move_reports(guest.id, me.user.id, move_related)
+    except AlreadyLinked as error:
+        raise HTTPException(409, "that is not a guest") from error
+    if transferred and admin is not None:
         try:
-            admin.delete_user(guest.id)
+            if admin.is_guest(guest.id):
+                admin.delete_user(guest.id)
         except OSError as error:  # its reports have moved; the daily clean up removes it later
             log.warning("could not delete merged guest from supabase: %s", error)
     saved = accounts.count_saved(me.user.id)
@@ -471,6 +527,7 @@ def save_report(
     db: PlacesDb,
     settings: SettingsDep,
     orders: Orders,
+    payment_id: Annotated[uuid.UUID | None, Header(alias="X-Sidera-Payment")] = None,
 ) -> SavedCreated:
     """Saves a hadahan or a match to My reports. The page signs in (anonymously) first.
 
@@ -478,6 +535,15 @@ def save_report(
     `free_saved_limit` of them at a time. A report this account paid for is kept as paid, for
     as long as the account exists (docs/18, section 3).
     """
+    if payment_id:
+        # A tab may now have another guest, another basket or a different Google sign-in.
+        payment = orders.payment(me.user.id, str(payment_id))
+        if not payment:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND, headers=PRIVATE)
+        if payment.report_hash != input_hash(body.model_dump(mode="json")):
+            raise HTTPException(status.HTTP_409_CONFLICT, "different_report")
+        if payment.status not in ("pending", "paid"):
+            raise HTTPException(status.HTTP_409_CONFLICT, "payment_over")
     report = _new_report(body, db)
     access = report_access(orders, me.user, body.kind, report.input_hash, settings.paid_reports)
     limit = settings.paid_saved_limit if access.paid else settings.free_saved_limit
@@ -518,6 +584,8 @@ def open_saved(
     report_id: uuid.UUID,
     session: Current,
     accounts: Accounts,
+    orders: Orders,
+    settings: SettingsDep,
     lang: Annotated[Lang, Query()] = "en",
 ) -> SavedDetail:
     """One saved report in one language, with the request it was made from."""
@@ -536,10 +604,19 @@ def open_saved(
         )
     )
     detail = SavedDetail(**out.model_dump(), request=_REQUEST.validate_python(found.input))
+    # The snapshot predates today's access check. Do not change the stored copy.
+    user = session.found.user if session.found else None
+    full = report_access(
+        orders, user, detail.request.kind, input_hash(found.input), settings.paid_reports
+    ).allows("full_detail")
     if found.kind == "hadahan":
         detail.hadahan_result = open_hadahan(found.snapshot, lang)
+        if not full and detail.hadahan_result.result.kuja:
+            detail.hadahan_result.result.kuja.cancellations = []
     else:
         detail.porondam_result = open_porondam(found.snapshot, lang)
+        if not full and detail.porondam_result.kuja:
+            detail.porondam_result.kuja.omit_conditions()
     return detail
 
 

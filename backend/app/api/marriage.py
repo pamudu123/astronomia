@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from app.api.charts import EPHEMERIS
 from app.api.deps import Orders, PlacesDb
-from app.api.instant import Instant
+from app.api.instant import CalendarDay, Instant
 from app.api.porondam import PorondamRequest, PorondamResponse, Role, _person
 from app.api.report_requests import PorondamReport
 from app.api.saved import Current, SettingsDep, input_hash
@@ -33,7 +33,7 @@ FIRST_YEARS = 3
 
 class DeeperRequest(PorondamRequest):
     # The wedding date the couple has in mind: adds their first three years.
-    wedding_date: dt.date | None = None
+    wedding_date: CalendarDay | None = None
     as_of: Instant | None = None  # "today"; for tests
 
 
@@ -70,6 +70,9 @@ class AshtakootaOut(BaseModel):
     out_of: int = 36
     enough: int
     grade: Grade
+    # Set only when the star quarter permits multiple scores. The breakdown,
+    # total and grade still describe its midpoint.
+    possible_totals: list[float] | None = None
 
 
 class PapaPointOut(BaseModel):
@@ -515,7 +518,12 @@ def build_deeper(body: DeeperRequest, db: PlacesDb) -> DeeperResponse:
     moons = {role: people[role][0] for role in people}
     b_chart, g_chart = people["bride"][1], people["groom"][1]
     rules = marriage.load_rules()
-    found_koota = marriage.ashtakoota(moons["bride"], moons["groom"])
+    found_koota = marriage.ashtakoota(
+        moons["bride"],
+        moons["groom"],
+        bride_star_only=b_chart is None,
+        groom_star_only=g_chart is None,
+    )
     deeper = DeeperOut(
         rule_set=rules["version"],
         provisional=bool(rules["provisional"]),
@@ -529,6 +537,9 @@ def build_deeper(body: DeeperRequest, db: PlacesDb) -> DeeperResponse:
             total=found_koota.total,
             enough=found_koota.enough,
             grade=found_koota.grade,
+            possible_totals=list(found_koota.possible_totals)
+            if found_koota.possible_totals
+            else None,
         ),
     )
     if b_chart is not None and g_chart is not None:

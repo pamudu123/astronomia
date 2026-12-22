@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import styles from "@/components/changes/Changes.module.css";
@@ -63,6 +63,7 @@ type DetailProps = {
   lang: Locale;
   year: number;
   lagna: string;
+  children: ReactNode;
 };
 
 async function LoadedYear(props: DetailProps) {
@@ -84,25 +85,25 @@ export default async function YearLagnaPage({ params }: Params) {
         <div className={`rise ${styles.head}`}>
           <span className={`sinhala ${styles.eyebrow}`}>{t.eyebrow}</span>
           <h1 className={`display ${styles.title}`}>{fill(t.title, { year, lagna: lagna[lang] })}</h1>
-          <p className="soft">{fill(t.lead, { year, lagna: lagna[lang] })}</p>
-          <div className={`pill-links ${styles.links}`}>
-            <Link href={`/${lang}/forecast/${year}`} data-back>
-              {t.all}
-            </Link>
-            <a href="#personal-year">{t.notSure}</a>
-            <Link href={`/${lang}/changes`}>{t.changesLink}</Link>
-          </div>
+          <p className="soft">{t.lead}</p>
         </div>
         {/* The year is asked for at request time, so it streams in behind this boundary. */}
         <Suspense fallback={<p className={styles.status}>{t.loading}</p>}>
-          <LoadedYear t={t} names={names} lang={lang} year={year} lagna={lagna.key} />
+          <LoadedYear t={t} names={names} lang={lang} year={year} lagna={lagna.key}>
+            <div className={`pill-links ${styles.links}`}>
+              <Link href={`/${lang}/forecast/${year}`} data-back>
+                {t.all}
+              </Link>
+              <a href="#personal-year">{t.notSure}</a>
+              <Link href={`/${lang}/changes`}>{t.changesLink}</Link>
+            </div>
+          </LoadedYear>
         </Suspense>
         <div className={styles.note}>
           <p>{fill(t.rashiNote, { lagna: lagna[lang] })}</p>
-          <p>{t.provisional}</p>
           <p>{t.method}</p>
         </div>
-        <PersonalYearly t={t} names={names} hadahan={dict.hadahan} lang={lang} year={year} />
+        <PersonalYearly t={t} names={names} hadahan={dict.hadahan} guardian={dict.guardian} lang={lang} year={year} />
         <section className={styles.section} aria-labelledby="lagnas-title">
           <h2 id="lagnas-title" className={`display ${styles.sectionTitle}`}>
             {t.otherLagnas}

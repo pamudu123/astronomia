@@ -14,7 +14,14 @@ import { PaidText } from "./ReportAccess";
  * guest who bought it becomes that account, or joins it (lib/supabase.ts), and without it the
  * report stays unlocked on this browser. `children` is the way to go on without it.
  */
-export function SaveWithGoogle({ lang, next, children }: { lang: Locale; next: string; children?: ReactNode }) {
+export function SaveWithGoogle({
+  lang, next, children, heading: Heading = "h3",
+}: {
+  lang: Locale;
+  next: string;
+  children?: ReactNode;
+  heading?: "h2" | "h3";
+}) {
   const t = useContext(PaidText);
   const base = useId();
   const [step, setStep] = useState<"idle" | "opening" | "failed">("idle");
@@ -32,9 +39,9 @@ export function SaveWithGoogle({ lang, next, children }: { lang: Locale; next: s
 
   return (
     <section className={styles.google} aria-labelledby={`${base}-title`} data-save-google>
-      <h3 id={`${base}-title`} className={styles.googleTitle}>
+      <Heading id={`${base}-title`} className={styles.googleTitle}>
         {t.google.title}
-      </h3>
+      </Heading>
       <p className={styles.googleText}>{t.google.text}</p>
       <div className={styles.googleActions}>
         <button

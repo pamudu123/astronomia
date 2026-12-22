@@ -2,7 +2,7 @@
 
 The rules behind set D (baby and child, see file 10): the starting letters for a baby's name and the names list. The first letters ceremony rules are with the other nakath rules, in file 11, section 7. For each rule: which sources say it, where they disagree, and what the site uses.
 
-A practising astrologer has confirmed these tables (the name list's spellings still wait for a native speaker). The tables live in versioned files in `backend/app/data/rules/`, so they can be corrected without code changes.
+These tables are provisional. Practitioner review and a native speaker's review of the spellings are still needed. The tables live in versioned files in `backend/app/data/rules/`, so they can be corrected without code changes.
 
 Research done on 2026-11-13. Where a site works the letters out itself, it was asked about made-up births only, never a real person.
 
@@ -25,10 +25,10 @@ The star and pada that L2 printed for each of its 108 births agree with our engi
 | Rule | Sources | Agreement | Used |
 |---|---|---|---|
 | One letter for each of the 108 padas | L1 to L4 | All four | `stars` in `rules/name_letters_si_v1.yaml` |
-| Choosing between sources | Our choice | | The letter most of L1 to L4 give. A tie goes to L1, the almanac. The other letters are kept under `others` and shown on the page |
+| Choosing between sources | Our choice | | The most frequent recorded letter in L1 to L4. A tie goes to L1, the almanac. The other letters are kept under `others` and shown on the page |
 | The pada comes from the Moon at birth | L1 to L4, L6 | All | The Moon's star and pada from the hadahan engine (Lahiri) |
 
-Of the 108 padas, 84 are the same in all four sources. The 24 that differ:
+Of the 108 quarters (padas), all four recorded letters agree in 79. In one more, Uttara Bhadrapada 3, three agree and L4 has no entry. Of the 28 quarters with differences, 24 split three to one, three split two to one to one (Ardra 3 and 4, Shravana 4) and one is tied (Ashwini 1). The table below groups some quarters in a single row. This is a count of the saved observations. It does not establish that all four tables were compiled independently.
 
 | Star, pada | Used | L1 almanac | L2 lankahandahana | L3 laksara | L4 Lankadeepa | Note |
 |---|---|---|---|---|---|---|

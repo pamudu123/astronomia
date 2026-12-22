@@ -5,15 +5,16 @@ import pathlib
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Path
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Path, status
+from pydantic import BaseModel, Field, StrictBool
 
 from app.api.birth import BirthInput, ResolvedBirth, resolve_birth
-from app.api.deps import PlacesDb
+from app.api.deps import PlacesDb, SettingsDep
+from app.api.guardian import MISSING, is_child, record_consent
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
 from app.engine.birthtable import BirthTable, birth_table
-from app.engine.chart import Chart, Point, compute_chart
+from app.engine.chart import Chart, Point, TimeSensitivity, compute_chart
 from app.engine.dasha import DashaTimeline, Period, vimshottari
 from app.engine.ephemeris import SwissEphemeris
 from app.engine.kuja import KujaResult, kuja_dosha, load_rules
@@ -120,7 +121,7 @@ class KujaOut(BaseModel):
     reduced: bool
     houses: list[int]  # the houses where Mars counts, for drawing
     points: list[KujaPointOut]
-    cancellations: list[CancellationOut]
+    cancellations: list[CancellationOut]  # omitted from the free version (empty list)
     reasons: list[str]
 
 
@@ -159,19 +160,35 @@ class HadahanResponse(ChartResponse):
 class HadahanRequest(BirthInput):
     lang: Lang = "en"
     as_of: Instant | None = None  # "now" for the current dasha; for tests
+    # Consent lasts for this calculation only. Never persist it or change an order key.
+    guardian_consent: StrictBool | None = Field(default=None, exclude=True)
+
+    def check_permission(self) -> None:
+        if is_child(self.date) and not self.guardian_consent:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, MISSING)
 
 
 # ---------- building responses ----------
 
 
+def time_check_out(check: TimeSensitivity, lang: Lang) -> TimeCheckOut:
+    changes = (
+        ("time_lagna", check.lagna_changes_within),
+        ("time_nakshatra", check.nakshatra_changes_within),
+        ("time_pada", check.pada_changes_within),
+    )
+    lines = [reason(lang, key, {"minutes": n}) for key, n in changes if n is not None]
+    lines.append(reason(lang, "time_stable" if check.stable else "time_verify"))
+    return TimeCheckOut(
+        stable=check.stable,
+        lagna_changes_within=check.lagna_changes_within,
+        nakshatra_changes_within=check.nakshatra_changes_within,
+        pada_changes_within=check.pada_changes_within,
+        reason=" ".join(lines),
+    )
+
+
 def chart_out(chart: Chart, lang: Lang) -> ChartOut:
-    check = chart.time_check
-    if check.lagna_changes_within is not None:
-        text = reason(lang, "time_lagna", {"minutes": check.lagna_changes_within})
-    elif check.nakshatra_changes_within is not None:
-        text = reason(lang, "time_nakshatra", {"minutes": check.nakshatra_changes_within})
-    else:
-        text = reason(lang, "time_stable")
     return ChartOut(
         utc=chart.utc,
         latitude=chart.latitude,
@@ -188,13 +205,7 @@ def chart_out(chart: Chart, lang: Lang) -> ChartOut:
             )
             for p in chart.planets.values()
         ],
-        time_check=TimeCheckOut(
-            stable=check.stable,
-            lagna_changes_within=check.lagna_changes_within,
-            nakshatra_changes_within=check.nakshatra_changes_within,
-            pada_changes_within=check.pada_changes_within,
-            reason=text,
-        ),
+        time_check=time_check_out(chart.time_check, lang),
         method=MethodOut(
             ayanamsa=chart.method.ayanamsa,
             ayanamsa_degrees=round(chart.method.ayanamsa_degrees, 6),
@@ -324,9 +335,14 @@ def build_hadahan(body: HadahanRequest, db: pathlib.Path) -> HadahanBuild:
 
 
 @router.post("/v1/hadahan", response_model=HadahanResponse)
-def hadahan(body: HadahanRequest, db: PlacesDb) -> HadahanResponse:
+def hadahan(body: HadahanRequest, db: PlacesDb, settings: SettingsDep) -> HadahanResponse:
     """The full birth chart page: chart, vimshottari dasha and Kuja dosha."""
-    return build_hadahan(body, db).response
+    if is_child(body.date) and body.guardian_consent:
+        record_consent("hadahan", body.lang)
+    result = build_hadahan(body, db).response
+    if settings.paid_reports and result.kuja:
+        result.kuja.cancellations = []
+    return result
 
 
 @router.get("/v1/labels/{lang}", tags=["meta"])

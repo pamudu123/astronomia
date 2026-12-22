@@ -126,7 +126,7 @@ def test_the_finder_in_english(client: TestClient) -> None:
     assert response.status_code == 200
     assert "1995" not in str(response.url)
     body = response.json()
-    assert body["status"] == "ok" and body["provisional"] is False
+    assert body["status"] == "ok" and body["provisional"] is True
     assert (body["first"], body["last"]) == ("2027-01-01", "2027-03-31")
     assert body["place"]["name"] == "Colombo"
     (ceremony,) = body["ceremonies"]
@@ -156,7 +156,7 @@ def test_a_place_abroad_by_coordinates(client: TestClient) -> None:
 
 def test_a_clock_change_birth_asks_which_one(client: TestClient) -> None:
     groom = {
-        "date": "2025-10-26",
+        "date": "2003-10-26",
         "time": "01:30",
         "latitude": 51.5,
         "longitude": -0.12,

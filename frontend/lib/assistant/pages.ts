@@ -7,6 +7,7 @@ import type { Journey } from "@/lib/journey";
 import { type Person, type Porondam, type Timeline, groupFactors, stateOf } from "@/lib/porondam";
 import type { Deeper, HouseRow } from "@/lib/deeper";
 import type { Ceremony, Wedding, WeddingChoice } from "@/lib/wedding";
+import { windowOffset } from "@/lib/windowOffset";
 import type { PersonalYear } from "@/lib/yearly";
 
 import {
@@ -63,10 +64,12 @@ export function chartContext(
   labels: Labels,
   language: Locale,
   shared = false,
+  snapshot = shared,
 ): PageContext {
   const { chart, dasha, kuja } = result;
   if (!chart) return { page: "chart", language, ...(shared && { shared }) };
   const current = dasha?.current ?? [];
+  const hiddenLords = dasha && "current_lords" in dasha ? dasha.current_lords : undefined;
   const now = current[0];
   // The period after the current one; none if the current one isn't found in the list.
   const index = now && dasha ? dasha.periods.findIndex((p) => p.start === now.start) : -1;
@@ -76,14 +79,13 @@ export function chartContext(
     language,
     ...(shared && { shared }),
     result: {
+      provisional: true,
       rising_sign: sign(labels, chart.lagna.sign),
       moon_sign: sign(labels, chart.moon.sign),
       birth_star: labels.nakshatra[chart.moon.nakshatra] ?? chart.moon.nakshatra,
       birth_star_id: chart.moon.nakshatra,
       pada: chart.moon.pada,
-      birth_time_check: chart.time_check.stable
-        ? "the rising sign is the same for nearby birth times"
-        : chart.time_check.reason,
+      birth_time_check: chart.time_check.reason,
       // Each planet with its strength in its sign and the houses it rules.
       planets: planetFacts(chart, labels),
       // Each house with its ruler, where the ruler sits, and the planets in it and looking at it.
@@ -95,12 +97,14 @@ export function chartContext(
       // Current and next life periods only: the first period starts at birth.
       life_period: now
         ? {
-            now: planet(labels, now.lord),
+            [snapshot ? "at_calculation" : "now"]: planet(labels, now.lord),
             until: now.end,
             ...(current[1] && { sub_period: planet(labels, current[1].lord), sub_until: current[1].end }),
             ...(next && { next: planet(labels, next.lord), next_from: next.start }),
           }
-        : null,
+        : hiddenLords?.length
+          ? { at_sharing: hiddenLords.map((key) => planet(labels, key)), dates_hidden: true }
+          : null,
       // The sub-periods of the running period and the periods after it, for "what's ahead".
       life_period_timeline: dasha ? periodTimeline(dasha, labels) : null,
       mars_check: kuja ? { present: kuja.present, reduced: kuja.reduced } : null,
@@ -118,8 +122,9 @@ export function chartReadingContext(
   labels: Labels,
   language: Locale,
   shared = false,
+  snapshot = shared,
 ): PageContext {
-  const context = chartContext(result, labels, language, shared);
+  const context = chartContext(result, labels, language, shared, snapshot);
   const { dasha, kuja, birth_table: table } = result;
   if (!context.result || typeof context.result !== "object" || Array.isArray(context.result)) return context;
   return {
@@ -140,7 +145,7 @@ export function chartReadingContext(
           yoga: table.yoga.name,
           karana: table.karana.name,
           star_groups: Object.fromEntries(Object.entries(table.star).map(([group, label]) => [group, label.name])),
-          provisional: table.provisional,
+          provisional: true,
         },
       }),
       ...(kuja && {
@@ -202,7 +207,7 @@ export function chartExtrasContext(
         saturn_erashtaka: journey.erashtaka.filter(withinRoad).map(span),
         saturn_erashtaka_from_rising_sign: (journey.erashtaka_lagna ?? []).filter(withinRoad).map(span),
         jupiter_returns: journey.guru_returns.filter(withinRoad).map(span),
-        road_provisional: journey.provisional,
+        road_provisional: true,
       }),
       ...(upcoming && {
         planet_changes_ahead: upcoming.changes.map((c) => ({
@@ -288,11 +293,17 @@ export function deeperContext(base: PageContext, deeper: Deeper, labels: Labels)
       days_apart: x.gap_days,
       tier: x.strong ? "within six months" : "within a year (milder)",
     }));
+  const possible = deeper.ashtakoota.possible_totals;
   const facts: Json = {
     provisional: deeper.provisional,
-    at_a_glance: deeper.glance.map((row) => ({ check: row.id, grade: row.checked ? row.grade : "needs full birth details" })),
+    at_a_glance: deeper.glance.map((row) => ({
+      check: row.id,
+      grade: row.checked ? row.grade : "needs full birth details",
+      ...(row.id === "ashtakoota" && possible?.length ? { estimate: true } : {}),
+    })),
     ashtakoota: {
       total: deeper.ashtakoota.total,
+      ...(possible?.length ? { estimate: true, possible_totals: possible } : {}),
       out_of: deeper.ashtakoota.out_of,
       grade: deeper.ashtakoota.grade,
       kootas: deeper.ashtakoota.kootas.map((k) => ({ koota: k.id, points: k.points, out_of: k.out_of })),
@@ -407,7 +418,7 @@ const WEDDING_REASONS = 3;
  * each ceremony with their first reasons. Trimmed because Sinhala text takes three times the
  * bytes, and the agent takes at most 40 KB of facts.
  */
-export function weddingReadingContext(base: PageContext, wedding: Wedding): PageContext {
+export function weddingReadingContext(base: PageContext, wedding: Wedding, includeSearch = true): PageContext {
   if (!base.result || typeof base.result !== "object" || Array.isArray(base.result)) return base;
   const trimmed: Wedding = {
     ...wedding,
@@ -418,9 +429,22 @@ export function weddingReadingContext(base: PageContext, wedding: Wedding): Page
         .map((s) => ({ ...s, passes: s.passes.slice(0, WEDDING_REASONS) })),
     })),
   };
+  // The inclusive last day is one day before the same date N months later
+  // (clamped at month end). Recover the search length even on a saved search.
+  const month = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+  const search = includeSearch && wedding.first && wedding.last && {
+    first: wedding.first,
+    months: month(new Date(Date.parse(wedding.last) + 86_400_000)) - month(new Date(wedding.first)),
+    ceremonies: wedding.ceremonies.map((c) => c.key),
+    place_id: wedding.place?.id ?? null,
+  };
   return {
     ...base,
-    result: { ...base.result, wedding_dates_found: weddingContext(trimmed, base.language).result ?? null },
+    result: {
+      ...base.result,
+      ...(search && { wedding_search: search }),
+      wedding_dates_found: weddingContext(trimmed, base.language).result ?? null,
+    },
   };
 }
 
@@ -585,7 +609,7 @@ export function monthContext(data: MonthPanchanga, language: Locale): PageContex
 
 type Both = Avurudu["calculated"]["dawn"] | null | undefined;
 
-/** "21:44 on 2028-04-13", in Sri Lanka time and, when the page shows another zone, in that one. */
+/** "21:45 on 2028-04-13", in Sri Lanka time and, when the page shows another zone, in that one. */
 function both(moment: Both, zone: string): Json {
   if (!moment) return null;
   const sriLanka = `${moment.sri_lanka.clock} on ${moment.sri_lanka.date}`;
@@ -633,6 +657,7 @@ function suggestions(items: Wedding["ceremonies"][number]["suggestions"]): Json 
     date: s.date_text,
     weekday: s.weekday,
     time: range(s.start, s.end, s.date),
+    utc_offset: windowOffset(s),
     nakatha: s.nakatha,
     thithi: s.thithi,
     passes: s.passes,
@@ -674,6 +699,7 @@ export function weddingContext(result: Wedding, language: Locale): PageContext {
     page: "wedding_dates_result",
     language,
     result: {
+      end_time_excluded: true,
       searched_from: result.first ?? null,
       searched_to: result.last ?? null,
       place: result.place?.name ?? null,

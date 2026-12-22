@@ -157,6 +157,7 @@ function RoadView({
             {text.title}
           </h3>
           <p className="soft">{text.lead}</p>
+          <p className="soft">{text.provisional}</p>
           {note}
         </div>
         <p className={styles.age}>
@@ -280,6 +281,7 @@ function RoadView({
           aria-valuemin={0}
           aria-valuemax={ROAD_YEARS}
           aria-valuenow={Math.floor(age)}
+          aria-valuetext={[Math.floor(age), planet(period.lord), planet(sub.lord)].join(" · ")}
           onKeyDown={onKey}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -292,13 +294,14 @@ function RoadView({
           {road.periods.map((item) => (
             <div
               key={item.start}
+              title={planet(item.lord)}
               className={`${styles.seg} ${styles[`seg_${item.tone}`]}`}
               style={{
                 left: `${(item.s / ROAD_YEARS) * 100}%`,
                 width: `${((Math.min(item.e, ROAD_YEARS) - item.s) / ROAD_YEARS) * 100}%`,
               }}
             >
-              {planet(item.lord)}
+              <span>{planet(item.lord)}</span>
             </div>
           ))}
           {road.eras.map(([from, to]) => (

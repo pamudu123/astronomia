@@ -1,6 +1,7 @@
 import type { components } from "./api-types";
-import type { Place } from "./hadahan";
+import { type Place, isChild } from "./hadahan";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 /** The request without its language, which fetchKendara adds. */
 export type KendaraRequest = Omit<components["schemas"]["KendaraRequest"], "lang">;
@@ -70,8 +71,13 @@ export function toDrawing(drawing: DrawingState): KendaraRequest["rashi"] | null
 }
 
 /** The drawing travels in the body of a POST, never in the URL. */
-export async function fetchKendara(request: KendaraRequest, lang: Locale): Promise<KendaraResult> {
+export async function fetchKendara(
+  request: KendaraRequest,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<KendaraResult> {
   const response = await fetch("/api/v1/kendara/search", {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...request, lang }),
@@ -104,6 +110,11 @@ const HANDOFF_KEY = "astronomia.kendara.handoff";
 let held: string | null = null;
 
 export function saveHandoff(handoff: Handoff): void {
+  if (isChild(handoff.date)) {
+    // One in-memory handoff to the guardian's chart form only.
+    held = handoff.target === "hadahan" ? JSON.stringify(handoff) : null;
+    return;
+  }
   held = null;
   try {
     sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff));
@@ -145,7 +156,9 @@ export function parseHandoff(raw: string, target: Handoff["target"]): Handoff | 
 }
 
 /** The local date and time at the middle of a window, in the window's own UTC offset. */
-export function middleOf(match: Pick<KendaraMatch, "start" | "end">): { date: string; time: string } {
+export function middleOf(match: Pick<KendaraMatch, "start" | "end" | "middle">): { date: string; time: string } {
+  if (match.middle) return { date: match.middle.date, time: match.middle.clock };
+  // Older responses have just the two endpoints.
   const offset = /([+-])(\d{2}):(\d{2})$/.exec(match.start.local);
   const minutes = offset ? (offset[1] === "-" ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) : 0;
   const middle = (Date.parse(match.start.utc) + Date.parse(match.end.utc)) / 2;

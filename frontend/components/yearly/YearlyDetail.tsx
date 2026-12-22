@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
 import type { Locale } from "@/lib/i18n";
@@ -17,9 +17,10 @@ type Props = {
   lagna: string;
   /** From the server when it could reach the backend. Otherwise the browser asks. */
   initial: Year | null;
+  children: ReactNode;
 };
 
-export function YearlyDetail({ t, names, lang, year, lagna, initial }: Props) {
+export function YearlyDetail({ t, names, lang, year, lagna, initial, children }: Props) {
   const [data, setData] = useState<Year | null>(initial);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -38,6 +39,7 @@ export function YearlyDetail({ t, names, lang, year, lagna, initial }: Props) {
   if (!data) {
     return (
       <div className={styles.section} role="status">
+        {children}
         <p className={styles.small}>{failed ? t.failed : t.loading}</p>
         {failed && (
           <button
@@ -54,5 +56,5 @@ export function YearlyDetail({ t, names, lang, year, lagna, initial }: Props) {
       </div>
     );
   }
-  return <YearView t={t} names={names} year={data} lang={lang} id="lagna" />;
+  return <YearView t={t} names={names} year={data} lang={lang} id="lagna">{children}</YearView>;
 }

@@ -78,3 +78,8 @@ describe("star match links", () => {
     expect(parseStarParam(null, keys)).toBeNull();
   });
 });
+
+it("does not include a missing quarter in a group", () => {
+  expect(padaRange([1, 3, 4])).toBe("1, 3–4");
+  expect(padaRange([1, 2, 4])).toBe("1–2, 4");
+});

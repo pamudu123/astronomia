@@ -9,8 +9,9 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.birth import BirthInput, resolve_birth
-from app.api.charts import EPHEMERIS, KujaOut, kuja_out
-from app.api.deps import PlacesDb
+from app.api.charts import EPHEMERIS, KujaOut, TimeCheckOut, kuja_out, time_check_out
+from app.api.deps import PlacesDb, SettingsDep
+from app.api.guardian import is_child
 from app.api.instant import Instant
 from app.api.timeresolve import TimeResolveResponse
 from app.engine import couple
@@ -45,6 +46,12 @@ class PorondamRequest(BaseModel):
     groom: FullPerson | QuickPerson
     lang: Lang = "en"
 
+    def includes_child(self) -> bool:
+        return any(
+            isinstance(person, FullPerson) and is_child(person.date)
+            for person in (self.bride, self.groom)
+        )
+
 
 class PlacementOut(BaseModel):
     body: Body
@@ -67,6 +74,8 @@ class PersonOut(BaseModel):
     # Each planet's sign and house, with full birth details only. For the marriage
     # combinations in each chart (docs/17, match chapter 5). No degrees.
     placements: list[PlacementOut] | None = None
+    # Absent on a birth-star-only input and on older saved matches.
+    time_check: TimeCheckOut | None = None
 
 
 class FactorOut(BaseModel):
@@ -74,7 +83,7 @@ class FactorOut(BaseModel):
     hard: bool
     passed: bool
     # False when the match lacks what the factor needs (the birth weekdays need full birth
-    # details). It is then not counted, and passed means nothing.
+    # details). Keep it in the denominator without awarding a point.
     checked: bool = True
     facts: dict[str, str | int]
     reason: str
@@ -99,6 +108,10 @@ class KujaPairOut(BaseModel):
     comparison: Literal["both", "neither", "bride_only", "groom_only"]
     reason: str
 
+    def omit_conditions(self) -> None:
+        self.bride.cancellations = []
+        self.groom.cancellations = []
+
 
 class MatchOut(BaseModel):
     rule_set: str
@@ -110,6 +123,50 @@ class MatchOut(BaseModel):
     summary_text: str
     same_star: bool
     same_star_text: str | None
+
+
+def essential_answer(result: MatchOut, lang: Lang) -> tuple[str, str]:
+    """Explain the recorded checks before the total, including passes by exception."""
+    table = labels(lang)
+    report = table["report"]
+    failed = [c for c in result.hard_checks if not c.passed]
+    softened = [c for c in result.hard_checks if c.passed and c.softened_by]
+    essential = []
+    if len(failed) > 1:
+        essential.append(report["essential_both"])
+    elif failed:
+        name = table["porondam_factor"][failed[0].id]["name"]
+        essential.append(report["essential_attention"].format(name=name))
+    for check in softened:
+        name = table["porondam_factor"][check.id]["name"]
+        essential.append(report["essential_exception"].format(name=name))
+    if not essential:
+        essential.append(report["essential_clear"])
+    next_step = "review_next" if failed else "exception_next" if softened else "clear_next"
+    return ". ".join(essential), next_step
+
+
+def score_explanation(result: MatchOut, lang: Lang) -> str:
+    # The legacy minority_pass code groups all non-majorities together.
+    # Explain the actual numbers, including ties and older totals.
+    if any(not check.passed for check in result.hard_checks):
+        key = "summary_essential_fail"
+    elif 2 * result.score.passed == result.score.total:
+        key = "summary_half"
+    elif 2 * result.score.passed > result.score.total:
+        key = "summary_majority_pass"
+    else:
+        key = "summary_minority_pass"
+    return reason(lang, key, section="porondam_reason")
+
+
+def match_summary(result: MatchOut, lang: Lang) -> str:
+    answer, _ = essential_answer(result, lang)
+    lines = [answer + ".", score_explanation(result, lang)]
+    checked = sum(f.checked for f in [*result.hard_checks, *result.factors])
+    if checked < result.score.total:
+        lines.append(labels(lang)["report"]["only_checked"].format(count=checked) + ".")
+    return " ".join(lines)
 
 
 class PorondamResponse(BaseModel):
@@ -144,7 +201,7 @@ def _factor_out(result: FactorResult, lang: Lang) -> FactorOut:
 
 
 def _person(
-    person: FullPerson | QuickPerson, db: Path, role: Role
+    person: FullPerson | QuickPerson, db: Path, role: Role, *, first_letters_consent: bool = False
 ) -> tuple[Point, Chart | None, PersonOut, int | None] | PorondamResponse:
     """The Moon, the chart, what the page shows, and the birth weekday (0 = Monday).
 
@@ -163,7 +220,7 @@ def _person(
             offset_label=None,
         )
         return moon, None, out, None
-    birth = resolve_birth(person, db)
+    birth = resolve_birth(person, db, first_letters_consent=first_letters_consent)
     if birth.utc is None:
         return PorondamResponse(status=birth.time.status, waiting_for=role, time=birth.time)
     chart = compute_chart(EPHEMERIS, birth.utc, birth.latitude, birth.longitude)
@@ -214,21 +271,26 @@ def build_porondam(body: PorondamRequest, db: Path) -> PorondamBuild:
     lagnas = (b_chart.lagna.sign, g_chart.lagna.sign) if b_chart and g_chart else None
     result = match(b_moon, g_moon, weekdays=weekdays, lagnas=lagnas)
     lang = body.lang
+    if b_chart is not None:
+        b_out.time_check = time_check_out(b_chart.time_check, lang)
+    if g_chart is not None:
+        g_out.time_check = time_check_out(g_chart.time_check, lang)
     match_out = MatchOut(
         rule_set=result.rule_set,
         provisional=result.provisional,
         score=ScoreOut(passed=result.passed, total=len(result.scored)),
         hard_checks=[_factor_out(f, lang) for f in result.hard_checks],
-        # Every factor that is not an essential check, counted or not; the score counts only
-        # the checked ones.
+        # All 20 count in the denominator. Two are unchecked without full details.
         factors=[_factor_out(f, lang) for f in result.factors if not f.hard],
         summary=result.summary,
-        summary_text=reason(lang, f"summary_{result.summary}", section="porondam_reason"),
+        summary_text="",
         same_star=result.same_star,
         same_star_text=reason(lang, "same_star", section="porondam_reason")
         if result.same_star
         else None,
     )
+
+    match_out.summary_text = match_summary(match_out, lang)
 
     kuja = None
     if b_chart is not None and g_chart is not None:
@@ -253,15 +315,20 @@ def build_porondam(body: PorondamRequest, db: Path) -> PorondamBuild:
 
 
 @router.post("/v1/porondam", response_model=PorondamResponse)
-def porondam(body: PorondamRequest, db: PlacesDb) -> PorondamResponse:
+def porondam(body: PorondamRequest, db: PlacesDb, settings: SettingsDep) -> PorondamResponse:
     """Match two people. Each is either full birth details or a birth star and pada."""
-    return build_porondam(body, db).response
+    result = build_porondam(body, db).response
+    if settings.paid_reports and result.kuja:
+        result.kuja.omit_conditions()
+    return result
 
 
 class CheckOut(BaseModel):
     id: str
     name: str
     passed: bool
+    medium: bool
+    softened_by: list[str]
 
 
 class StarMatchOut(BaseModel):
@@ -327,7 +394,13 @@ def porondam_stars(
                 score=ScoreOut(passed=m.result.passed, total=len(m.result.scored)),
                 essential_pass=m.essential_pass,
                 hard_checks=[
-                    CheckOut(id=f.id, name=names["porondam_factor"][f.id]["name"], passed=f.passed)
+                    CheckOut(
+                        id=f.id,
+                        name=names["porondam_factor"][f.id]["name"],
+                        passed=f.passed,
+                        medium=f.medium,
+                        softened_by=list(f.softened_by),
+                    )
                     for f in m.result.hard_checks
                 ],
                 summary=m.result.summary,

@@ -179,3 +179,14 @@ describe("the handoff", () => {
     delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
   });
 });
+
+it("uses the local midpoint, even if the offset changed within the window", () => {
+  const window = {
+    ...match(
+      ["1996-05-24T18:21:00Z", "1996-05-24T23:51:00+05:30"],
+      ["1996-05-24T20:08:00Z", "1996-05-25T02:38:00+06:30"],
+    ),
+    middle: at("1996-05-24T19:14:30Z", "1996-05-25T01:44:30+06:30"),
+  };
+  expect(middleOf(window)).toEqual({ date: "1996-05-25", time: "01:44" });
+});

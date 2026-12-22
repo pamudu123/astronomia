@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { Dictionary } from "@/app/[lang]/dictionaries";
+import { GuardianConsent, useGuardianConsent } from "@/components/guardian/GuardianConsent";
 import { ArrowRight, Lock } from "@/components/Icons";
-import { PlaceSearch } from "@/components/hadahan/PlaceSearch";
-import { type Labels, type Place, fetchLabels, fill, searchPlaces } from "@/lib/hadahan";
+import { PlaceSearch, useOptionalPlace } from "@/components/hadahan/PlaceSearch";
+import { type Place, fill, formatDate, isChild, searchPlaces } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import {
   COLOMBO_ID,
@@ -25,7 +26,10 @@ import {
   windowLength,
 } from "@/lib/kendara";
 import { NAKSHATRA } from "@/lib/nakshatra";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
+import { useLabels } from "@/lib/useLabels";
+import { windowOffset } from "@/lib/windowOffset";
 
 import { AiExplain } from "@/components/assistant/Explain";
 import { useAssistantContext } from "@/components/assistant/PageContext";
@@ -53,22 +57,27 @@ const NO_FACTS: Facts = { year: "", range: false, yearFrom: "", yearTo: "", date
 export function KendaraApp({ lang, dict }: Props) {
   const t = dict.kendara;
   const hydrated = useHydrated();
-  const [labels, setLabels] = useState<Labels | null>(null);
+  const optionalPlace = useOptionalPlace();
+  const { labels, failed, retry } = useLabels(lang);
   const [rashi, setRashi] = useState<DrawingState>(EMPTY_DRAWING);
   const [withNavamsha, setWithNavamsha] = useState(false);
   const [navamsha, setNavamsha] = useState<DrawingState>(EMPTY_DRAWING);
-  const [facts, setFacts] = useState<Facts>(NO_FACTS);
-  const [busy, setBusy] = useState(false);
+  const [facts, updateFacts] = useState<Facts>(NO_FACTS);
+  const { busy, calculate, cancel } = useCalculation();
+  const consent = useGuardianConsent(cancel);
+  function setFacts(next: Facts) {
+    consent.reset();
+    updateFacts(next);
+  }
+  const earliest = facts.range
+    ? facts.yearFrom && [facts.yearFrom, facts.yearTo].filter(Boolean).sort()[0]
+    : facts.year;
+  const child = isChild(facts.date || (earliest?.length === 4 ? earliest + "-01-01" : ""));
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ found: KendaraResult; place: Place | null } | null>(null);
   // What the AI assistant sees: this result, with no birth details.
-  useAssistantContext(result ? kendaraContext(result.found, lang) : null);
-
-  useEffect(() => {
-    fetchLabels(lang)
-      .then(setLabels)
-      .catch(() => setError(t.errors.failed));
-  }, [lang, t.errors.failed]);
+  const privateResult = child || result?.found.matches.some((m) => isChild(middleOf(m).date));
+  useAssistantContext(result && !privateResult ? kendaraContext(result.found, lang) : null);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -82,7 +91,10 @@ export function KendaraApp({ lang, dict }: Props) {
       setError(t.errors.navamshaLagna);
       return;
     }
+    if (child && !consent.check()) return;
+    if (!optionalPlace.check(facts.place)) return;
     const request: KendaraRequest = { rashi: drawing, navamsha: nav };
+    if (child) request.guardian_consent = true;
     if (facts.date) request.date = facts.date;
     else if (!facts.range) {
       // One known year is a range of that year alone.
@@ -96,21 +108,16 @@ export function KendaraApp({ lang, dict }: Props) {
     }
     if (facts.star) request.nakshatra = facts.star;
     if (facts.place) request.place_id = facts.place.id;
-    setBusy(true);
     setError(null);
-    try {
+    await calculate(
       // The forms need a place: the one chosen, or Colombo, the search's default.
-      const [found, place] = await Promise.all([
-        fetchKendara(request, lang),
-        facts.place ?? colombo(),
-      ]);
-      setResult({ found, place });
-      window.scrollTo({ top: 0 });
-    } catch {
-      setError(t.errors.failed);
-    } finally {
-      setBusy(false);
-    }
+      (signal) => Promise.all([fetchKendara(request, lang, signal), facts.place ?? colombo(signal)]),
+      ([found, place]) => {
+        setResult({ found, place });
+        window.scrollTo({ top: 0 });
+      },
+      () => setError(t.errors.failed),
+    );
   }
 
   if (result && labels) {
@@ -119,14 +126,15 @@ export function KendaraApp({ lang, dict }: Props) {
         lang={lang}
         t={t}
         result={result.found}
+        privateResult={Boolean(privateResult)}
         place={result.place}
-        onAgain={() => setResult(null)}
+        onAgain={() => { consent.reset(); setResult(null); }}
       />
     );
   }
 
   const f = t.form;
-  const locked = !hydrated || !labels;
+  const locked = !hydrated || !labels || busy;
   return (
     <main id="main" className={`container ${styles.page}`}>
       <div className={`rise ${styles.head}`}>
@@ -147,6 +155,13 @@ export function KendaraApp({ lang, dict }: Props) {
               disabled={locked}
               onChange={(update) => setRashi(update)}
             />
+          ) : failed ? (
+            <p className={styles.error} role="alert">
+              {dict.hadahan.errors.loading}{" "}
+              <button type="button" className={styles.linkButton} onClick={retry}>
+                {dict.hadahan.errors.retry}
+              </button>
+            </p>
           ) : (
             <p className={styles.small}>{f.loading}</p>
           )}
@@ -277,11 +292,13 @@ export function KendaraApp({ lang, dict }: Props) {
             label={f.place}
             hint={f.placeHint}
             empty={dict.hadahan.form.noPlaces}
+            optional={optionalPlace}
             value={facts.place}
             onChange={(place) => setFacts({ ...facts, place })}
           />
         </fieldset>
 
+        {child && <GuardianConsent t={dict.guardian} lang={lang} tool="hadahan" consent={consent} />}
         {error && (
           <p className={styles.error} role="alert">
             {error}
@@ -302,10 +319,10 @@ export function KendaraApp({ lang, dict }: Props) {
 }
 
 /** Colombo from the place index, or null if it cannot be found. */
-async function colombo(): Promise<Place | null> {
+async function colombo(signal: AbortSignal): Promise<Place | null> {
   try {
-    const places = await searchPlaces("Colombo");
-    return places.find((place) => place.id === COLOMBO_ID) ?? places[0] ?? null;
+    const places = await searchPlaces("Colombo", signal);
+    return places.find((place) => place.id === COLOMBO_ID) ?? null;
   } catch {
     return null;
   }
@@ -315,12 +332,14 @@ function KendaraResults({
   lang,
   t,
   result,
+  privateResult,
   place,
   onAgain,
 }: {
   lang: Locale;
   t: Dictionary["kendara"];
   result: KendaraResult;
+  privateResult: boolean;
   place: Place | null;
   onAgain: () => void;
 }) {
@@ -346,16 +365,21 @@ function KendaraResults({
             ? r.impossibleTitle
             : fill(result.matches.length === 1 ? r.titleOne : r.title, { count: result.matches.length })}
         </h1>
+        {result.matches.length > 0 && <p>{r.estimate}</p>}
         <p className="soft">
-          {fill(r.where, {
-            place: result.place.name ?? r.placeChosen,
-            offset: result.place.offset,
-            first: result.first.slice(0, 4),
-            last: result.last.slice(0, 4),
+          {fill(r.where, { place: result.place.name ?? result.place.timezone })}{" "}
+          {result.through && result.status !== "impossible" && fill(r.dates, {
+            first: formatDate(result.first, lang),
+            last: formatDate(result.through, lang),
+          })}
+          {result.through === undefined && fill(r.limits, {
+            first: formatDate(result.first, lang),
+            last: formatDate(result.last, lang),
           })}
         </p>
       </div>
 
+      {result.matches.length > 0 && !place && <p className={styles.note} role="alert">{r.missingPlace}</p>}
       {result.problems.length > 0 && (
         <ul className={styles.problems} role="alert">
           {result.problems.map((problem) => (
@@ -364,9 +388,12 @@ function KendaraResults({
         </ul>
       )}
       {result.note && <p className={styles.note}>{result.note}</p>}
-      <AiExplain chapters={PAGE_PLACES.kendara} lang={lang} facts={kendaraContext(result, lang)} />
+      <p className={styles.note}>
+        {r.provisional} {result.matches.length > 0 && place && r.check}
+      </p>
+      {!privateResult && <AiExplain chapters={PAGE_PLACES.kendara} lang={lang} facts={kendaraContext(result, lang)} />}
 
-      {shared && (
+      {shared && !privateResult && (
         <section className={styles.shared} data-shared-star={shared.nakshatra}>
           <p>{fill(r.sharedStar, { star: shared.name, pada: shared.pada })}</p>
           <div className={styles.actions}>
@@ -392,7 +419,7 @@ function KendaraResults({
                 {match.grade === "exact" ? r.exact : r.near}
               </span>
             </div>
-            <p className={styles.small}>{fill(r.length, { length: length(match) })}</p>
+            <p className={styles.small}>{fill(r.length, { length: length(match) })} · {windowOffset(match)}</p>
             <ul className={styles.stars}>
               {match.stars.map((star) => (
                 <li key={`${star.nakshatra}-${star.pada}-${star.start.utc}`}>
@@ -405,27 +432,28 @@ function KendaraResults({
               ))}
             </ul>
             {match.near_text && <p className={styles.nearText}>{match.near_text}</p>}
-            {match.minutes > 30 && (
-              <p className={styles.small}>{fill(r.middle, { time: middleOf(match).time })}</p>
-            )}
+            {place && <p className={styles.small}>{fill(r.middle, { time: middleOf(match).time })}</p>}
             {place && (
               <div className={styles.actions}>
                 <button type="button" className={styles.action} onClick={() => use(match, "hadahan")}>
                   {r.openHadahan}
                 </button>
-                <button type="button" className={styles.action} onClick={() => use(match, "porondam", "bride")}>
-                  {r.asBride}
-                </button>
-                <button type="button" className={styles.action} onClick={() => use(match, "porondam", "groom")}>
-                  {r.asGroom}
-                </button>
+                {!isChild(middleOf(match).date) && (
+                  <>
+                    <button type="button" className={styles.action} onClick={() => use(match, "porondam", "bride")}>
+                      {r.asBride}
+                    </button>
+                    <button type="button" className={styles.action} onClick={() => use(match, "porondam", "groom")}>
+                      {r.asGroom}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </li>
         ))}
       </ol>
 
-      <p className={styles.note}>{r.provisional}</p>
       <button type="button" className={`btn btn-outline lift ${styles.again}`} onClick={onAgain}>
         {r.again}
       </button>

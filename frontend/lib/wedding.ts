@@ -6,6 +6,7 @@
 import type { components } from "./api-types";
 import { type Place, loadSession, saveSession } from "./hadahan";
 import type { Locale } from "./i18n";
+import { accountHeaders } from "./paid";
 import type { PorondamRequest } from "./porondam";
 import { SEARCH_TIMEOUT_MS, ensureOk } from "./request";
 
@@ -30,7 +31,7 @@ export type WeddingOptions = {
 export async function fetchWedding(request: PorondamRequest, options: WeddingOptions, lang: Locale): Promise<Wedding> {
   const response = await fetch("/api/v1/wedding-nakath", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(await accountHeaders()) },
     body: JSON.stringify({
       bride: request.bride,
       groom: request.groom,
@@ -82,6 +83,11 @@ export function keepSearch(match: string, choice: WeddingChoice, lang: Locale, f
   const same = JSON.stringify([saved.months, saved.ceremonies, saved.place?.id]) === JSON.stringify([choice.months, choice.ceremonies, choice.place?.id]);
   if (!same) return;
   saveSession<SavedSearch>(WEDDING_KEY, { ...saved, first: found.first ?? null, results: { ...saved.results, [lang]: found } });
+}
+
+/** The visitor edited this search. Its dates no longer describe the form. */
+export function forgetSearch(match: string): void {
+  if (loadSearch(match)) saveSession(WEDDING_KEY, null);
 }
 
 /** A first search that failed leaves nothing to bring back. One that had dates keeps them. */

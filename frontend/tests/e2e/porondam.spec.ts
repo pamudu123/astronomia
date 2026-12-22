@@ -687,12 +687,11 @@ test("a star match's full report lists what it gains", async ({ page }) => {
   await page.getByRole("button", { name: "Match the charts" }).click();
 
   const lines = [
-    "The full AI reading, from the two birth stars",
-    "Explain buttons on every main place",
     "The 36-point Ashtakoota count beside the 20 porondam",
-    "The full PDF with the AI reading, about 20 pages",
+    "The full PDF with diagrams and checks. Length varies.",
     "Wedding nakath for this couple: engagement, poruwa and homecoming",
     "Kept in My reports, and on any device if you sign in",
+    "AI readings and Explain buttons are unavailable here.",
   ];
   const form = page.locator('[data-card="full-report"]');
   await expect(form.locator("li")).toHaveText(lines);
@@ -902,6 +901,7 @@ test("the free version says so at the top, and offers the full report there", as
   await pdf.click();
   const choice = top.locator("[data-pdf-choice]");
   await expect(choice).toContainText("Which PDF would you like?");
+  await expect(choice).toContainText("AI readings and Explain buttons are unavailable here.");
   const download = page.waitForEvent("download");
   await choice.getByRole("button", { name: "Download the free PDF" }).click();
   expect((await download).suggestedFilename()).toBe("sidera_free_porondam_Nimali_Kasun.pdf");
@@ -1023,4 +1023,228 @@ test("a match saved before the navamsha was sent shows the rashi charts only", a
   const both = page.locator("[data-charts]");
   await expect(both.getByRole("img", { name: /Rashi chart/ })).toHaveCount(2);
   await expect(both.getByRole("img", { name: /Navamsha chart/ })).toHaveCount(0);
+});
+
+test("a minor's date cannot be previewed, matched or kept on this device", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-full-en.json");
+  const sent: string[] = [];
+  page.on("request", (req) => {
+    if (req.postData()?.includes("2017-04-19")) sent.push(req.url());
+  });
+  await page.goto("/en/porondam");
+  for (const role of ["Bride", "Groom"]) {
+    const card = page.getByRole("group", { name: role });
+    await card.getByLabel("Date of birth").fill(role === "Bride" ? "2017-04-19" : "1992-08-03");
+    await card.getByLabel("Time of birth").fill("10:00");
+    await card.getByRole("combobox").fill("kandy");
+    await card.getByRole("option").first().click();
+  }
+  await page.locator("#match-consent").check();
+  await page.getByRole("button", { name: "Match the charts" }).click();
+  const date = page.getByRole("group", { name: "Bride" }).getByLabel("Date of birth");
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText(/both people must be 18/i)).toBeVisible();
+  expect(sent).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("2017-04-19");
+});
+
+test("a failed access recheck after a session change closes the old paid report", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  let unknown = false;
+  await page.route("**/api/v1/reports/access", (route) =>
+    unknown ? route.fulfill({ status: 503 }) : route.fulfill({
+      json: { ...OPEN_ACCESS, paid: true, paid_reports: true, account: "guest" },
+    }),
+  );
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  await submitMatch(page);
+  const top = page.locator("main > section").first();
+  await expect(top.locator('[data-version="full"]')).toBeVisible();
+  unknown = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("sidera:saved-changed")));
+  await expect(top.locator("[data-check-failed]")).toBeVisible();
+  await expect(top.locator('[data-version="full"]')).toHaveCount(0);
+  unknown = false;
+  await top.getByRole("button", { name: "Check again" }).click();
+  await expect(top.locator('[data-version="full"]')).toBeVisible();
+  await expect(top.locator("[data-check-failed]")).toHaveCount(0);
+});
+
+for (const concern of ["clear", "rajju", "vedha", "exception"] as const) {
+  test("the first match answer explains the essential checks and the count " + concern, async ({ page }) => {
+    await mockBackend(page, "en", "porondam-quick-en.json");
+    const quick = JSON.parse(fixture("porondam-quick-en.json"));
+    const [rajju, vedha] = quick.match.hard_checks;
+    if (concern === "rajju" || concern === "vedha") {
+      const failed = concern === "rajju" ? rajju : vedha;
+      failed.passed = false;
+      quick.match.score.passed--;
+      quick.match.summary = "essential_fail";
+    } else if (concern === "exception") {
+      rajju.medium = true;
+      rajju.softened_by = ["rajju_direction"];
+      rajju.softened_text = ["The stars run in opposite directions."];
+    }
+    await page.route("**/api/v1/porondam", route => route.fulfill({ json: quick }));
+    await page.goto("/en/porondam");
+    await quickForm(page);
+    await page.getByRole("button", { name: "Match the charts" }).click();
+    await expect(page.locator('[data-panel="factors"]')).toBeVisible();
+    const answer = page.locator("[data-match-answer]");
+    await expect(answer.locator("[data-essential]")).toBeInViewport({ ratio: 1 });
+    const expected = {
+      clear: "Rajju and Vedha both pass",
+      rajju: "Rajju needs review",
+      vedha: "Vedha needs review",
+      exception: "Rajju passes only by an exception",
+    };
+    await expect(answer.locator("[data-essential]")).toContainText(expected[concern]);
+    await expect(answer).toContainText(quick.match.score.passed + " of 20 factors agree");
+    await expect(answer).toContainText("Only 18 checked");
+    await expect(answer).toContainText("birth weekdays");
+    await expect(answer).toContainText("chart rulers");
+    await expect(answer).toContainText("Medium counts as a full point");
+    await expect(answer).toContainText((concern === "exception" ? "3" : "2") + " points come from exceptions");
+    await expect(answer).toContainText("provisional");
+    const first = await page.locator("[data-match-answer], [data-born], main button").first().getAttribute("data-match-answer");
+    expect(first).not.toBeNull();
+  });
+}
+
+test("a pending match keeps both stars and the input mode together until retry", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/porondam", async (route) => {
+    await wait;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  const started = page.waitForRequest("**/api/v1/porondam");
+  await page.getByRole("button", { name: "Match the charts" }).click();
+  await started;
+  const bride = page.getByRole("group", { name: "Bride" }).getByLabel("Birth star (nakath)");
+  try {
+    await expect(bride).toBeDisabled();
+    await expect(page.getByRole("group", { name: "Groom" }).getByLabel("Pada")).toBeDisabled();
+    await expect(page.locator('[data-mode="full"]')).toBeDisabled();
+  } finally {
+    unblock();
+  }
+  await expect(bride).toBeEnabled();
+  await expect(bride).toHaveValue("anuradha");
+});
+
+test("editing wedding search choices retires dates for the previous search", async ({ page }) => {
+  const section = await openMatch(page);
+  await page.route("**/api/v1/wedding-nakath", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("wedding-quick-en.json") }),
+  );
+  const find = section.getByRole("button", { name: "Find dates" });
+  await find.click();
+  await expect(section.locator("[data-date]").first()).toBeVisible();
+  await section.getByRole("checkbox").first().click();
+  await expect(section.locator("[data-found]")).toHaveCount(0);
+  await find.click();
+  await expect(section.locator("[data-date]").first()).toBeVisible();
+  await section.getByRole("button", { name: "3 months", exact: true }).click();
+  await expect(section.locator("[data-found]")).toHaveCount(0);
+});
+
+test("a typed wedding place must be chosen before searching", async ({ page }) => {
+  const section = await openMatch(page);
+  const posts: unknown[] = [];
+  await page.route("**/api/v1/wedding-nakath", (route) => {
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ contentType: "application/json", body: fixture("wedding-quick-en.json") });
+  });
+  const place = section.getByRole("combobox");
+  await place.fill("Kandy");
+  const submit = section.getByRole("button", { name: "Find dates" });
+  await submit.click();
+  await expect(place).toBeFocused();
+  await expect(place).toHaveAttribute("aria-invalid", "true");
+  expect(posts).toHaveLength(0);
+  await section.getByRole("option").first().click();
+  await submit.click();
+  await expect(section.locator("[data-found]")).toBeVisible();
+  expect(posts[0]).toMatchObject({ place_id: 1241622 });
+});
+
+test("a late restored match cannot replace new details in progress", async ({ page }) => {
+  await mockBackend(page, "en", "porondam-quick-en.json");
+  await page.goto("/en/porondam");
+  await quickForm(page);
+  await submitMatch(page);
+  await expect(page.locator('[data-panel="factors"]')).toBeVisible();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/porondam", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  const pending = page.waitForRequest("**/api/v1/porondam");
+  await page.reload();
+  const restoring = await pending;
+  await quickForm(page, "ashwini");
+  release();
+  await restoring.response();
+  await page.waitForLoadState("networkidle");
+  const bride = person(page, "Bride").getByLabel("Birth star (nakath)");
+  await expect(bride).toHaveValue("ashwini");
+  await page.reload();
+  await expect(bride).toHaveValue("ashwini");
+});
+
+test("consent for a full match resets for a different birth date", async ({ page }) => {
+  const requests = await mockBackend(page, "en", "porondam-full-en.json");
+  await page.goto("/en/porondam");
+  await fullForm(page);
+  const consent = page.locator("#match-consent");
+  await consent.check();
+  await person(page, "Bride").getByLabel("Date of birth").fill("1993-10-03");
+  await expect(consent).not.toBeChecked();
+  await submitMatch(page);
+  await expect(consent).toBeFocused();
+  expect(requests).toHaveLength(0);
+});
+
+test("wedding times explain when to begin and keep the reasons available", async ({ page }) => {
+  const section = await openMatch(page);
+  await page.route("**/api/v1/wedding-nakath", (route) =>
+    route.fulfill({ contentType: "application/json", body: fixture("wedding-quick-en.json") }),
+  );
+  await section.getByRole("button", { name: "Find dates" }).click();
+  const found = section.locator("[data-found]");
+  await expect(found).toContainText("before the end time");
+  const first = found.locator("[data-date]").first();
+  const why = first.locator("details").first();
+  await why.locator("summary").click();
+  await expect(why).toContainText("rising sign");
+  await expect(why).toContainText("lunar day");
+});
+
+test("wedding shows the clock offset for each date across a summer clock change", async ({ page }) => {
+  const section = await openMatch(page);
+  const data = JSON.parse(fixture("wedding-quick-en.json"));
+  data.place = { id: 2643743, name: "London", timezone: "Europe/London", offset: "UTC+00:00" };
+  const dates = data.ceremonies[0].suggestions;
+  const one = dates[0];
+  dates.splice(0, dates.length,
+    { ...one, date: "2027-03-10", date_text: "10 March 2027",
+      start: { date: "2027-03-10", clock: "10:03", local: "2027-03-10T10:03:00Z", utc: "2027-03-10T10:03:00Z" },
+      end: { date: "2027-03-10", clock: "10:23", local: "2027-03-10T10:23:00Z", utc: "2027-03-10T10:23:00Z" } },
+    { ...one, date: "2027-04-14", date_text: "14 April 2027",
+      start: { date: "2027-04-14", clock: "10:03", local: "2027-04-14T10:03:00+01:00", utc: "2027-04-14T09:03:00Z" },
+      end: { date: "2027-04-14", clock: "10:23", local: "2027-04-14T10:23:00+01:00", utc: "2027-04-14T09:23:00Z" } },
+  );
+  data.ceremonies = data.ceremonies.slice(0, 1);
+  await page.route("**/api/v1/wedding-nakath", (route) => route.fulfill({ json: data }));
+  await section.getByRole("button", { name: "Find dates" }).click();
+  await expect(section.locator('[data-date="2027-03-10"]')).toContainText("UTC+00:00");
+  await expect(section.locator('[data-date="2027-04-14"]')).toContainText("UTC+01:00");
+  await expect(section).not.toContainText("London (UTC+00:00)");
 });

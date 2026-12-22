@@ -55,8 +55,8 @@ describe("CHANGES", () => {
 
   it("publishes every change on the list", () => {
     expect(PUBLISHED).toHaveLength(6);
-    expect(findChange(FEATURED)?.local).toBe("2026-12-05T22:32");
-    expect(findChange("saturn-2027-06")?.local).toBe("2027-06-03T05:28");
+    expect(findChange(FEATURED)?.local).toBe("2026-12-05T22:33");
+    expect(findChange("saturn-2027-06")?.local).toBe("2027-06-03T05:29");
     expect(findChange("saturn-2099-01")).toBeUndefined();
   });
 });

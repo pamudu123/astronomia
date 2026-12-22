@@ -8,7 +8,7 @@ import en from "@/messages/en.json";
 import si from "@/messages/si.json";
 
 const rules = readFileSync(
-  join(__dirname, "..", "..", "..", "backend", "app", "data", "rules", "first_letters_si_v1.yaml"),
+  join(__dirname, "..", "..", "..", "backend", "app", "data", "rules", "first_letters_si_v2.yaml"),
   "utf-8",
 );
 

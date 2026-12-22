@@ -113,3 +113,11 @@ test("the page does not scroll sideways on a phone", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("home explains both main choices before asking for details", async ({ page }) => {
+  await page.goto("/en");
+  const first = page.locator("main h1 + p");
+  await expect(first).toContainText(/birth chart/i);
+  await expect(first).toContainText(/compare/i);
+  await expect(first).toContainText(/provisional/i);
+});

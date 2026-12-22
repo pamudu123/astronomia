@@ -8,6 +8,7 @@ import { BirthForm, EMPTY_FORM, type FormValues } from "@/components/hadahan/Bir
 import { type PersonalChange as Data, fetchPersonalChange } from "@/lib/changes";
 import { type BirthRequest, fill, loadResult } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
 import { withSign } from "@/components/SignName";
@@ -24,6 +25,7 @@ import { type ChangesText, lagnaName } from "./text";
 type Props = {
   t: ChangesText;
   hadahan: Dictionary["hadahan"];
+  guardian: Dictionary["guardian"];
   lang: Locale;
   changeId: string;
   /** The lagna of the page it sits on, if any. */
@@ -31,18 +33,19 @@ type Props = {
 };
 
 /** "Your own version": the change counted from the visitor's lagna and Moon sign. */
-export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
+export function PersonalChange({ t, hadahan, guardian, lang, changeId, current }: Props) {
   const p = t.personal;
   const hydrated = useHydrated();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
   // For the lagna and navamsha charts drawn under the form, to check against a horoscope copy.
   const { labels } = useLabels(lang);
-  const [busy, setBusy] = useState(false);
+  const { busy, calculate, cancel } = useCalculation();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Data | null>(null);
   // What the AI assistant sees: this result, with no birth details.
-  const context = result ? personalChangeContext(result, lang) : null;
+  const [child, setChild] = useState(false);
+  const context = result && !child ? personalChangeContext(result, lang) : null;
   useAssistantContext(context);
   const [clock, setClock] = useState(false);
 
@@ -51,22 +54,23 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
   const saved = hydrated ? loadResult() : null;
 
   async function run(request: BirthRequest) {
-    setBusy(true);
     setError(null);
     setClock(false);
-    try {
-      const answer = await fetchPersonalChange(changeId, request, lang);
-      if (answer.status === "ok") {
-        setResult(answer);
-        setShowForm(false);
-      } else {
-        setClock(true);
-      }
-    } catch {
-      setError(hadahan.errors.failed);
-    } finally {
-      setBusy(false);
-    }
+    await calculate(
+      (signal) => fetchPersonalChange(changeId, request, lang, signal),
+      (answer) => {
+        if (answer.status === "ok") {
+          setChild(Boolean(request.guardian_consent));
+          setResult(answer);
+          setShowForm(false);
+        } else {
+          setClock(true);
+        }
+      },
+      () => {
+        setError(hadahan.errors.failed);
+      },
+    );
   }
 
   if (result?.lagna && result.gochara) {
@@ -141,6 +145,8 @@ export function PersonalChange({ t, hadahan, lang, changeId, current }: Props) {
       )}
       {showForm && (
         <BirthForm
+          guardian={guardian}
+          onWithdraw={cancel}
           lang={lang}
           t={hadahan}
           initial={form}

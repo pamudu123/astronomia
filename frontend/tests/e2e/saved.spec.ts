@@ -233,7 +233,7 @@ test("My reports lists, renames and deletes", async ({ page }) => {
   await expect(match).toContainText("Saved 15 November 2026");
   const chart = page.locator('[data-saved-report="hadahan"]');
   await expect(chart).toContainText("Nimali's birth chart");
-  await expect(chart).toContainText("Lagna Simha · Rashi Vrischika · Jyeshtha");
+  await expect(chart).toContainText("Rising sign Simha · Moon sign Vrischika · Birth star Jyeshtha");
   await expect(page.getByText("Your reports are kept on this browser.")).toBeVisible();
   // Deleting a report and deleting its share link are separate, and the page says so.
   await expect(page.locator("[data-shares-separate]")).toContainText(
@@ -264,7 +264,8 @@ test("everything can be deleted at once", async ({ page }) => {
   await page.goto("/en/my");
   await page.getByRole("button", { name: "Delete all my saved reports" }).click();
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
-  await expect(page.getByText("Everything is deleted. Nothing from it is kept.")).toBeVisible();
+  await expect(page.getByText("Your saved reports have been deleted.")).toBeVisible();
+  await expect(page.getByText(/Sales records/)).toBeVisible();
   await expect(page.locator("[data-shares-separate]")).toContainText("Share links are separate from saved reports");
   expect(wiped).toEqual(["DELETE"]);
 });
@@ -377,7 +378,8 @@ test("a Google account can sign out of this phone or everywhere, and delete itse
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByText("Delete your account and every saved report?")).toBeVisible();
   await page.getByRole("button", { name: "Yes, delete my account" }).click();
-  await expect(page.getByText("Everything is deleted. Nothing from it is kept.")).toBeVisible();
+  await expect(page.getByText("Your saved reports have been deleted.")).toBeVisible();
+  await expect(page.getByText(/Sales records/)).toBeVisible();
   expect(deleted).toHaveLength(1);
   expect(deleted[0]).toBeTruthy();
 });
@@ -604,7 +606,8 @@ test("a Google account with no reports can delete itself", async ({ page }) => {
 
   await page.getByRole("button", { name: "Delete my account" }).click();
   await page.getByRole("button", { name: "Yes, delete my account" }).click();
-  await expect(page.getByText("Everything is deleted. Nothing from it is kept.")).toBeVisible();
+  await expect(page.getByText("Your saved reports have been deleted.")).toBeVisible();
+  await expect(page.getByText(/Sales records/)).toBeVisible();
   expect(deleted).toHaveLength(1);
   expect(deleted[0]).toBeTruthy();
   await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
@@ -657,13 +660,16 @@ test("the full report of a chart with Kuja dosha promises its rules", async ({ p
     route.fulfill(reply(200, { ...PAID_ACCESS, paid: false, features: [] })),
   );
   await openSavedHadahan(page, "en", null);
+  const mars = page.locator('[data-card="kuja"] details');
+  await mars.locator("summary").click();
+  await expect(mars).toContainText("See every Kuja dosha rule and get the full PDF.");
+  await expect(mars).not.toContainText("with the AI reading");
   await expect(page.locator('[data-card="full-report"] li')).toHaveText([
-    "The full AI reading, chapter by chapter",
-    "Explain buttons on every main place",
     "Every Kuja dosha rule, in full",
-    "The full PDF with the AI reading, about 25 pages",
+    "The full PDF with diagrams and checks. Length varies.",
     "Your own 2027, counted from this chart",
     "Kept in My reports, and on any device if you sign in",
+    "AI readings and Explain buttons are unavailable here.",
   ]);
 });
 
@@ -685,11 +691,199 @@ test("the full report of a match made from full details promises no Kuja dosha r
   );
   await page.goto(`/en/my/${MATCH_ID}`);
   await expect(page.locator('[data-card="full-report"] li')).toHaveText([
-    "The full AI reading, chapter by chapter",
-    "Explain buttons on every main place",
     "Deeper checks: Ashtakoota, Papa samya, Naga dosha, both navamsha charts, children, career and the good years to marry",
-    "The full PDF with the AI reading, about 30 pages",
+    "The full PDF with diagrams and checks. Length varies.",
     "Wedding nakath for this couple: engagement, poruwa and homecoming",
     "Kept in My reports, and on any device if you sign in",
+    "AI readings and Explain buttons are unavailable here.",
   ]);
+});
+
+for (const view of ["list", "detail"] as const) {
+  test(`signing out in a different tab removes the saved ${view} from view`, async ({ page, context }) => {
+    await standInSupabase(page, { google: "return" });
+    await mockTools(page);
+    await page.route("**/api/v1/saved", async (route) => {
+      const token = await route.request().headerValue("x-sidera-token");
+      return route.fulfill(reply(200, { reports: token ? [hadahanItem] : [] }));
+    });
+    await page.goto("/en/my");
+    await page.locator("#sign-in").getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page.locator('[data-saved-report="hadahan"]')).toBeVisible();
+
+    const second = await context.newPage();
+    await standInSupabase(second);
+    await mockTools(second);
+    await second.route("**/api/v1/saved**", async (route) => {
+      const token = await route.request().headerValue("x-sidera-token");
+      if (view === "list") return route.fulfill(reply(200, { reports: token ? [hadahanItem] : [] }));
+      if (!token) return route.fulfill(reply(404, {}));
+      return route.fulfill(reply(200, {
+        ...hadahanItem,
+        request: { kind: "hadahan", name: "Nimali", birth: { ...BIRTH, lang: "en" } },
+        hadahan_result: JSON.parse(fixture("share-hadahan-en.json")).hadahan,
+        porondam_result: null,
+      }));
+    });
+    await second.goto(view === "list" ? "/en/my" : "/en/my/" + ID);
+    const privatePart = second.locator(view === "list" ? "[data-saved-report]" : "[data-saved-banner]");
+    await expect(privatePart).toBeVisible();
+    await page.bringToFront();
+    await page.getByRole("button", { name: "Sign out of this phone" }).click();
+    await expect(page.locator("[data-saved-empty]")).toBeVisible();
+    await second.bringToFront();
+    await expect(privatePart).toHaveCount(0);
+    await expect(second.locator(view === "list" ? "[data-saved-empty]" : "[data-saved-gone]")).toBeVisible();
+    await expect(second.locator("body")).not.toContainText("Nimali");
+    await second.close();
+  });
+}
+
+test("a temporary error opening a saved report can be retried without declaring it gone", async ({ page }) => {
+  await mockTools(page);
+  let attempt = 0;
+  await page.route("**/api/v1/saved/**", (route) => {
+    if (!attempt++) return route.fulfill(reply(503, {}));
+    return route.fulfill(reply(200, {
+      ...hadahanItem,
+      request: { kind: "hadahan", name: "Nimali", birth: BIRTH },
+      hadahan_result: JSON.parse(fixture("share-hadahan-en.json")).hadahan,
+      porondam_result: null,
+    }));
+  });
+  await page.goto("/en/my/" + ID);
+  await expect(page.locator("[data-saved-retry]")).toBeVisible();
+  await expect(page.locator("[data-saved-gone]")).toHaveCount(0);
+  await page.locator("[data-saved-retry]").click();
+  await expect(page.locator("[data-saved-banner]")).toContainText("Nimali");
+});
+
+test("deleting in this tab removes the detail from a second tab", async ({ context, page }) => {
+  await mockTools(page);
+  let deleted = false;
+  await page.route("**/api/v1/saved", route => route.fulfill(reply(200, { reports: [hadahanItem] })));
+  await page.route("**/api/v1/saved/" + ID, route => {
+    deleted = true;
+    return route.fulfill({ status: 204 });
+  });
+  const second = await context.newPage();
+  await mockTools(second);
+  await second.route("**/api/v1/saved/**", route => route.fulfill(deleted ? reply(404, {}) : reply(200, {
+    ...hadahanItem,
+    request: { kind: "hadahan", name: "Nimali", birth: BIRTH },
+    hadahan_result: JSON.parse(fixture("share-hadahan-en.json")).hadahan,
+    porondam_result: null,
+  })));
+  await second.goto("/en/my/" + ID);
+  await expect(second.locator("[data-saved-banner]")).toBeVisible();
+  await page.goto("/en/my");
+  const card = page.locator("[data-saved-report]");
+  await card.getByRole("button", { name: "Delete", exact: true }).click();
+  await card.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.locator("[data-saved-empty]")).toBeVisible();
+  await expect(second.locator("[data-saved-gone]")).toBeVisible();
+  await second.close();
+});
+
+test("an incomplete access response keeps a free report available with a retry", async ({ page }) => {
+  await page.route("**/api/v1/reports/access", route => route.fulfill({ json: { paid: true } }));
+  await openSavedHadahan(page, "en", null);
+  await expect(page.locator("[data-check-failed]").first()).toBeVisible();
+  await expect(page.locator('[data-version="free"]')).toBeVisible();
+  await expect(page.locator('[data-version="full"]')).toHaveCount(0);
+});
+
+test("a saved dasha names the original sub-period without calling it current", async ({ page }) => {
+  // The saved Jupiter sub-period ended in February 2027. It is now June.
+  await openSavedHadahan(page, "en", null);
+  const periods = page.locator("#periods");
+  await expect(periods.locator('[data-saved-time="frozen"]')).toContainText("15 November 2026");
+  await expect(periods).not.toContainText("Now: Sun main period, Jupiter sub period");
+  await expect(periods).not.toContainText("the one running now");
+  await expect(periods).toContainText("When calculated, the main period was Sun and the sub-period was Jupiter");
+  await expect(periods.locator('[aria-current="true"]')).toHaveCount(0);
+});
+
+test("a period outside the chart does not claim there is a current highlight", async ({ page }) => {
+  await mockTools(page);
+  const kept = JSON.parse(fixture("share-hadahan-en.json")).hadahan;
+  kept.result.dasha.current = [];
+  await page.route("**/api/v1/saved/**", route => route.fulfill(reply(200, {
+    ...hadahanItem,
+    request: { kind: "hadahan", name: "Nimali", birth: BIRTH },
+    hadahan_result: kept,
+    porondam_result: null,
+  })));
+  await page.goto("/en/my/" + ID);
+  await expect(page.locator("#periods")).toBeVisible();
+  await expect(page.locator("#periods")).not.toContainText("the one running now");
+  await expect(page.locator("#periods")).toContainText("outside the periods shown");
+});
+
+test("phone charts have legible periods and keyboard scrolling in both languages", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const lang of ["si", "en"] as const) {
+    await openSavedHadahan(page, lang, null);
+    const periods = page.locator("#periods ol").first();
+    await expect(periods).toBeVisible();
+    const clipped = await periods.locator("li").evaluateAll(items =>
+      items.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+    expect.soft(clipped).toEqual([]);
+    for (const element of [periods, page.getByRole("table").first()]) {
+      const region = element.locator("..");
+      await expect.soft(region).toHaveAttribute("tabindex", "0", { timeout: 800 });
+      await region.focus();
+      await expect.soft(region).toBeFocused({ timeout: 800 });
+      await expect.poll(() => region.evaluate(e => e.scrollWidth - e.clientWidth)).toBeGreaterThan(0);
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => region.evaluate(e => e.scrollLeft), { message: lang + " " + (await region.getAttribute("aria-label") ?? "timeline") }).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("the phone tabs stay above report actions while the PDF choices are open", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/v1/reports/access", route =>
+    route.fulfill(reply(200, { ...PAID_ACCESS, paid: false, features: [] })));
+  await openSavedHadahan(page, "si", null);
+  const top = page.locator('[data-pdf="free"]').first();
+  await top.click();
+  const choice = page.locator("[data-pdf-choice]");
+  await expect(choice).toBeVisible();
+  const point = await choice.evaluate(e => {
+    const bar = document.querySelector("header nav:last-child")!;
+    const y = bar.getBoundingClientRect().top + 34;
+    const button = e.querySelector("button")!.getBoundingClientRect();
+    window.scrollBy({ top: button.top + button.height / 2 - y, behavior: "instant" });
+    return { x: button.left + button.width / 2, y };
+  });
+  await expect.poll(() => page.evaluate(({ x, y }) => Boolean(
+    document.elementFromPoint(x, y)?.closest("header nav:last-child"),
+  ), point)).toBe(true);
+});
+
+test("collapsing the free PDF choice unlinks the hidden area", async ({ page }) => {
+  await page.route("**/api/v1/reports/access", route =>
+    route.fulfill(reply(200, { ...PAID_ACCESS, paid: false, features: [] })));
+  await openSavedHadahan(page, "en", null);
+  const pdf = page.locator('[data-pdf="free"]').first();
+  await expect(pdf).toBeVisible();
+  await pdf.click();
+  await expect(pdf).toHaveAttribute("aria-controls", (await page.locator("[data-pdf-choice]").getAttribute("id"))!);
+  await pdf.click();
+  await expect(pdf).not.toHaveAttribute("aria-controls", /.+/);
+});
+
+test("saved cards put a failed check and a Rajju exception ahead of a high quick score", async ({ page }) => {
+  await page.route("**/api/v1/labels/*", (route) => route.fulfill(json("labels-en.json")));
+  const porondam = {
+    ...matchItem.porondam, passed: 13, total: 20, checked: 18,
+    essential: { rajju: "exception", vedha: "failed" },
+  };
+  await page.route("**/api/v1/saved", (r) => r.fulfill(reply(200, { reports: [{ ...matchItem, porondam }] })));
+  await page.goto("/en/my");
+  const card = page.locator('[data-saved-report="porondam"]');
+  await expect(card).toContainText(/Vedha needs review.*Rajju passes only by an exception.*13 of 20/i);
+  await expect(card).toContainText(/only 18 checked/i);
+  await expect(card).toContainText(/provisional/i);
 });

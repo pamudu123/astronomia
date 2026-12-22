@@ -3,10 +3,11 @@
 Ashtakoota (the 36 point count), Papa samya, Naga (Rahu-Ketu) dosha, lagna porondam, the
 navamsha (D9) and saptamsha (D7) facts, and each chart's houses for talking, work and travel.
 
-Facts and grades only, never sentences: the words come from the label files. Every rule is in
-rules/marriage_v1.yaml, which is provisional until an astrologer confirms it.
+Facts and grades only, never sentences: the words come from the label files. See the provisional
+rules/marriage_v2.yaml and the tables it inherits from v1.
 """
 
+from bisect import bisect_right
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -16,10 +17,18 @@ import yaml
 
 from app.engine import porondam
 from app.engine.chart import Chart, Point
-from app.engine.zodiac import NAKSHATRA, RASHI, RASHI_LORD, Body, whole_sign_house
+from app.engine.zodiac import (
+    DEGREES_PER_PADA,
+    NAKSHATRA,
+    RASHI,
+    RASHI_LORD,
+    Body,
+    normalize,
+    whole_sign_house,
+)
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-DEFAULT_RULES = "marriage_v1"
+DEFAULT_RULES = "marriage_v2"
 
 Grade = Literal["good", "medium", "attention"]
 
@@ -28,6 +37,8 @@ Grade = Literal["good", "medium", "attention"]
 def load_rules(version: str = DEFAULT_RULES) -> dict[str, Any]:
     with (RULES_DIR / f"{version}.yaml").open(encoding="utf-8") as handle:
         rules: dict[str, Any] = yaml.safe_load(handle)
+    if "tables_from" in rules:
+        return {**load_rules(rules["tables_from"]), **rules}
     return rules
 
 
@@ -85,6 +96,7 @@ class Ashtakoota:
     kootas: list[Koota]
     enough: int
     good_from: int
+    possible_totals: tuple[float, ...] | None = None
 
     @property
     def total(self) -> float:
@@ -128,7 +140,14 @@ def _graha_points(b_lord: str, g_lord: str, rules: dict[str, Any]) -> float:
     return float(table[order.get(key, key)])
 
 
-def ashtakoota(bride: Point, groom: Point, version: str = DEFAULT_RULES) -> Ashtakoota:
+def ashtakoota(
+    bride: Point,
+    groom: Point,
+    version: str = DEFAULT_RULES,
+    *,
+    bride_star_only: bool = False,
+    groom_star_only: bool = False,
+) -> Ashtakoota:
     """The eight kootas from the two Moons. Works for a birth star only match too."""
     rules = load_rules(version)
     table = rules["ashtakoota"]
@@ -183,12 +202,29 @@ def ashtakoota(bride: Point, groom: Point, version: str = DEFAULT_RULES) -> Asht
         ),
         Koota("nadi", 0.0 if b_nadi == g_nadi else 8.0, 8, {"bride": b_nadi, "groom": g_nadi}),
     ]
+
+    # A star and pada determine the Moon sign but not which side of 15° the
+    # Moon was on in the middle pada. Keep the customary midpoint calculation.
+    # Only Vashya can vary within that pada, and only in the two split signs.
+    def groups(point: Point, group: str, star_only: bool) -> list[str]:
+        split = table["vashya_split"].get(RASHI[point.sign])
+        if star_only and split and abs(point.degree - 15) < DEGREES_PER_PADA / 2:
+            return list(split)
+        return [group]
+
+    other = sum(k.points for k in kootas if k.id != "vashya")
+    possible = {
+        other + float(table["vashya_points"][g][b])
+        for b in groups(bride, b_vashya, bride_star_only)
+        for g in groups(groom, g_vashya, groom_star_only)
+    }
     return Ashtakoota(
         rules["version"],
         bool(rules["provisional"]),
         kootas,
         int(table["enough"]),
         int(table["good_from"]),
+        possible_totals=tuple(sorted(possible)) if len(possible) > 1 else None,
     )
 
 
@@ -450,13 +486,19 @@ def navamsha_pair(bride: Chart, groom: Chart, version: str = DEFAULT_RULES) -> S
 # ---------- the saptamsha (D7) ----------
 
 DEGREES_PER_SAPTAMSHA = 30.0 / 7
+_D7_STARTS = tuple(i * 360 / 84 for i in range(1, 84))
 
 
-def saptamsha_sign(longitude: float) -> int:
+def saptamsha_sign(longitude: float, version: str = DEFAULT_RULES) -> int:
     """The D7 sign: seven parts of each sign, counted from the sign itself in an odd sign
     (Mesha, Mithuna...) and from the 7th sign in an even one."""
-    sign = int(longitude // 30) % 12
-    part = min(int((longitude % 30) / DEGREES_PER_SAPTAMSHA), 6)
+    if version == "marriage_v1":
+        sign = int(longitude // 30) % 12
+        part = min(int((longitude % 30) / DEGREES_PER_SAPTAMSHA), 6)
+    else:
+        # Compare against the once-rounded boundaries, as for D9. Dividing
+        # inside a sign can round a boundary down into the previous seventh.
+        sign, part = divmod(bisect_right(_D7_STARTS, normalize(longitude)), 7)
     start = sign if sign % 2 == 0 else (sign + 6) % 12
     return (start + part) % 12
 
@@ -471,9 +513,9 @@ class Saptamsha:
     fifth_lord: str
 
 
-def saptamsha(chart: Chart) -> Saptamsha:
-    lagna = saptamsha_sign(chart.lagna.longitude)
-    jupiter = saptamsha_sign(chart.planets[Body.JUPITER].point.longitude)
+def saptamsha(chart: Chart, version: str = DEFAULT_RULES) -> Saptamsha:
+    lagna = saptamsha_sign(chart.lagna.longitude, version)
+    jupiter = saptamsha_sign(chart.planets[Body.JUPITER].point.longitude, version)
     fifth = (lagna + 4) % 12
     return Saptamsha(
         lagna=RASHI[lagna],

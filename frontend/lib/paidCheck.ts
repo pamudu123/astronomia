@@ -1,6 +1,6 @@
 import "server-only";
 
-import { type Access, chapterFitsReport, isReportChapter } from "./entitlements";
+import { chapterFitsReport, isReportChapter, readAccess, readPaidSwitch } from "./entitlements";
 import { backendHeaders } from "./staging";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -44,7 +44,7 @@ export async function paidCheck(
       });
       if (response.status === 422) return "invalid";
       if (!response.ok) return "unavailable";
-      const access = (await response.json()) as Access;
+      const access = readAccess(await response.json());
       const allowed = access.features.includes("ai_reading") || access.features.includes("ai_explain");
       return allowed ? "allowed" : "locked";
     }
@@ -55,8 +55,7 @@ export async function paidCheck(
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) return "unavailable";
-    const { paid_reports } = (await response.json()) as { paid_reports: boolean };
-    return paid_reports ? "locked" : "allowed";
+    return readPaidSwitch(await response.json()) ? "locked" : "allowed";
   } catch {
     return "unavailable";
   }

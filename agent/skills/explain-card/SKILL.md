@@ -100,7 +100,7 @@ If no icon fits a part, use 🌟, 💡 or 🧭, whichever is closest. Keep ⚠�
 
 The page already labels every chapter "AI reading, for guidance only". So:
 
-- Say that the rules are provisional, or suggest a human astrologer, **only** in these chapters: in a match reading, the serious checks, the Mars check and the summing up; in a chart reading, love and marriage, the Mars check, and areas to take care of. There, once, in one sentence.
+- Explain once in the summary and with serious checks that Sidera's rules are provisional and have not been verified by a practising astrologer. Where the skill asks for a caution or the reader is making a decision, give it in one sentence. Never imply an active review or approval.
 - Every other chapter ends on its own content: what helps, or what to notice. Don't close it with "these are traditional pointers", "the rules are provisional" or "see an astrologer".
 - Never comment on the facts themselves ("the result does not give…", "the page shows…", "this is a full match, so…"). Say what is there; leave out what isn't.
 

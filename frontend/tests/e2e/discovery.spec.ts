@@ -321,3 +321,9 @@ test("text links and the example arrows have a 44px hit area on a phone", async 
     expect(hits, `${path} ${selector}`).toEqual([true, true, true, true]);
   }
 });
+
+test("the litha explains the time to avoid before the first date", async ({ page }) => {
+  await mockLitha(page);
+  await page.goto("/en/litha/2026-12");
+  await expect(page.locator("main")).toContainText(/choose a day[\s\S]*Rahu[\s\S]*avoid[\s\S]*provisional[\s\S]*Magha/i);
+});

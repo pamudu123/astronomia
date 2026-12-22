@@ -1,5 +1,7 @@
 "use client";
 
+import { useAssistantOn } from "@/components/assistant/PageContext";
+
 import { useContext, useId, useState } from "react";
 
 import { Download } from "@/components/Icons";
@@ -38,6 +40,7 @@ type Props = {
  */
 export function ReportButton({ request, reading, aiNotice = false, t, className = "" }: Props) {
   const paidText = useContext(PaidText);
+  const assistant = useAssistantOn();
   const free = useReportVersion() === "free" && paidText !== null;
   // The free PDF or the full version, asked when the button is pressed on the free version.
   const [choosing, setChoosing] = useState(false);
@@ -87,7 +90,7 @@ export function ReportButton({ request, reading, aiNotice = false, t, className 
         disabled={busy}
         aria-busy={busy}
         aria-expanded={free ? choosing : undefined}
-        aria-controls={free ? choiceId : undefined}
+        aria-controls={free && choosing ? choiceId : undefined}
         data-pdf={free ? "free" : "full"}
       >
         <Download />
@@ -105,7 +108,7 @@ export function ReportButton({ request, reading, aiNotice = false, t, className 
           </div>
           <div className={styles.option}>
             <BuyButton label={paidText.pdfChoiceFull} className="btn btn-primary lift" />
-            <p className={styles.note}>{paidText.pdfChoiceFullNote}</p>
+            <p className={styles.note}>{assistant ? paidText.pdfChoiceFullNote : paidText.includes.pdfOnly + " " + paidText.includes.aiOff}</p>
           </div>
         </div>
       )}

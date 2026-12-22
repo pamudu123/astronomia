@@ -78,6 +78,9 @@ def search(db_path: Path, query: str, limit: int = 10) -> list[Place]:
 
 
 def get_place(db_path: Path, place_id: int) -> Place | None:
+    # No row can match a value outside the range of a SQLite INTEGER.
+    if not -(2**63) <= place_id < 2**63:
+        return None
     con = _connect(db_path)
     try:
         row = con.execute(f"SELECT {_COLUMNS} FROM places p WHERE p.id = ?", (place_id,)).fetchone()

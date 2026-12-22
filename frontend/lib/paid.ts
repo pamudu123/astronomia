@@ -6,7 +6,7 @@
  */
 import { TOKEN_HEADER, accountCall, oneSaveAtATime } from "./account";
 import type { components } from "./api-types";
-import type { Access } from "./entitlements";
+import { type Access, readAccess, readPaidSwitch } from "./entitlements";
 import type { Locale } from "./i18n";
 import type { ReportRequest } from "./report";
 import { ensureOk } from "./request";
@@ -47,6 +47,12 @@ export async function accountHeaders(): Promise<Record<string, string>> {
   }
 }
 
+/** Time out the permission check even when the page supplies a cancellation signal. */
+function checkSignal(signal: AbortSignal | null | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(15_000);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 /** Which features this account has on the report, and its price. */
 export async function fetchAccess(report: ReportRequest, init: RequestInit = {}): Promise<Access> {
   const response = await ensureOk(
@@ -56,16 +62,18 @@ export async function fetchAccess(report: ReportRequest, init: RequestInit = {})
       body: JSON.stringify(report),
       cache: "no-store",
       ...init,
+      signal: checkSignal(init.signal),
     }),
   );
-  return (await response.json()) as Access;
+  return readAccess(await response.json());
 }
 
 /** Whether paid features are switched on on the server (off: everyone has every feature). */
 export async function fetchPaidReportsOn(kind: ReportRequest["kind"], init: RequestInit = {}): Promise<boolean> {
-  const response = await ensureOk(await fetch(`${API}/price?kind=${kind}`, { cache: "no-store", ...init }));
-  const body = (await response.json()) as components["schemas"]["ReportPrice"];
-  return body.paid_reports;
+  const response = await ensureOk(await fetch(`${API}/price?kind=${kind}`, {
+    cache: "no-store", ...init, signal: checkSignal(init.signal),
+  }));
+  return readPaidSwitch(await response.json());
 }
 
 /** The price after a coupon, or why it does not work. Uses nothing up. */
@@ -89,8 +97,11 @@ export function unlockReport(report: ReportRequest, code: string): Promise<Unloc
     const response = await ensureOk(
       await accountCall("/reports/unlock", { method: "POST", body: { report, code }, signIn: true }),
     );
+    const unlocked = (await response.json()) as Unlocked;
+    const access = readAccess(unlocked.access);
+    if (!access.paid) throw new Error("The report was not unlocked");
     window.dispatchEvent(new Event("sidera:saved-changed"));
-    return (await response.json()) as Unlocked;
+    return { ...unlocked, access };
   });
 }
 
@@ -102,6 +113,8 @@ export type Include =
   | "deeper"
   | "deeperStars"
   | "pdf"
+  | "pdfOnly"
+  | "aiOff"
   | "year"
   | "wedding"
   | "kept";
@@ -112,12 +125,14 @@ export type Include =
  * a birth star has no chart on that side to read from. A hadahan also opens "Your own 2027" for
  * that chart, and a match the wedding nakath finder for that couple.
  */
-export function fullReportIncludes(report: ReportRequest, kujaPresent = false): Include[] {
-  if (report.kind === "hadahan") {
-    return ["reading", "explain", ...(kujaPresent ? (["kuja"] as const) : []), "pdf", "year", "kept"];
-  }
+export function fullReportIncludes(report: ReportRequest, kujaPresent = false, assistant = true): Include[] {
   const stars = starMatch(report);
-  return [stars ? "readingStars" : "reading", "explain", stars ? "deeperStars" : "deeper", "pdf", "wedding", "kept"];
+  const lines: Include[] = assistant ? [stars ? "readingStars" : "reading", "explain"] : [];
+  if (report.kind === "porondam") lines.push(stars ? "deeperStars" : "deeper");
+  else if (kujaPresent) lines.push("kuja");
+  lines.push(assistant ? "pdf" : "pdfOnly", report.kind === "hadahan" ? "year" : "wedding", "kept");
+  if (!assistant) lines.push("aiOff");
+  return lines;
 }
 
 /** A match where at least one side is a birth star only: it has no charts to read. */
@@ -128,9 +143,8 @@ function starMatch(report: ReportRequest): boolean {
 }
 
 /**
- * About how many pages the full PDF has, for the buying dialog: measured with every chapter of
- * the reading at a usual length (300 words) and rounded down, so the PDF is never shorter than
- * promised by much. A match with full details: 32; by birth stars: 20; a birth chart: 26.
+ * Illustrative lengths only. The original samples used 300 words per chapter.
+ * With no reading the PDF can be much shorter, so that offer leaves out the estimate.
  */
 export function pdfPages(report: ReportRequest): number {
   if (report.kind === "hadahan") return 25;

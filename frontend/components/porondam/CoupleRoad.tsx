@@ -343,6 +343,7 @@ function CoupleView({
           aria-valuemin={coupleYear(couple, couple.start)}
           aria-valuemax={coupleYear(couple, ROAD_YEARS)}
           aria-valuenow={year}
+          aria-valuetext={[year, ...people.map(p => p.name + " " + p.detail)].join(" · ")}
           onKeyDown={onKey}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -360,13 +361,14 @@ function CoupleView({
               .map((item) => (
                 <div
                   key={`${role}-${item.start}`}
+                  title={planet(item.lord)}
                   className={`${road.seg} ${styles.seg} ${row} ${road[`seg_${item.tone}`]}`}
                   style={{
                     left: share(item.s + offset),
                     right: `calc(100% - ${share(item.e + offset)})`,
                   }}
                 >
-                  {planet(item.lord)}
+                  <span>{planet(item.lord)}</span>
                 </div>
               ));
           })}

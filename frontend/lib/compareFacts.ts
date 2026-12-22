@@ -45,7 +45,7 @@ function column(match: MatchColumn): { [key: string]: Json } {
     score: { agree: match.agree, counted: match.counted },
     summary: match.summary,
     ...(match.quick_match && { quick_match: true }),
-    ...(match.provisional && { provisional: true }),
+    provisional: true,
     essential_checks: match.essential_checks.map((line) => ({
       name: line.name,
       meaning: line.meaning,

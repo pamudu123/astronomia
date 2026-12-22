@@ -1,6 +1,6 @@
 import type { Labels } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
-import { type Factor, type Person, type Porondam, isCounted } from "@/lib/porondam";
+import { type Factor, type Person, type Porondam, isCounted, scoreNotes } from "@/lib/porondam";
 
 /**
  * What the assistant sees: the page the person has open and a short summary of what is on
@@ -92,6 +92,7 @@ function personSummary(person: Person, labels: Labels): { [key: string]: Json } 
     birth_star: labels.nakshatra[person.nakshatra] ?? person.nakshatra,
     birth_star_id: person.nakshatra,
     pada: person.pada,
+    ...(person.time_check && !person.time_check.stable && { birth_time_check: person.time_check.reason }),
     moon_sign: labels.rashi[person.rashi]?.name ?? person.rashi,
     ...(person.lagna ? { rising_sign: labels.rashi[person.lagna]?.name ?? person.lagna } : {}),
   };
@@ -148,9 +149,10 @@ export function matchContext(
       bride: personSummary(bride, labels),
       groom: personSummary(groom, labels),
       quick_match: bride.mode === "quick" || groom.mode === "quick",
-      provisional: match.provisional,
+      provisional: true,
       // Out of 20: medium factors count as agreeing, factors not checked as not agreeing.
       score: { agree: match.score.passed, counted: match.score.total },
+      ...scoreNotes(match),
       summary: match.summary_text,
       ...(match.same_star && { same_star: match.same_star_text }),
       essential_checks: match.hard_checks.map((f) => ({
@@ -180,8 +182,14 @@ export function matchContext(
         .filter((f) => !isCounted(f))
         .map((f) => factorSummary(f, labels).name),
       mars_check: kuja
-        ? { bride: kuja.bride.present, groom: kuja.groom.present, comparison: kuja.reason }
-        : "not checked: only the Mars check needs full birth details for both people",
+        ? {
+            bride: kuja.bride.present,
+            bride_reduced: kuja.bride.reduced,
+            groom: kuja.groom.present,
+            groom_reduced: kuja.groom.reduced,
+            comparison: kuja.reason,
+          }
+        : "not checked: the Mars check needs full birth details for both people",
       ...(weddingSearch && { wedding_dates: WEDDING_SEARCH }),
     },
   };

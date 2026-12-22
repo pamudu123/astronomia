@@ -52,7 +52,7 @@
   --backdrop: rgb(0 0 0 / 70%);
 }
 
-/* Light: Ivory #f4f1ea, near-black #0a0a0a, bronze #8a6212 for text. The hero has no photo.
+/* Light: Ivory #f4f1ea, near-black #0a0a0a, the darker bronze for text. The hero has no photo.
    The same values twice: once for a device set to light, once for a visitor who picked light. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -63,13 +63,13 @@
     --panel-raised: #ffffff;
     --line: #d9d1bf;
     --line-soft: #e6e0d1;
-    --gold: #8a6212;
+    --gold: color-mix(in srgb, #8a6212 32%, var(--gold-hover));
     /* The sign symbols are drawn in pale gold: darker on ivory (ChapterDiagram). */
     --glyph-filter: brightness(0.58) saturate(1.3);
     --gold-hover: #6f4e0f;
     --sky: #5f6a73;
     --teal: #3d7059;
-    --coral: #b04a2a;
+    --coral: color-mix(in srgb, #b04a2a 88%, var(--ink));
     --ink: #0a0a0a;
     --ink-soft: #5a564e;
     --mist: #8a8478;
@@ -90,12 +90,12 @@
   --panel-raised: #ffffff;
   --line: #d9d1bf;
   --line-soft: #e6e0d1;
-  --gold: #8a6212;
+  --gold: color-mix(in srgb, #8a6212 32%, var(--gold-hover));
   --glyph-filter: brightness(0.58) saturate(1.3);
   --gold-hover: #6f4e0f;
   --sky: #5f6a73;
   --teal: #3d7059;
-  --coral: #b04a2a;
+  --coral: color-mix(in srgb, #b04a2a 88%, var(--ink));
   --ink: #0a0a0a;
   --ink-soft: #5a564e;
   --mist: #8a8478;
@@ -129,6 +129,14 @@ body {
 
 html[lang="si"] body {
   line-height: 1.75;
+}
+
+/* Names in reports, share previews and checkout can be a single long word.
+   Let them wrap inside flex and grid items without widening the page. */
+main,
+dialog,
+[role="dialog"] {
+  overflow-wrap: anywhere;
 }
 
 a {

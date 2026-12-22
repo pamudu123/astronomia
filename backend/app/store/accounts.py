@@ -92,6 +92,10 @@ class LimitReached(Exception):
     """The account already holds as many saved reports of this kind (free or paid) as it may."""
 
 
+class AlreadyLinked(Exception):
+    """A guest token cannot move a permanent account."""
+
+
 @dataclass(frozen=True)
 class _Dialect:
     """How SQLite and PostgreSQL differ for this store."""
@@ -108,6 +112,31 @@ class _Dialect:
         names = {name: self.table(name) for name in TABLES}
         return statement.format(**names).replace("?", self.placeholder)
 
+
+def match_checks(match: dict[str, Any]) -> dict[str, Any]:
+    """The outcomes on a card must come from the stored calculation, even after rules change."""
+    checks = match.get("hard_checks", [])
+    if {row.get("id") for row in checks} != {"rajju", "vedha"}:
+        return {}  # Do not guess the result of a missing check on an old card.
+    return {
+        "essential": {
+            row["id"]: "failed"
+            if not row["passed"]
+            else "exception"
+            if row.get("softened_by")
+            else "passed"
+            for row in checks
+        },
+        "checked": sum(row.get("checked", True) for row in checks + match["factors"]),
+    }
+
+
+# Old summary rows have only the total. Both stores support JSON field access. Read
+# just the original match when needed, without shipping a private snapshot to the browser.
+_LEGACY_MATCH = (
+    "CASE WHEN kind = 'porondam' AND summary -> 'essential' IS NULL "
+    "THEN snapshot -> 'result' -> 'en' -> 'match' END"
+)
 
 _SQLITE = _Dialect(placeholder="?", schema=None)
 _POSTGRES = _Dialect(placeholder="%s", schema=postgres.SCHEMA)
@@ -215,11 +244,16 @@ class AccountStore:
         stored, seen = row
         new_kind: Kind = "google" if "google" in (stored, kind) else "guest"
         if new_kind != stored or now - self._read_ts(seen) >= SEEN_EVERY:
-            self._run(
+            # A late last-seen update must not undo an upgrade in another tab.
+            updated = self._run(
                 db,
-                "UPDATE {users} SET kind = ?, last_seen_at = ? WHERE id = ?",
+                "UPDATE {users} SET kind = CASE WHEN kind = 'google' THEN kind ELSE ? END, "
+                "last_seen_at = ? WHERE id = ? RETURNING kind",
                 (new_kind, self._ts(now), user_id),
-            )
+            ).fetchone()
+            if updated is None:
+                return None
+            new_kind = updated[0]
         return User(id=user_id, kind=new_kind)
 
     def add_user(self, user_id: str, kind: Kind) -> User:
@@ -236,7 +270,9 @@ class AccountStore:
         assert user is not None
         return user
 
-    def move_reports(self, from_user: str, to_user: str) -> int:
+    def move_reports(
+        self, from_user: str, to_user: str, move_related: Callable[[], None] | None = None
+    ) -> int:
         """Moves every report of one account into another, then deletes the first account.
 
         For a guest who signs in with a Google account that already exists. A report the second
@@ -245,6 +281,20 @@ class AccountStore:
         if from_user == to_user:
             return 0
         with self._connect() as db:
+            # Hold the guest row through the transfers. A link or a second merge must
+            # not slip between checking the owner and moving the related orders.
+            if self._d == _SQLITE:
+                db.execute("BEGIN IMMEDIATE")
+            lock = " FOR UPDATE" if self._d == _POSTGRES else ""
+            row = self._run(
+                db, "SELECT kind FROM {users} WHERE id = ?" + lock, (from_user,)
+            ).fetchone()
+            if row is None:
+                return 0
+            if row[0] != "guest":
+                raise AlreadyLinked
+            if move_related:
+                move_related()
             self._delete_expired(db, from_user, self.clock())
             cursor = self._run(
                 db,
@@ -329,8 +379,8 @@ class AccountStore:
         self._delete_expired(db, user_id, now)
         existing = self._run(
             db,
-            "SELECT id, kind, title, summary, created_at, purchase_id, expires_at "
-            "FROM {saved_reports} WHERE user_id = ? AND input_hash = ?",
+            "SELECT id, kind, title, summary, created_at, purchase_id, expires_at, "
+            f"{_LEGACY_MATCH} FROM {{saved_reports}} WHERE user_id = ? AND input_hash = ?",
             (user_id, report.input_hash),
         ).fetchone()
         if existing is not None:
@@ -342,8 +392,10 @@ class AccountStore:
                     "updated_at = ? WHERE id = ?",
                     (purchase_id, self._ts(now), existing[0]),
                 )
-                return self._summary((*existing[:5], purchase_id, None)), False
-            return self._summary(existing), False
+                return self._summary(
+                    (*existing[:5], purchase_id, None), report.input, existing[7]
+                ), False
+            return self._summary(existing[:7], report.input, existing[7]), False
         paid = purchase_id is not None
         same_kind = "purchase_id IS NOT NULL" if paid else "purchase_id IS NULL"
         (count,) = self._run(
@@ -379,13 +431,24 @@ class AccountStore:
         summary = SavedSummary(report_id, report.kind, "", report.summary, now, paid, expires_at)
         return summary, True
 
-    def _summary(self, row: Sequence[Any]) -> SavedSummary:
+    def _summary(
+        self, row: Sequence[Any], request: dict[str, Any], recorded: Any = None
+    ) -> SavedSummary:
         report_id, kind, title, summary, created, purchase_id, expires = row
+        details = self._read_json(summary)
+        if recorded and "essential" not in details:
+            details = {**details, **match_checks(self._read_json(recorded))}
+        # Old cards copied only the bride's mode. A single star-only side
+        # makes a quick match. Keep both the stored card and snapshot intact.
+        if kind == "porondam" and details.get("mode") == "full":
+            match = request.get("match", {})
+            if any("nakshatra" in match.get(role, {}) for role in ("bride", "groom")):
+                details = {**details, "mode": "quick"}
         return SavedSummary(
             self._read_id(report_id),
             kind,
             title,
-            self._read_json(summary),
+            details,
             self._read_ts(created),
             purchase_id is not None,
             self._read_ts_or_none(expires),
@@ -396,11 +459,15 @@ class AccountStore:
             self._delete_expired(db, user_id, self.clock())
             rows = self._run(
                 db,
-                "SELECT id, kind, title, summary, created_at, purchase_id, expires_at "
+                "SELECT id, kind, title, summary, created_at, purchase_id, expires_at, "
+                f"CASE WHEN kind = 'porondam' THEN input END, {_LEGACY_MATCH} "
                 "FROM {saved_reports} WHERE user_id = ? ORDER BY created_at DESC, id",
                 (user_id,),
             ).fetchall()
-        return [self._summary(row) for row in rows]
+        return [
+            self._summary(row[:7], self._read_json(row[7]) if row[7] else {}, row[8])
+            for row in rows
+        ]
 
     def count_saved(self, user_id: str) -> int:
         with self._connect() as db:
@@ -409,6 +476,24 @@ class AccountStore:
                 db, "SELECT COUNT(*) FROM {saved_reports} WHERE user_id = ?", (user_id,)
             ).fetchone()
         return int(count)
+
+    def confirm_purchase(self, user_id: str, input_hash: str, order_id: str) -> str | None:
+        """Keep the matching live copy. A late or repeated notice never recreates a deletion."""
+        with self._connect() as db:
+            now = self._ts(self.clock())
+            self._run(
+                db,
+                "UPDATE {saved_reports} SET purchase_id = ?, expires_at = NULL, updated_at = ? "
+                "WHERE user_id = ? AND input_hash = ? AND purchase_id IS NULL AND expires_at > ?",
+                (order_id, now, user_id, input_hash, now),
+            )
+            row = self._run(
+                db,
+                "SELECT id FROM {saved_reports} WHERE user_id = ? AND input_hash = ? "
+                "AND purchase_id = ?",
+                (user_id, input_hash, order_id),
+            ).fetchone()
+        return str(row[0]) if row else None
 
     def get_saved(self, user_id: str, report_id: str) -> SavedReport | None:
         with self._connect() as db:
@@ -420,15 +505,18 @@ class AccountStore:
             ).fetchone()
         if row is None:
             return None
-        summary = self._summary(row[:7])
+        request = self._read_json(row[7])
+        snapshot = self._read_json(row[8])
+        recorded = snapshot.get("result", {}).get("en", {}).get("match")
+        summary = self._summary(row[:7], request, recorded)
         return SavedReport(
             id=summary.id,
             kind=summary.kind,
             title=summary.title,
             summary=summary.summary,
             created_at=summary.created_at,
-            input=self._read_json(row[7]),
-            snapshot=self._read_json(row[8]),
+            input=request,
+            snapshot=snapshot,
             paid=summary.paid,
             expires_at=summary.expires_at,
         )
@@ -444,7 +532,11 @@ class AccountStore:
                 "FROM {saved_reports} WHERE user_id = ? AND kind = ? ORDER BY created_at DESC, id",
                 (user_id, kind),
             ).fetchall()
-        return [(self._summary(row[:7]), self._read_json(row[7])) for row in rows]
+        items = []
+        for row in rows:
+            request = self._read_json(row[7])
+            items.append((self._summary(row[:7], request), request))
+        return items
 
     def rename(self, user_id: str, report_id: str, title: str) -> bool:
         now = self.clock()

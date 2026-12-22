@@ -126,6 +126,7 @@ test("a star page shows its four padas", async ({ page }) => {
   await expect(padas.nth(3)).toContainText("Other sources give: ච ජ");
   await expect(main.getByText(/Where Sri Lankan sources differ/)).toBeVisible();
   await expect(main.getByText(/until a practising astrologer/)).toHaveCount(0);
+  await expect(main.getByText(/rules are provisional/)).toBeVisible();
   await noSidewaysScroll(page);
 });
 
@@ -316,4 +317,85 @@ test("another child needs consent again, and a saved birth is not sent without i
   await saved.click();
   await expect(consentBox(page)).toBeFocused();
   expect(posted).toHaveLength(1);
+});
+
+test("baby letters ignore a late response after the consent box is cleared", async ({ page }) => {
+  await mockBackend(page, "en", "baby-birth-near");
+  let unblock!: () => void;
+  const gate = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/baby/letters", async (r) => {
+    await gate;
+    await r.fallback();
+  });
+  await page.goto("/en/baby-names");
+  const started = page.waitForRequest("**/api/v1/baby/letters");
+  await enterBirth(page, "2024-01-18", "11:50", "Find the letters");
+  const pending = await started;
+  await consentBox(page).uncheck();
+  unblock();
+  await pending.response();
+  await expect(page.getByRole("button", { name: "Find the letters" })).toBeEnabled();
+  await expect(page.locator('[data-card="baby-result"]')).toHaveCount(0);
+});
+
+test("baby letters explain the quarter and tie and keep changes beside the answer", async ({ page }) => {
+  await mockBackend(page, "en", "baby-birth-near");
+  await page.goto("/en/baby-names");
+  await enterBirth(page, "2024-01-18", "11:50", "Find the letters");
+  const result = page.locator('[data-card="baby-result"]');
+  await expect(result).toContainText("quarter");
+  await expect(result).toContainText("almanac");
+  await expect(result).toContainText("provisional");
+  await expect(result.locator('[data-card="time-check"]')).toBeVisible();
+  await expect(result.locator("details")).toContainText("family");
+  await expect(result.locator("[data-pada]")).toHaveCount(4);
+});
+
+test("a pending baby result keeps the submitted birth together until retry", async ({ page }) => {
+  await mockBackend(page, "en", "baby-birth-near");
+  let unblock!: () => void;
+  const wait = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route("**/api/v1/baby/letters", async (route) => {
+    await wait;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/en/baby-names");
+  const started = page.waitForRequest("**/api/v1/baby/letters");
+  await enterBirth(page, "2024-01-18", "11:50", "Find the letters");
+  await started;
+  try {
+    await expect(page.getByLabel("Date of birth")).toBeDisabled();
+    await expect(consentBox(page)).toBeEnabled();
+  } finally {
+    unblock();
+  }
+  await expect(page.getByLabel("Date of birth")).toBeEditable();
+});
+
+test("baby letters require new permission when replacing a full birth date", async ({ page }) => {
+  await mockBackend(page, "en", "baby-birth-near");
+  await page.goto("/en/baby-names");
+  await consentBox(page).check();
+  const date = page.getByRole("textbox", { name: "Date of birth" });
+  await date.fill("2023-05-10");
+  await expect(consentBox(page)).toBeChecked();
+  await date.fill("2022-10-14");
+  await expect(consentBox(page)).not.toBeChecked();
+});
+
+test("a change of rising sign alone does not suggest another name letter", async ({ page }) => {
+  await mockBackend(page, "en");
+  const result = JSON.parse(fixture("baby-birth-en.json"));
+  result.chart.time_check = {
+    ...result.chart.time_check, stable: false, lagna_changes_within: 5,
+    reason: "The rising sign (lagna) may change with a 5-minute difference.",
+  };
+  expect(result.nearby).toHaveLength(0);
+  await page.route("**/api/v1/baby/letters", (route) => route.fulfill({ json: result }));
+  await page.goto("/en/baby-names");
+  await enterBirth(page, "2024-01-18", "11:50", "Find the letters");
+  const check = page.locator('[data-card="time-check"]');
+  await expect(check).toContainText("rising sign");
+  await expect(check).toContainText("letter stays the same");
+  await expect(check).not.toContainText("pada next to it");
 });

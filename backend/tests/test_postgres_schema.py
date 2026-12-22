@@ -48,6 +48,11 @@ class Recorder:
             self._row = (0,)
         elif "SELECT kind, last_seen_at" in statement:
             self._row = ("guest", dt.datetime(2026, 11, 21, tzinfo=dt.UTC))
+        elif "UPDATE sidera.users" in statement and "RETURNING kind" in statement:
+            # A last-seen update reads the account kind back under the row lock.
+            self._row = (params[0],)
+        elif "SELECT kind FROM sidera.users" in statement:
+            self._row = ("guest",)
         return self
 
     def fetchone(self) -> tuple[Any, ...] | None:
@@ -101,12 +106,14 @@ def test_the_account_store_only_touches_sidera_tables(recorder: Recorder) -> Non
     store.get_saved(user_id, "00000000-0000-0000-0000-000000000000")
     store.rename(user_id, "00000000-0000-0000-0000-000000000000", "Nimali")
     store.delete_saved(user_id, "00000000-0000-0000-0000-000000000000")
-    store.move_reports(user_id, "00000000-0000-0000-0000-000000000002")
+    assert store.move_reports(user_id, "00000000-0000-0000-0000-000000000002") == 1
     store.delete_user(user_id)
 
     queries = [s for s in recorder.statements if "to_regclass" not in s]
     names = {name for statement in queries for name in TABLE_NAME.findall(statement)}
     assert names == {"sidera.users", "sidera.saved_reports"}
+    assert any("SELECT kind FROM sidera.users" in s and "FOR UPDATE" in s for s in queries)
+    assert any("UPDATE sidera.saved_reports SET user_id" in s for s in queries)
     assert not [s for s in recorder.statements if re.search(r"\b(CREATE|ALTER|DROP)\b", s)]
     assert not [s for s in queries if "?" in s]
 

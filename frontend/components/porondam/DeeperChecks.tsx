@@ -154,6 +154,9 @@ export function DeeperChecks({ lang, labels, request, brideName, groomName, fact
   );
 
   const { ashtakoota: ak, papa_samya: papa, naga, lagna, navamsha, children, talking, career, sandhi } = deeper;
+  const estimate = ak.possible_totals?.length ? (
+    <span className={styles.soft} data-estimate>{fill(m.ashtakoota.estimate, { grade: m.grade[ak.grade] })}</span>
+  ) : null;
   const good = deeper.good_years;
   const first = deeper.first_years;
 
@@ -178,7 +181,11 @@ export function DeeperChecks({ lang, labels, request, brideName, groomName, fact
           {deeper.glance.map((row) => (
             <li key={row.id} className={styles.glanceRow} data-glance={row.id}>
               <a href={`#deeper-${row.id}`}>{m.glance.row[row.id] ?? row.id}</a>
-              {row.checked && row.grade ? <GradePill grade={row.grade} m={m} /> : <span className={styles.soft}>{m.needs_full}</span>}
+              {row.id === "ashtakoota" && estimate ? estimate : row.checked && row.grade ? (
+                <GradePill grade={row.grade} m={m} />
+              ) : (
+                <span className={styles.soft}>{m.needs_full}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -189,9 +196,13 @@ export function DeeperChecks({ lang, labels, request, brideName, groomName, fact
       <article className={styles.card} id="deeper-ashtakoota" data-deeper="ashtakoota">
         <div className={styles.cardHead}>
           <h3 className={styles.cardTitle}>{m.ashtakoota.title}</h3>
-          <GradePill grade={ak.grade} m={m} />
+          {estimate ?? <GradePill grade={ak.grade} m={m} />}
         </div>
-        <p className={styles.soft}>{m.ashtakoota.lead}</p>
+        {ak.possible_totals?.length ? (
+          <p className={styles.notice} role="note">{fill(m.ashtakoota.uncertain, { totals: ak.possible_totals.join(", ") })}</p>
+        ) : (
+          <p className={styles.soft}>{m.ashtakoota.lead}</p>
+        )}
         <p className={`display ${styles.big}`}>{fill(m.ashtakoota.total, { total: ak.total })}</p>
         <table className={styles.table}>
           <tbody>

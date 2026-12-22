@@ -12,9 +12,11 @@ import {
 } from "@/components/hadahan/BirthForm";
 import formStyles from "@/components/hadahan/BirthForm.module.css";
 import { ArrowRight } from "@/components/Icons";
-import { fill, loadSession, saveSession } from "@/lib/hadahan";
+import { fill, isChild, loadSession, saveSession } from "@/lib/hadahan";
 import type { Locale } from "@/lib/i18n";
 import { holdInView } from "@/lib/holdInView";
+import { SEARCH_TIMEOUT_MS } from "@/lib/request";
+import { useCalculation } from "@/lib/useCalculation";
 import { useHydrated } from "@/lib/useHydrated";
 import { useLabels } from "@/lib/useLabels";
 import {
@@ -28,6 +30,7 @@ import {
   type Role,
   type SavedMatch,
   fetchPorondam,
+  includesChild,
   keepsMatch,
   linkOf,
   loadMatchDraft,
@@ -129,7 +132,7 @@ function PorondamForm({
     setFormKey((key) => key + 1);
   }
   const [view, setView] = useState<View>({ kind: "form" });
-  const [busy, setBusy] = useState(false);
+  const { busy, calculate } = useCalculation();
   const [error, setError] = useState<string | null>(null);
   // What is still needed shows once the visitor has tried to match, then updates as they type.
   const [checked, setChecked] = useState(false);
@@ -160,30 +163,50 @@ function PorondamForm({
     if (drafting) saveMatchDraft({ ...form, link });
   }, [drafting, form, link]);
 
+  // A fresh entry wins over an earlier result still loading in this tab.
+  const restoring = useRef<AbortController | null>(null);
+  function stopRestoring() {
+    if (!restoring.current) return;
+    restoring.current.abort();
+    restoring.current = null;
+    saveSession(PORONDAM_KEY, null);
+    setView({ kind: "form" });
+  }
+
   // Bring back the last match in this tab, in the current language. A link from the star
   // pages asks for a new match, so it wins, unless it is the link this match was made from.
   const fresh = Boolean(handoff);
   useEffect(() => {
     if (fresh) return;
     const saved = loadSession<SavedMatch>(PORONDAM_KEY);
-    if (!saved || !keepsMatch(saved, link)) return;
-    fetchPorondam(saved.request, lang)
+    if (!saved?.request || !keepsMatch(saved, link) || includesChild(saved.request)) return;
+    const controller = new AbortController();
+    restoring.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(SEARCH_TIMEOUT_MS)]);
+    fetchPorondam(saved.request, lang, signal)
       .then((result) => {
+        if (controller.signal.aborted) return;
         if (result.status === "ok")
           setView({ kind: "result", saved: { ...saved, result } });
       })
       .catch((caught: { status?: number }) => {
+        if (controller.signal.aborted) return;
         // Refused: these details no longer work. Otherwise the service is only not answering
         // (it may be waking), so the match stays, and shows as it was in the same language.
         if (caught.status === 404 || caught.status === 422) saveSession(PORONDAM_KEY, null);
         else if (saved.lang === lang) setView({ kind: "result", saved });
       });
+    return () => {
+      controller.abort();
+      if (restoring.current === controller) restoring.current = null;
+    };
   }, [lang, fresh, link]);
 
   const missing = (role: Role): PersonField[] =>
     mode === "quick" ? (quick[role].nakshatra ? [] : ["star"]) : missingFields(full[role]);
   const fieldName = (field: PersonField) => (field === "star" ? t.form.star : dict.hadahan.form[field]);
   const future = (role: Role) => mode === "full" && fieldProblems(full[role]).includes("date");
+  const minor = (role: Role) => mode === "full" && isChild(full[role].date);
   const needsConsent = mode === "full" && !agreed;
   const stillNeeded = checked ? ROLES.filter((role) => missing(role).length > 0) : [];
 
@@ -210,33 +233,38 @@ function PorondamForm({
   }, [toWedding]);
 
   async function run(request: PorondamRequest) {
-    setBusy(true);
     setError(null);
-    try {
-      const result = await fetchPorondam(request, lang);
-      if (result.status === "ok") {
-        const saved: SavedMatch = { request, result, link, lang, form };
-        saveSession(PORONDAM_KEY, saved);
-        saveMatchDraft(null);
-        setView({ kind: "result", saved });
-        window.scrollTo({ top: 0 });
-      } else {
-        setView({ kind: "choice", request, result });
-      }
-    } catch (caught) {
-      const status = (caught as { status?: number }).status;
-      setError(status === 404 ? t.errors.notFound : t.errors.failed);
-    } finally {
-      setBusy(false);
-    }
+    await calculate(
+      (signal) => fetchPorondam(request, lang, signal),
+      (result) => {
+        if (result.status === "ok") {
+          const saved: SavedMatch = {
+            request, result, link, lang,
+            form: includesChild(form.full) ? { ...form, full: EMPTY_MATCH.full } : form,
+          };
+          saveSession(PORONDAM_KEY, saved);
+          saveMatchDraft(null);
+          setView({ kind: "result", saved });
+          window.scrollTo({ top: 0 });
+        } else {
+          setView({ kind: "choice", request, result });
+        }
+      },
+      (caught) => {
+        const status = (caught as { status?: number }).status;
+        setError(status === 404 ? t.errors.notFound : t.errors.failed);
+      },
+    );
   }
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
+    stopRestoring();
     const bride = person("bride");
     const groom = person("groom");
     setChecked(true);
-    const late = ROLES.find(future);
+    const late = ROLES.find((role) => future(role) || minor(role));
     if (!bride || !groom || late || needsConsent) {
       setError(null);
       // Take the visitor to the first detail still needed, or wrong, then to the confirmation.
@@ -326,6 +354,7 @@ function PorondamForm({
           <button
             type="button"
             className={formStyles.linkButton}
+            disabled={busy}
             onClick={() => setView({ kind: "form" })}
           >
             {dict.hadahan.result.edit}
@@ -358,10 +387,13 @@ function PorondamForm({
           <button
             key={value}
             type="button"
-            disabled={!hydrated}
+            disabled={!hydrated || busy}
             aria-pressed={mode === value}
             className={mode === value ? styles.modeOn : styles.modeOff}
-            onClick={() => setForm((current) => ({ ...current, mode: value }))}
+            onClick={() => {
+              stopRestoring();
+              setForm((current) => ({ ...current, mode: value }));
+            }}
             data-mode={value}
           >
             <span className={styles.modeTitle}>
@@ -373,8 +405,8 @@ function PorondamForm({
         ))}
       </div>
 
-      <form onSubmit={submit} noValidate className={styles.form}>
-        <fieldset className="form-lock" disabled={!hydrated}>
+      <form onInputCapture={stopRestoring} onSubmit={submit} noValidate className={styles.form}>
+        <fieldset className="form-lock" disabled={!hydrated || busy}>
           {filled && mode === "full" && (
             <p className={formStyles.note} data-notice>
               {filled === "bride" ? dict.kendara.handoff.bride : dict.kendara.handoff.groom}
@@ -398,13 +430,13 @@ function PorondamForm({
                   h={dict.hadahan.form}
                   check={dict.hadahan.chartCheck}
                   missing={checked ? missing(role) : []}
-                  dateError={checked && future(role) ? dict.hadahan.errors.date : undefined}
-                  onFull={(update) =>
-                    setForm((current) => ({
-                      ...current,
-                      full: { ...current.full, [role]: update(current.full[role]) },
-                    }))
-                  }
+                  dateError={checked && future(role) ? dict.hadahan.errors.date : minor(role) && !future(role) ? f.adults : undefined}
+                  onFull={(update) => {
+                    stopRestoring();
+                    const next = update(full[role]);
+                    if (next.date !== full[role].date) setAgreed(false);
+                    setForm((current) => ({ ...current, full: { ...current.full, [role]: next } }));
+                  }}
                   onQuick={(update) =>
                     setForm((current) => ({
                       ...current,

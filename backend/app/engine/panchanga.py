@@ -5,11 +5,12 @@ yoga and karana. Thithi and karana come from how far the Moon is ahead of the Su
 from the sum of their longitudes, nakatha from the Moon alone. Each one's start and end is
 found to the minute by halving the gap, as transits.sign_changes() does for signs.
 
-The rules are in app/data/rules/panchanga_v1.yaml and are provisional (docs/11).
+The rules are in app/data/rules/panchanga_v2.yaml and are provisional (docs/11).
 """
 
 import math
 import zoneinfo
+from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -22,15 +23,14 @@ import yaml
 
 from app.engine.ephemeris import Ephemeris, julian_day
 from app.engine.skycurve import sun_moon
-from app.engine.zodiac import DEGREES_PER_NAKSHATRA, NAKSHATRA, normalize
+from app.engine.zodiac import NAKSHATRA, nakshatra_index, normalize
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-DEFAULT_RULES = "panchanga_v1"
+DEFAULT_RULES = "panchanga_v2"
 
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
-_HOUR = 1 / 24
-_PRECISION = 1 / 1440 / 4  # 15 seconds, so a time rounds to the right minute
+_MINUTE = timedelta(minutes=1)
 
 
 @lru_cache
@@ -55,14 +55,19 @@ def karana_index(sun: float, moon: float) -> int:
     return math.floor(normalize(moon - sun) / degrees) % 60
 
 
+@lru_cache
+def _yoga_edges() -> tuple[float, ...]:
+    parts = int(load_rules()["yoga_parts"])
+    return tuple(i * 360 / parts for i in range(1, parts))
+
+
 def yoga_index(sun: float, moon: float) -> int:
     """0 to 26."""
-    parts = int(load_rules()["yoga_parts"])
-    return math.floor(normalize(sun + moon) / (360.0 / parts)) % parts
+    return bisect_right(_yoga_edges(), normalize(sun + moon))
 
 
 def nakatha_index(moon: float) -> int:
-    return math.floor(normalize(moon) / DEGREES_PER_NAKSHATRA) % 27
+    return nakshatra_index(moon)
 
 
 THITHI_KEYS: tuple[str, ...] = tuple(
@@ -110,45 +115,28 @@ def _floor(moment: datetime) -> datetime:
     return moment.replace(second=0, microsecond=0)
 
 
-def _ceil(moment: datetime) -> datetime:
-    floored = _floor(moment)
-    return floored if floored == moment else floored + timedelta(minutes=1)
-
-
-def _change(jd: float) -> datetime:
-    """A change to the minute, as Sri Lankan almanacs print it: the first whole minute
-    at which the new part holds. porondam.lk agrees with this in every case checked."""
-    return _ceil(_exact(jd))
-
-
 def _sun_event(jd: float) -> datetime:
     """Sunrise and sunset with the seconds dropped, as porondam.lk and lankahandahana.com
     print them (39 of 40 sunrises checked)."""
     return _floor(_exact(jd))
 
 
-def _edge(index_at: Callable[[float], int], inside: float, outside: float) -> float:
-    """The boundary between a moment inside a part and one outside it, by halving the gap."""
-    current = index_at(inside)
-    while abs(outside - inside) > _PRECISION:
-        middle = (inside + outside) / 2
+def _edge(
+    index_at: Callable[[datetime], int], inside: datetime, current: int, direction: int
+) -> datetime:
+    """First whole minute of the later part, whether searching forwards or backwards."""
+    step = timedelta(hours=direction)
+    outside = inside + step
+    while index_at(outside) == current:
+        step *= 2
+        outside = inside + step
+    while abs(outside - inside) > _MINUTE:
+        middle = inside + ((outside - inside) // _MINUTE // 2) * _MINUTE
         if index_at(middle) == current:
             inside = middle
         else:
             outside = middle
-    return (inside + outside) / 2
-
-
-def _span_at(index_at: Callable[[float], int], jd: float) -> tuple[int, float, float]:
-    """The part holding jd: its index and the Julian days it starts and ends."""
-    current = index_at(jd)
-    before = jd - _HOUR
-    while index_at(before) == current:
-        before -= _HOUR
-    after = jd + _HOUR
-    while index_at(after) == current:
-        after += _HOUR
-    return current, _edge(index_at, jd, before), _edge(index_at, jd, after)
+    return max(inside, outside)
 
 
 def spans_between(
@@ -156,8 +144,8 @@ def spans_between(
 ) -> tuple[Span, ...]:
     """Every thithi, nakatha, yoga or karana that touches [start, end), in order."""
 
-    def index_at(jd: float) -> int:
-        sun, moon = sun_moon(ephemeris, jd)
+    def index_at(when: datetime) -> int:
+        sun, moon = sun_moon(ephemeris, julian_day(when))
         if part == "thithi":
             return thithi_index(sun, moon)
         if part == "karana":
@@ -178,11 +166,16 @@ def spans_between(
         return NAKSHATRA[index]
 
     spans: list[Span] = []
-    jd, last = julian_day(start), julian_day(end)
-    while jd < last:
-        index, opens, closes = _span_at(index_at, jd)
-        spans.append(Span(key(index), index + 1, _change(opens), _change(closes)))
-        jd = closes + _PRECISION
+    if start >= end:
+        return ()
+    cursor = _floor(start.astimezone(UTC))
+    index = index_at(cursor)
+    opens = _edge(index_at, cursor, index, -1)
+    while cursor < end:
+        closes = _edge(index_at, cursor, index, 1)
+        spans.append(Span(key(index), index + 1, opens, closes))
+        cursor = opens = closes
+        index = index_at(cursor)
     return tuple(spans)
 
 

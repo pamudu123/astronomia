@@ -4,11 +4,11 @@ Free for now. The access check is in app/api/first_letters.py, so a paid check c
 
 Each day in the search range is dropped first when it cannot pass (an avoided weekday, or no
 usable nakatha in daylight). The daylight of the days left is scanned in steps: a moment passes
-when every rule holds for the child's birth star. Steps that pass with the same nakatha, thithi
-and lagna make a window, whose edges are then found to the minute. Each day gives at most one
+when every rule holds for the child's birth star. Steps with the same displayed sky details
+that pass make a window, whose edges are then found to the minute. Each day gives at most one
 window: the best one.
 
-The rules are in rules/first_letters_si_v1.yaml and are confirmed by a practising astrologer
+The rules are in rules/first_letters_si_v2.yaml and are provisional
 (docs/11, section 7).
 """
 
@@ -28,7 +28,7 @@ from app.engine.wedding import Moment, moment_at, tara
 from app.engine.zodiac import BODIES, NAKSHATRA, RASHI, Body, sign_index
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
-DEFAULT_RULES = "first_letters_si_v1"
+DEFAULT_RULES = "first_letters_si_v2"
 
 
 @lru_cache
@@ -122,7 +122,7 @@ def check(moment: Moment, when: datetime, day: _Day, star: int) -> tuple[str, ..
 
 def _key(moment: Moment, cautions: tuple[str, ...]) -> tuple[object, ...]:
     """Steps with the same key belong to one window."""
-    return (moment.nakatha, moment.pada, moment.thithi, moment.lagna, moment.moon_sign, cautions)
+    return (moment, cautions)
 
 
 def _edge(holds: Callable[[datetime], bool], inside: datetime, outside: datetime) -> datetime:
@@ -230,7 +230,7 @@ def find_dates(
         steps = []
         when = day.sunrise
         while when < day.sunset:
-            steps.append((when, moment_at(ephemeris, when, place)))
+            steps.append((when, moment_at(ephemeris, when, place, scan=True)))
             when += step
         best = _best_window(ephemeris, place, day, star, steps)
         if best is not None:

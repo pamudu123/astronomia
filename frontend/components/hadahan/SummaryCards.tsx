@@ -62,8 +62,8 @@ function Horizon({ image, t }: { image: string; t: Props["t"] }) {
 }
 
 /** The zodiac as twelve parts, with the Moon's part lit and the Moon where it stood. */
-function MoonRing({ index, degree, image }: { index: number; degree: number; image: string }) {
-  const [mx, my] = polar(60, 60, 44, index * 30 + degree);
+function MoonRing({ index, degree, image }: { index: number; degree: number | null; image: string }) {
+  const [mx, my] = polar(60, 60, 44, index * 30 + (degree ?? 0));
   return (
     <svg aria-hidden="true" viewBox="0 0 120 120" className={styles.ring}>
       {Array.from({ length: 12 }, (_, i) => i)
@@ -74,10 +74,10 @@ function MoonRing({ index, degree, image }: { index: number; degree: number; ima
       {/* Drawn last, so its gold edge is not covered by its neighbours. */}
       <path d={segment(index, 54, 34)} className={styles.segmentOn} />
       {image && <image href={image} x="38" y="38" width="44" height="44" />}
-      <path
+      {degree !== null && <path
         d={`M${mx.toFixed(2)} ${(my - 7).toFixed(2)}A7 7 0 0 0 ${mx.toFixed(2)} ${(my + 7).toFixed(2)}A9.5 9.5 0 0 1 ${mx.toFixed(2)} ${(my - 7).toFixed(2)}Z`}
         className={styles.moon}
-      />
+      />}
     </svg>
   );
 }
@@ -121,8 +121,8 @@ function StarQuarters({ index, pada }: { index: number; pada: number }) {
 export function SummaryCards({ lang, t, labels, chart, explain }: Props & { explain?: ReactNode }) {
   const { lagna, moon } = chart;
   const sign = (key: string) => labels.rashi[key];
-  const signLine = (key: string, degree: number) =>
-    lang === "en" ? `${sign(key).western} · ${formatDegree(degree)}` : formatDegree(degree);
+  const signLine = (key: string, degree: number | null) =>
+    [lang === "en" && sign(key).western, degree !== null && formatDegree(degree)].filter(Boolean).join(" · ");
 
   const cards = [
     {
@@ -178,7 +178,7 @@ export function SummaryCards({ lang, t, labels, chart, explain }: Props & { expl
             {card.visual}
             <div className={styles.value}>
               <span className={`display ${styles.name}`}>{card.value}</span>
-              <span className={styles.sub}>{card.sub}</span>
+              {card.sub && <span className={styles.sub}>{card.sub}</span>}
               <span className={styles.fact}>{card.fact}</span>
             </div>
             <p className={styles.text}>{card.text}</p>

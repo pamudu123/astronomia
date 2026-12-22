@@ -195,7 +195,8 @@ export function planetFacts(chart: Chart, labels: Labels): Json[] {
       ...(isYogaKaraka(ruled) && { yoga_karaka: true }),
       ...(p.retrograde && { retrograde: true }),
       ...(p.navamsha_sign === p.sign && { vargottama: true }),
-      ...(sun && p.body !== "sun" && combust(p.body, p.longitude, sun.longitude, p.retrograde) && { combust: true }),
+      ...(sun && sun.longitude !== null && p.longitude !== null && p.body !== "sun" &&
+        combust(p.body, p.longitude, sun.longitude, p.retrograde) && { combust: true }),
     };
   });
 }

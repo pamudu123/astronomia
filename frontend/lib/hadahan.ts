@@ -1,6 +1,7 @@
 import type { components } from "./api-types";
 import type { MarriageLabels } from "./deeper";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 export type Hadahan = components["schemas"]["HadahanResponse"];
 /** A shared result: the birth moment, place and time block are null when the sender hid them. */
@@ -46,6 +47,7 @@ export type Labels = {
 };
 
 export type BirthRequest = {
+  guardian_consent?: true;
   date: string;
   time: string;
   place_id?: number;
@@ -103,7 +105,7 @@ async function getJson<T>(response: Response): Promise<T> {
 }
 
 export async function fetchLabels(lang: Locale): Promise<Labels> {
-  return getJson<Labels>(await fetch(`${API}/v1/labels/${lang}`));
+  return getJson<Labels>(await fetch(`${API}/v1/labels/${lang}`, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) }));
 }
 
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {
@@ -124,9 +126,14 @@ export async function resolveTime(request: BirthRequest, signal?: AbortSignal): 
   );
 }
 
-export async function fetchHadahan(request: BirthRequest, lang: Locale): Promise<Hadahan> {
+export async function fetchHadahan(
+  request: BirthRequest,
+  lang: Locale,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<Hadahan> {
   return getJson<Hadahan>(
     await fetch(`${API}/v1/hadahan`, {
+      signal,
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...request, lang }),
@@ -256,16 +263,29 @@ export function loadSession<T>(key: string): T | null {
   }
 }
 
+/** The API uses the same calendar date in Sri Lanka, even for a different forecast year. */
+export function isChild(date?: string | null, now?: Date): boolean {
+  if (!date) return false;
+  const today = todayIn("Asia/Colombo", now);
+  const years = Number(today.slice(0, 4)) - Number(date.slice(0, 4));
+  return years < 18 || (years === 18 && date.slice(5) > today.slice(5));
+}
+
 const STORAGE_KEY = "astronomia.hadahan";
 /** A chart the visitor chose to keep on this device (Remember my chart). Never sent anywhere. */
 const DEVICE_KEY = "astronomia.hadahan.device";
 
-export const saveResult = (saved: SavedResult | null) => saveSession(STORAGE_KEY, saved);
+export const saveResult = (saved: SavedResult | null) =>
+  saveSession(STORAGE_KEY, isChild(saved?.request.date) ? null : saved);
 
 /** The last result in this tab, or else the chart remembered on this device. */
-export const loadResult = () => loadSession<SavedResult>(STORAGE_KEY) ?? loadRemembered();
+export function loadResult() {
+  const saved = loadSession<SavedResult>(STORAGE_KEY) ?? loadRemembered();
+  return saved?.request && !isChild(saved.request.date) ? saved : null;
+}
 
 export function rememberChart(saved: SavedResult): void {
+  if (isChild(saved.request.date)) return;
   try {
     localStorage.setItem(DEVICE_KEY, JSON.stringify(saved));
   } catch {
@@ -285,7 +305,7 @@ export function loadRemembered(): SavedResult | null {
   try {
     const raw = localStorage.getItem(DEVICE_KEY);
     const saved = raw ? (JSON.parse(raw) as SavedResult) : null;
-    return saved?.request && saved.result?.chart ? saved : null;
+    return saved?.request && saved.result?.chart && !isChild(saved.request.date) ? saved : null;
   } catch {
     return null;
   }
@@ -301,8 +321,12 @@ export const isRemembered = (request: BirthRequest) =>
  */
 const DRAFT_KEY = "astronomia.hadahan.draft";
 
-export const saveDraft = (values: FormValues | null) => saveSession(DRAFT_KEY, values);
-export const loadDraft = () => loadSession<FormValues>(DRAFT_KEY);
+export const saveDraft = (values: FormValues | null) =>
+  saveSession(DRAFT_KEY, isChild(values?.date) ? null : values);
+export function loadDraft() {
+  const draft = loadSession<FormValues>(DRAFT_KEY);
+  return isChild(draft?.date) ? null : draft;
+}
 
 /** The form for a saved result: as submitted, or rebuilt from the request for older saves. */
 export function formFor(saved: SavedResult): FormValues {

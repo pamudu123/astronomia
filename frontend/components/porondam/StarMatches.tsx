@@ -40,6 +40,7 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
   const hydrated = useHydrated();
   const signs = starSigns(star);
   const [pada, setPada] = useState(1);
+  const selectedSign = signs.find((s) => s.padas.includes(pada))?.rashi ?? "";
   const [role, setRole] = useState<Role>("bride");
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({ data: initial, failed: false });
@@ -66,7 +67,7 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
 
   const row = (match: StarMatch) => (
     <li
-      key={`${match.nakshatra}-${match.rashi}`}
+      key={`${match.nakshatra}-${match.rashi}-${match.padas.join("-")}`}
       className={styles.row}
       data-star={match.nakshatra}
       data-rashi={match.rashi}
@@ -105,10 +106,10 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
         {match.hard_checks.map((check) => (
           <li
             key={check.id}
-            className={check.passed ? styles.checkPass : styles.checkFail}
+            className={!check.passed ? styles.checkFail : check.medium ? styles.checkMedium : styles.checkPass}
             data-check={check.id}
           >
-            {check.name} <span>{check.passed ? t.pass : t.fail}</span>
+            {check.name} <span>{!check.passed ? t.fail : check.softened_by?.length ? t.exception : check.medium ? t.medium : t.pass}</span>
           </li>
         ))}
       </ul>
@@ -148,34 +149,30 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
           </div>
           <span className={styles.small}>{t.roleNote}</span>
         </div>
-        {signs.length > 1 && (
-          <div className={styles.control}>
-            <span className={styles.controlLabel} id="star-sign">
-              {t.sign}
-            </span>
-            <div role="group" aria-labelledby="star-sign" className={toggles.toggle}>
-              {signs.map((sign) => {
-                const on = sign.padas.includes(pada);
-                return (
-                  <button
-                    key={sign.rashi}
-                    type="button"
-                    disabled={!hydrated}
-                    aria-pressed={on}
-                    className={on ? toggles.toggleGold : toggles.toggleOff}
-                    onClick={() => choose(sign.padas[0], role)}
-                  >
-                    {fill(t.signOption, {
-                      rashi: rashiNames[sign.rashi] ?? sign.rashi,
-                      padas: padaRange(sign.padas),
-                    })}
-                  </button>
-                );
-              })}
-            </div>
-            <span className={styles.small}>{fill(t.signNote, { star: starName })}</span>
+        <div className={styles.control}>
+          <span className={styles.controlLabel} id="star-sign">
+            {t.quarter} · {rashiNames[selectedSign] ?? selectedSign}
+          </span>
+          <div role="group" aria-labelledby="star-sign" className={toggles.toggle}>
+            {signs.flatMap((sign) => sign.padas.map((quarter) => (
+              <button
+                key={quarter}
+                type="button"
+                disabled={!hydrated}
+                aria-label={fill(t.signOption, {
+                  rashi: rashiNames[sign.rashi] ?? sign.rashi,
+                  padas: String(quarter),
+                })}
+                aria-pressed={quarter === pada}
+                className={quarter === pada ? toggles.toggleGold : toggles.toggleOff}
+                onClick={() => choose(quarter, role)}
+              >
+                {quarter}
+              </button>
+            )))}
           </div>
-        )}
+          <span className={styles.small}>{fill(t.signNote, { star: starName })}</span>
+        </div>
       </div>
 
       {!current && state.failed && (
@@ -201,6 +198,7 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
 
       {current && (
         <>
+          <p className={styles.note}>{t.provisional}</p>
           <section className={styles.group} aria-labelledby="stars-good">
             <h2 id="stars-good" className={`display ${styles.groupTitle}`}>
               {t.good}
@@ -221,7 +219,6 @@ export function StarMatches({ lang, t, star, starName, rashiNames, initial }: Pr
             </section>
           )}
           <p className={styles.note}>
-            {current.provisional && `${t.provisional} `}
             {fill(t.method, { rules: current.rule_set })}
           </p>
         </>

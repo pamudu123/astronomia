@@ -22,7 +22,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import Orders, PlacesDb
+from app.api.deps import Accounts, Orders, PlacesDb
 from app.api.paid import (
     PAYMENT_NOT_AVAILABLE,
     Country,
@@ -91,6 +91,9 @@ class PaymentOut(BaseModel):
     percent_off: int
     amount: PriceOut  # what is to be paid
     provider: Literal["mock"]
+    # Only the authenticated buyer gets these. Never send them to the provider.
+    order_id: str | None = None
+    saved_id: str | None = None
 
 
 class MockResult(BaseModel):
@@ -129,10 +132,29 @@ def _take(orders: Orders, provider: str, notice: Notice) -> Payment:
     )
 
 
-def _receive(orders: Orders, provider: MockProvider, notice: Signed) -> Payment:
+def _confirmed(
+    orders: Orders, accounts: Accounts, payment: Payment, viewer: str | None = None
+) -> PaymentOut:
+    """A provider may confirm after the tab closes. Finish the save on the server.
+    Safe on repeated notices and on a later status check after a temporary store error.
+    """
+    result = _out(payment)
+    if payment.status == "paid":
+        receipt = orders.receipt(payment.id)
+        if receipt:
+            owner, order = receipt
+            saved = accounts.confirm_purchase(owner, payment.report_hash, order)
+            if owner == viewer:
+                result.order_id, result.saved_id = order, saved
+    return result
+
+
+def _receive(orders: Orders, accounts: Accounts, provider: MockProvider, notice: Signed) -> Payment:
     """A notice from the mock provider, checked and acted on. Raises BadNotice or WrongPayment,
     and then nothing changes."""
-    return _take(orders, mock_provider.NAME, provider.verify(notice.body, notice.signature))
+    payment = _take(orders, mock_provider.NAME, provider.verify(notice.body, notice.signature))
+    _confirmed(orders, accounts, payment)
+    return payment
 
 
 @router.post(
@@ -195,9 +217,12 @@ def _mine(orders: Orders, session: Current, payment_id: uuid.UUID) -> Payment:
 
 
 @router.get("/v1/payments/{payment_id}", response_model=PaymentOut)
-def payment_status(payment_id: uuid.UUID, session: Current, orders: Orders) -> PaymentOut:
+def payment_status(
+    payment_id: uuid.UUID, session: Current, orders: Orders, accounts: Accounts
+) -> PaymentOut:
     """Where one of this account's payments stands."""
-    return _out(_mine(orders, session, payment_id))
+    payment = _mine(orders, session, payment_id)
+    return _confirmed(orders, accounts, payment, session.found.user.id if session.found else None)
 
 
 @router.post(
@@ -215,6 +240,7 @@ def finish_mock_payment(
     body: MockResult,
     session: Current,
     orders: Orders,
+    accounts: Accounts,
     settings: SettingsDep,
     provider: Annotated[MockProvider, Depends(mock_payments)],
     courier: Annotated[Courier, Depends(mock_courier)],
@@ -236,7 +262,7 @@ def finish_mock_payment(
 
         def deliver(notice: Signed) -> None:
             try:
-                _receive(orders, provider, notice)
+                _receive(orders, accounts, provider, notice)
             except (BadNotice, WrongPayment) as refused:
                 log.warning("mock notice for %s refused: %s", payment.id, refused)
 
@@ -255,6 +281,7 @@ def mock_notify(
     request_body: Annotated[bytes, Depends(_raw_body)],
     signature: Annotated[str, Header(alias=mock_provider.SIGNATURE)],
     orders: Orders,
+    accounts: Accounts,
     settings: SettingsDep,
     provider: Annotated[MockProvider, Depends(mock_payments)],
 ) -> dict[str, str]:
@@ -263,7 +290,7 @@ def mock_notify(
     if settings.checkout != mock_provider.NAME:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
     try:
-        payment = _receive(orders, provider, Signed(request_body, signature))
+        payment = _receive(orders, accounts, provider, Signed(request_body, signature))
     except (BadNotice, WrongPayment) as refused:
         log.warning("mock notice refused: %s", refused)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, BAD_NOTICE) from refused

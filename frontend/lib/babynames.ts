@@ -5,6 +5,7 @@
 import type { components } from "./api-types";
 import type { BirthRequest } from "./hadahan";
 import type { Locale } from "./i18n";
+import { SEARCH_TIMEOUT_MS } from "./request";
 
 export type StarLetters = components["schemas"]["StarLettersOut"];
 export type StarLettersResponse = components["schemas"]["StarLettersResponse"];
@@ -61,8 +62,14 @@ export async function fetchStarLetters(star: string, lang: Locale): Promise<Star
  * Birth details go in the body of a POST, never in the URL. They are a child's, so a parent or
  * guardian must have agreed first: the backend refuses them otherwise.
  */
-export async function fetchBabyLetters(request: BirthRequest, lang: Locale, guardianConsent: true): Promise<BabyLetters> {
+export async function fetchBabyLetters(
+  request: BirthRequest,
+  lang: Locale,
+  guardianConsent: true,
+  signal = AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+): Promise<BabyLetters> {
   const response = await fetch("/api/v1/baby/letters", {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...request, guardian_consent: guardianConsent, lang }),

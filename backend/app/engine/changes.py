@@ -12,9 +12,9 @@ from app.engine.ephemeris import Ephemeris
 from app.engine.transits import SLOW_BODIES, SignChange, retrograde_at, sign_changes, signs_at
 from app.engine.zodiac import Body, whole_sign_house
 
-RULE_SET = "changes_v1"
-# House themes are confirmed by a practising astrologer.
-PROVISIONAL = False
+RULE_SET = "changes_v2"
+# The house themes reflect Sidera's editorial choices, pending review.
+PROVISIONAL = True
 
 # Changes are listed from here. The start never moves, so the ids stay the same.
 START = datetime(2026, 11, 1, tzinfo=UTC)
