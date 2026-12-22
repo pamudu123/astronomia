@@ -213,6 +213,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | R16 | High | On 24 December 1965 at 17:11 UTC in Kandy the Rahu calculation gives −0.30 + 0.10. The app reads this as just above −0.20 and calls the main period mixed. The positive boundary also flips. In 1,000 artificial charts, 651 main and five sub-period labels across 603 charts differed from exact decimal arithmetic. | Apply the inclusive cutoffs in the rule file at the precision of its weights. Keep every weight and the earlier rule version. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R17 | Medium | I tested the seventh division (D7) at all 84 boundaries, immediately before and immediately after. Thirty exact boundaries and two adjacent values gave the wrong sign. At 240/7° the old division still gave Scorpio instead of Sagittarius. The D9, star and quarter checks passed. | Determine the new seventh directly from its mathematical start and keep the earlier version for comparison. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline

@@ -2,6 +2,7 @@
 
 import copy
 from datetime import UTC, datetime, timedelta
+from math import inf, nextafter
 
 import pytest
 from fastapi.testclient import TestClient
@@ -349,3 +350,27 @@ def test_the_page_gets_the_words_of_the_deeper_checks(client: TestClient) -> Non
     for lang in ("en", "si"):
         words = client.get(f"/v1/labels/{lang}").json()["marriage"]
         assert words["reference_only"] and words["glance"]["row"]["ashtakoota"]
+
+
+def test_every_seventh_division_at_and_either_side_of_the_boundary() -> None:
+    for index in range(1, 85):
+        boundary = index * 360 / 84
+        # Count the sign and seventh independently. Odd signs start from
+        # themselves, even ones from the opposite sign.
+        for angle, slot in (
+            (nextafter(boundary, -inf), index - 1),
+            (boundary, index),
+            (nextafter(boundary, inf), index),
+        ):
+            sign, part = divmod(slot, 7)
+            expected = (sign + (6 if sign % 2 else 0) + part) % 12
+            assert marriage.saptamsha_sign(angle) == expected, (angle, slot)
+
+
+def test_d7_keeps_the_previous_version_and_the_same_assessment_tables() -> None:
+    old = marriage.load_rules("marriage_v1")
+    new = marriage.load_rules()
+    assert new["version"] == "marriage_v2"
+    assert all(new[key] == value for key, value in old.items() if key != "version")
+    assert marriage.saptamsha_sign(240 / 7, "marriage_v1") == 7
+    assert marriage.saptamsha_sign(240 / 7) == 8

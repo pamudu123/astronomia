@@ -1,0 +1,4 @@
+# Same tables and interpretations as v1. Only D7 interval arithmetic changes.
+version: marriage_v2
+provisional: true
+tables_from: marriage_v1

@@ -187,7 +187,7 @@ def test_full_porondam_report(client: TestClient) -> None:
         "Good years to marry",
         "For your reference only",
         "Customs some families follow",
-        "marriage_v1",
+        "marriage_v2",
     ):
         assert expected in content, expected
     assert content.count("For your reference only") >= 10

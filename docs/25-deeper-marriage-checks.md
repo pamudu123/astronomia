@@ -4,7 +4,9 @@ Date: 2026-12-07. Adds checks beyond the 20 Sinhala porondam to the full (paid) 
 
 Every new section is **paid**, and every one says it is **for reference only**: no decision should rest on it. The only free addition is a short note on customs, written as personal belief (docs/18: the site never sells or recommends remedies).
 
-The rules are **provisional** (`marriage_v1`, `provisional: true`) until a practising astrologer confirms them. An independent review checked them against the sources and the code (`docs/26-deeper-checks-independent-verification.md`); the questions still open are in `docs/26-deeper-checks-review.md` (section 4 here summarises them).
+Version 2 compares the birth angle with the 84 exact starts of the D7 divisions, each rounded once. It keeps all v1 tables, scores and interpretations. A boundary belongs to the new division.
+
+The rules are **provisional** (`marriage_v2`, `provisional: true`) until a practising astrologer confirms them. An independent review checked them against the sources and the code (`docs/26-deeper-checks-independent-verification.md`); the questions still open are in `docs/26-deeper-checks-review.md` (section 4 here summarises them).
 
 ## 1. What a full report now has
 
@@ -32,7 +34,7 @@ Seven AI chapters read the deeper checks: `match.ashtakoota`, `match.doshas`, `m
 
 | Part | Where |
 |---|---|
-| Rules (every table, with its sources) | `backend/app/data/rules/marriage_v1.yaml`; the day plan in `wedding_si_v2.yaml`, `day_plan` |
+| Rules (every table, with its sources) | `backend/app/data/rules/marriage_v2.yaml` using the tables in `marriage_v1.yaml`, the day plan in `wedding_si_v2.yaml`, `day_plan` |
 | Engine | `backend/app/engine/marriage.py`; sandhi and good years in `couple.py`; the day plan in `wedding.py` |
 | Endpoints | `POST /v1/porondam/deeper` (`backend/app/api/marriage.py`, 402 without the full report); `POST /v1/wedding-nakath/day` (`api/wedding.py`) |
 | Words | `marriage` and `wedding.day` in `backend/app/data/labels/{en,si}.yaml`; buttons in `frontend/messages` |
