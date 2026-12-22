@@ -32,3 +32,11 @@ def test_period_at_cutoff(birth: datetime, lord: Body, sub: Body | None, expecte
     else:
         tones = [p.tone for period in periods for p in period.subs if p.lord is sub]
     assert tones and set(tones) == {expected}
+    previous = life_journey(SKY, chart, "journey_v1")
+    old = [period for period in previous.periods if period.lord is lord]
+    if sub is None:
+        assert [period.tone for period in old] == ["mixed"] * len(tones)
+    else:
+        assert [p.tone for period in old for p in period.subs if p.lord is sub] == ["mixed"] * len(
+            tones
+        )

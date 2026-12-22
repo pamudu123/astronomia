@@ -38,7 +38,7 @@ def test_saturn_stays_match_the_almanac() -> None:
     start, end = datetime(2025, 1, 1, tzinfo=UTC), datetime(2026, 1, 1, tzinfo=UTC)
     found = stays(EPHEMERIS, Body.SATURN, start, end)
     assert [RASHI[sign] for sign, _ in found] == ["kumbha", "meena"]
-    # Saturn entered Meena on 29 March 2025; the road's dates are good to a few hours.
+    # Saturn entered Meena on 29 March 2025. The minute is checked in test_transit_boundaries.
     assert abs(found[1][1].start - datetime(2025, 3, 29, 16, tzinfo=UTC)) < timedelta(days=1)
 
 
