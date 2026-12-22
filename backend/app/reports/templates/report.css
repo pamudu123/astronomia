@@ -67,6 +67,8 @@
 
 html {
   font-family: "DM Sans", "Noto Sans Sinhala";
+  /* A full Sinhala or Latin name can be one word. Keep it within its column. */
+  overflow-wrap: anywhere;
   font-size: 9.5pt;
   line-height: 1.45;
   color: #1b1914;
@@ -76,8 +78,6 @@ html[lang="si"] {
 }
 /* Without it the covers sit 2 mm to the right. */
 body {
-  /* A full Sinhala or Latin name can be one word. Keep it within its column. */
-  overflow-wrap: anywhere;
   margin: 0;
 }
 
