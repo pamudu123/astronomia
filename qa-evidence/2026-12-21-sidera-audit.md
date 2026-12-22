@@ -209,6 +209,10 @@ The biggest risks were an old guest session able to move a linked account's paid
 | R14 | Medium | In 17 of 27 published change records the chart still had the old sign at the stated minute. Saturn was still in Pisces at 05:28 Colombo on 3 June 2027. With another search interval, 16 of 47 slow-planet changes in 2025–34 moved a minute. The same method put the calculated Sun in Mesha one minute early in 2022 and 2024. | For a change shown to a minute, find the first whole minute in the new sign. Keep the official Avurudu list separate. |
 | R15 | High | A daily comparison of Saturn and Jupiter across 1800–2300 found 1,243 changes. The life road missed 16, including Jupiter entering and leaving Pisces in December 2082. Of 1,227 others, 151 fell on a different UTC date. | Use the same minute rule and a short enough search step for the entire supported range. Keep the existing weights and joining rules. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R16 | High | On 24 December 1965 at 17:11 UTC in Kandy the Rahu calculation gives −0.30 + 0.10. The app reads this as just above −0.20 and calls the main period mixed. The positive boundary also flips. In 1,000 artificial charts, 651 main and five sub-period labels across 603 charts differed from exact decimal arithmetic. | Apply the inclusive cutoffs in the rule file at the precision of its weights. Keep every weight and the earlier rule version. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
