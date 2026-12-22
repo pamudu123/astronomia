@@ -194,6 +194,25 @@ describe("the sign in goes with every account call", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps the current form on first guest creation while saved and private views refresh", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const form = vi.fn(), saved = vi.fn(), privateView = vi.fn();
+    const stop = [onAccountChange(form, false, true), onAccountChange(saved, true), onAccountChange(privateView)];
+    const guest = JSON.stringify({ user: { id: "a", is_anonymous: true } });
+    const change = (oldValue: string | null, newValue: string | null) =>
+      window.dispatchEvent(Object.assign(new Event("storage"), { key: "sb-test-auth-token", oldValue, newValue }));
+    change(null, guest);
+    expect(form).not.toHaveBeenCalled();
+    expect(saved).toHaveBeenCalledOnce();
+    expect(privateView).toHaveBeenCalledOnce();
+    change(guest, null);
+    change(null, "invalid");
+    change(null, JSON.stringify({ user: { id: "b", is_anonymous: false } }));
+    change(guest, JSON.stringify({ user: { id: "b", is_anonymous: true } }));
+    expect(form).toHaveBeenCalledTimes(4);
+    stop.forEach((unsubscribe) => unsubscribe());
+  });
+
   it("ignores token renewal, invalidates account changes and unsubscribes", () => {
     vi.stubGlobal("window", new EventTarget());
     const reload = vi.fn();

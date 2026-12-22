@@ -212,10 +212,22 @@ function sameAccount(before: string | null, after: string | null): boolean {
 
 /** Invalidate private views when another tab switches users or a cached page returns.
  * Saved pages handle their own local edits, including the deletion confirmation. */
-export function onAccountChange(callback: () => void, savedPage = false): () => void {
+export function onAccountChange(callback: () => void, savedPage = false, keepFirstGuest = false): () => void {
   function changed({ key, oldValue, newValue }: StorageEvent) {
     if (key === null || (savedPage && key === CHANGED && newValue)) return callback();
-    if (key.startsWith("sb-") && key.endsWith("-auth-token") && !sameAccount(oldValue, newValue)) callback();
+    if (!key.startsWith("sb-") || !key.endsWith("-auth-token") || sameAccount(oldValue, newValue)) return;
+    // A first guest from another tab can arrive while this form's save waits
+    // for the browser lock. Keep its pending action. onSavedChange still
+    // refreshes permissions, and any actual account switch resets the view.
+    if (keepFirstGuest && oldValue === null && newValue) {
+      try {
+        const user = JSON.parse(newValue)?.user;
+        if (typeof user?.id === "string" && user.id && user.is_anonymous === true) return;
+      } catch {
+        // Invalid session data must also invalidate the view.
+      }
+    }
+    callback();
   }
   const restored = (event: PageTransitionEvent) => {
     if (event.persisted) callback();
