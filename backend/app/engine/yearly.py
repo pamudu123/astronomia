@@ -12,7 +12,7 @@ from app.engine.ephemeris import Ephemeris
 from app.engine.transits import SLOW_BODIES, signs_at
 from app.engine.zodiac import Body, whole_sign_house
 
-RULE_SET = "yearly_v1"
+RULE_SET = "yearly_v2"
 # The house themes reflect Sidera's editorial choices, pending review.
 PROVISIONAL = True
 # The years with a forecast. Each needs its changes inside the change list.
@@ -58,7 +58,7 @@ def year_forecast(ephemeris: Ephemeris, sign: int, year: int) -> YearForecast:
     if year not in YEARS:
         raise ValueError(f"no forecast for {year}")
     start, end = year_bounds(year)
-    changes = tuple(c for c in all_changes(ephemeris) if start <= c.moment < end)
+    changes = tuple(c for c in all_changes(ephemeris) if start < c.moment < end)
     first = signs_at(ephemeris, start)
 
     stays: list[Stay] = []

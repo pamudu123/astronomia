@@ -73,7 +73,7 @@ def test_the_2027_list() -> None:
 def test_a_year_without_a_list_is_only_calculated() -> None:
     result = avurudu(EPHEMERIS, 2028)
     assert result.official == () and result.source is None
-    assert result.dawn.astimezone(SL).strftime("%Y-%m-%d %H:%M") == "2028-04-13 21:44"
+    assert result.dawn.astimezone(SL).strftime("%Y-%m-%d %H:%M") == "2028-04-13 21:45"
 
 
 def test_every_listed_item_has_names_and_colours() -> None:

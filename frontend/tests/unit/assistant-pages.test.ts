@@ -226,7 +226,7 @@ describe("other pages", () => {
     const summary = avuruduContext(avurudu2028 as unknown as Avurudu, "en").result as AvuruduSummary;
     expect(summary.year).toBe(2028);
     expect(summary.time_zone_shown).toBe("Asia/Colombo");
-    expect(summary.calculated.new_year_dawn).toEqual({ sri_lanka: "21:44 on 2028-04-13" });
+    expect(summary.calculated.new_year_dawn).toEqual({ sri_lanka: "21:45 on 2028-04-13" });
     expect(summary.official).toBe("no official list published for this year yet");
   });
 

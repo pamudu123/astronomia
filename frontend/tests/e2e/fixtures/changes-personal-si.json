@@ -11,7 +11,7 @@
     "clock_change": null,
     "options": []
   },
-  "rule_set": "changes_v1",
+  "rule_set": "changes_v2",
   "provisional": true,
   "lagna": "simha",
   "moon_sign": "vrischika",
@@ -21,9 +21,9 @@
         "id": "rahu-ketu-2026-12",
         "kind": "rahu-ketu",
         "title": "රාහු කේතු මාරුව",
-        "moment": "2026-12-05T17:02:00Z",
+        "moment": "2026-12-05T17:03:00Z",
         "local_date": "2026-12-05",
-        "when": "2026 දෙසැම්බර් 5, ශ්‍රී ලංකා වේලාවෙන් 22:32",
+        "when": "2026 දෙසැම්බර් 5, ශ්‍රී ලංකා වේලාවෙන් 22:33",
         "moves": [
           {
             "body": "rahu",
@@ -107,7 +107,7 @@
             "text": "රාහු ඔබේ 4 වැනි භාවයෙන් ඉවත්ව 3 වැනි භාවයට පැමිණේ.",
             "short": "රාහු: 4 වැනි භාවයේ සිට 3 වැනි භාවයට",
             "from_theme": "4 වැනි භාවයෙන් නිවස සහ සිතේ සැනසීම දැක්වේ.",
-            "to_theme": "3 වැනි භාවයෙන් උත්සාහය, ධෛර්යය සහ සහෝදරයන් දැක්වේ."
+            "to_theme": "3 වැනි භාවයෙන් උත්සාහය, ධෛර්යය සහ සහෝදර සහෝදරියන් දැක්වේ."
           },
           {
             "body": "ketu",
@@ -243,9 +243,9 @@
         "id": "saturn-2027-06",
         "kind": "saturn",
         "title": "සෙනසුරු මාරුව",
-        "moment": "2027-06-02T23:58:00Z",
+        "moment": "2027-06-02T23:59:00Z",
         "local_date": "2027-06-03",
-        "when": "2027 ජූනි 3, ශ්‍රී ලංකා වේලාවෙන් 05:28",
+        "when": "2027 ජූනි 3, ශ්‍රී ලංකා වේලාවෙන් 05:29",
         "moves": [
           {
             "body": "saturn",
@@ -253,7 +253,7 @@
             "to_sign": "mesha",
             "retrograde": false,
             "returning": false,
-            "until": "2027-10-20T01:42:00Z",
+            "until": "2027-10-20T01:43:00Z",
             "next_sign": "meena",
             "text": "සෙනසුරු මීන රාශියේ සිට මේෂ රාශියට මාරු වේ.",
             "until_text": "සෙනසුරු 2027 ඔක්තෝබර් 20 දින මීන රාශියට මාරු වන තුරු මේෂ රාශියේ රැඳේ.",
@@ -353,7 +353,7 @@
             "to_sign": "simha",
             "retrograde": false,
             "returning": true,
-            "until": "2027-11-26T13:15:00Z",
+            "until": "2027-11-26T13:16:00Z",
             "next_sign": "kanya",
             "text": "ගුරු කටක රාශියේ සිට සිංහ රාශියට මාරු වේ.",
             "until_text": "ගුරු 2027 නොවැම්බර් 26 දින කන්‍යා රාශියට මාරු වන තුරු සිංහ රාශියේ රැඳේ.",
@@ -443,9 +443,9 @@
         "id": "saturn-2027-10",
         "kind": "saturn",
         "title": "සෙනසුරු මාරුව",
-        "moment": "2027-10-20T01:42:00Z",
+        "moment": "2027-10-20T01:43:00Z",
         "local_date": "2027-10-20",
-        "when": "2027 ඔක්තෝබර් 20, ශ්‍රී ලංකා වේලාවෙන් 07:12",
+        "when": "2027 ඔක්තෝබර් 20, ශ්‍රී ලංකා වේලාවෙන් 07:13",
         "moves": [
           {
             "body": "saturn",
@@ -453,7 +453,7 @@
             "to_sign": "meena",
             "retrograde": true,
             "returning": false,
-            "until": "2028-02-23T13:54:00Z",
+            "until": "2028-02-23T13:55:00Z",
             "next_sign": "mesha",
             "text": "සෙනසුරු වක්‍රව මේෂ රාශියේ සිට මීන රාශියට ආපසු පැමිණේ.",
             "until_text": "සෙනසුරු 2028 පෙබරවාරි 23 දින මේෂ රාශියට මාරු වන තුරු මීන රාශියේ රැඳේ.",
@@ -537,6 +537,112 @@
         ],
         "notes": []
       }
+    }
+  ],
+  "sun_months": [
+    {
+      "sign": "tula",
+      "sign_name": "තුලා",
+      "start": "2026-11-13T00:00:00Z",
+      "end": "2026-11-16T14:14:00Z",
+      "house_from_lagna": 3,
+      "house_from_moon": 12
+    },
+    {
+      "sign": "vrischika",
+      "sign_name": "වෘශ්චික",
+      "start": "2026-11-16T14:14:00Z",
+      "end": "2026-12-16T04:56:00Z",
+      "house_from_lagna": 4,
+      "house_from_moon": 1
+    },
+    {
+      "sign": "dhanu",
+      "sign_name": "ධනු",
+      "start": "2026-12-16T04:56:00Z",
+      "end": "2027-01-14T15:41:00Z",
+      "house_from_lagna": 5,
+      "house_from_moon": 2
+    },
+    {
+      "sign": "makara",
+      "sign_name": "මකර",
+      "start": "2027-01-14T15:41:00Z",
+      "end": "2027-02-13T04:40:00Z",
+      "house_from_lagna": 6,
+      "house_from_moon": 3
+    },
+    {
+      "sign": "kumbha",
+      "sign_name": "කුම්භ",
+      "start": "2027-02-13T04:40:00Z",
+      "end": "2027-03-15T01:31:00Z",
+      "house_from_lagna": 7,
+      "house_from_moon": 4
+    },
+    {
+      "sign": "meena",
+      "sign_name": "මීන",
+      "start": "2027-03-15T01:31:00Z",
+      "end": "2027-04-14T09:59:00Z",
+      "house_from_lagna": 8,
+      "house_from_moon": 5
+    },
+    {
+      "sign": "mesha",
+      "sign_name": "මේෂ",
+      "start": "2027-04-14T09:59:00Z",
+      "end": "2027-05-15T06:50:00Z",
+      "house_from_lagna": 9,
+      "house_from_moon": 6
+    },
+    {
+      "sign": "vrishabha",
+      "sign_name": "වෘෂභ",
+      "start": "2027-05-15T06:50:00Z",
+      "end": "2027-06-15T13:26:00Z",
+      "house_from_lagna": 10,
+      "house_from_moon": 7
+    },
+    {
+      "sign": "mithuna",
+      "sign_name": "මිථුන",
+      "start": "2027-06-15T13:26:00Z",
+      "end": "2027-07-17T00:19:00Z",
+      "house_from_lagna": 11,
+      "house_from_moon": 8
+    },
+    {
+      "sign": "kataka",
+      "sign_name": "කටක",
+      "start": "2027-07-17T00:19:00Z",
+      "end": "2027-08-17T08:44:00Z",
+      "house_from_lagna": 12,
+      "house_from_moon": 9
+    },
+    {
+      "sign": "simha",
+      "sign_name": "සිංහ",
+      "start": "2027-08-17T08:44:00Z",
+      "end": "2027-09-17T08:41:00Z",
+      "house_from_lagna": 1,
+      "house_from_moon": 10
+    },
+    {
+      "sign": "kanya",
+      "sign_name": "කන්‍යා",
+      "start": "2027-09-17T08:41:00Z",
+      "end": "2027-10-17T20:39:00Z",
+      "house_from_lagna": 2,
+      "house_from_moon": 11
+    },
+    {
+      "sign": "tula",
+      "sign_name": "තුලා",
+      "start": "2027-10-17T20:39:00Z",
+      "end": "2027-11-13T00:00:00Z",
+      "house_from_lagna": 3,
+      "house_from_moon": 12
     }
   ]
 }

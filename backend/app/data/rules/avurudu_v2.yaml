@@ -1,0 +1,7 @@
+# The calculated dawn now uses the first whole minute in Mesha.
+# Reuse the published lists, untouched, and the same duration and timezone.
+version: avurudu_v2
+provisional: true
+official_lists: avurudu_v1
+punya_kalaya_minutes: 384
+timezone: Asia/Colombo

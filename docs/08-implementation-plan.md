@@ -131,7 +131,7 @@ Each step is one pull request with tests. "Check" is how the owner can confirm i
 
 **Done in one pull request:** step 10.
 
-- **Transit engine** (`backend/app/engine/transits.py`): the sign of every planet at any moment, and every sign change in a date range, found to the minute. Retrograde steps back into an earlier sign are reported like any other change. Checked against published almanacs for 2025 to 2027 (Lahiri, mean node): Saturn into Meena and Mesha, Jupiter's five changes, and Rahu and Ketu on 5 December 2026 to the minute.
+- **Transit engine** (`backend/app/engine/transits.py`): the sign of every planet at any moment, and every sign change in a date range, found to the minute. The current versions `changes_v2`, `forecast_v2`, `yearly_v2` and `couple_v2` share the first whole minute with the new sign. Search includes the first minute and excludes the end. A saved report can still contain the earlier estimate. Retrograde steps back into an earlier sign are reported like any other change. Checked against published almanacs for 2025 to 2027 (Lahiri, mean node): Saturn into Meena and Mesha, Jupiter's five changes, and Rahu and Ketu on 5 December 2026. The published 22:32 is within one minute of 22:33, the first whole Sri Lanka minute with both nodes in their new signs.
 - **Forecast** (`backend/app/engine/forecast.py`): for the current month, where Saturn, Jupiter, Rahu and Ketu are counted from the lagna, and any sign change inside the month.
 - **Endpoint:** `POST /v1/forecast`, with one line for each planet, a line for each move and a short theme for the house, in Sinhala and English.
 - **Page:** "This month for you" on the hadahan result. The hadahan still shows if the forecast cannot load.
@@ -212,13 +212,13 @@ Planned set by set in `docs/10-extra-features.md`. Category A is porondam depth.
 - **Saturn periods shown:** the 12th, 1st and 2nd sign from the Moon as one period (Erashtaka), and the 8th on its own. A retrograde step back into an earlier sign splits a period.
 - **Endpoint:** `POST /v1/porondam/timeline`, with the same body as `/v1/porondam`. A birth star only person gets Saturn periods but no dasha, which needs the exact Moon position.
 - **Page:** "Years ahead for the couple" on the match result: one ten year line with a Saturn row and a dasha row for each person and a row for the overlaps, then the same facts in words. It loads on its own, so the match still shows if it fails. It is not on shared pages or in the PDF.
-- **Facts only:** dates, planets and houses. Nothing is judged good or bad. Marked provisional (`couple_v1`). Dates are UTC.
+- **Facts only:** dates, planets and houses. Nothing is judged good or bad. Marked provisional (`couple_v2`). Dates are UTC.
 
 Category B is planet changes and forecasts.
 
 **Done in one pull request:** B1, the Rahu and Ketu change (5 December 2026).
 
-- **Engine** (`backend/app/engine/changes.py`): every sign change of Saturn, Jupiter, Rahu and Ketu from 1 November 2026, from `sign_changes()`. Rahu and Ketu are one change. Each change has a fixed id such as `rahu-ketu-2026-12`, the minute it happens, the signs it leaves and enters, whether it is a backward step, and when the planet moves on again. The list is the same for everyone, so it is worked out once and kept. `count_from()` gives the houses counted from any sign.
+- **Engine** (`backend/app/engine/changes.py`): every sign change of Saturn, Jupiter, Rahu and Ketu from 1 November 2026, from `sign_changes()`. Rahu and Ketu are one change. Each change has a fixed id such as `rahu-ketu-2026-12`, the first whole minute it holds, the signs it leaves and enters, whether it is a backward step, and when the planet moves on again. The list is the same for everyone, so it is worked out once and kept. `count_from()` gives the houses counted from any sign.
 - **Endpoints:** `GET /v1/changes`, `GET /v1/changes/{change}` (all 12 lagnas) and `GET /v1/changes/{change}/{lagna}`. They need no personal data, so they are GET and may be cached for an hour. `POST /v1/changes/{change}/personal` counts one change from the chart's lagna and from its Moon sign (gochara). `POST /v1/changes/personal` gives every change in the next twelve months for a chart.
 - **Pages:** `/{lang}/changes` lists all changes. `/{lang}/changes/{change}` shows one change for all 12 lagnas. `/{lang}/changes/{change}/{lagna}` shows one lagna with drawings before and after, each planet's houses and their themes, and what stays. Each page has a title, a description and links between the two languages. The list and the change page need no backend. The lagna page asks the backend on the server and streams it in, and the browser asks again if that failed.
 - **Your own version:** a panel on each change page. It offers the hadahan made earlier in the same tab, or the birth form. It sends a POST and shows the change counted from the lagna and from the Moon sign. Nothing goes in the address.
@@ -226,7 +226,7 @@ Category B is planet changes and forecasts.
 - **Why one page per change and lagna:** a broad search ("Rahu Ketu change 2026") finds the change page. A lagna search ("Rahu Ketu 2026 Makara lagna") finds that lagna's page. Each lagna page has its own houses and themes, so the pages are not copies.
 - **Search:** the sitemap lists every published change page in both languages. The home page and the footer link to the changes.
 - **Published so far:** only the Rahu and Ketu change. The Saturn and Jupiter changes are on the list as "coming soon". `PUBLISHED` in `frontend/lib/changes.ts` says which have pages. A test keeps that list equal to the backend.
-- **Times** are Sri Lanka time (UTC+05:30), as the almanacs print them. Marked provisional (`changes_v1`).
+- **Times** are Sri Lanka time (UTC+05:30), as the almanacs print them. Marked provisional (`changes_v2`).
 - **Known limit:** as with the star pages, an unknown change address shows the not found page. `dynamicParams` cannot be used with Cache Components.
 
 **Done in a second pull request:** B2, the Saturn and Jupiter changes.
@@ -258,7 +258,7 @@ Category C is nakath (auspicious times). Rules and sources are in `docs/11-nakat
 
 **Done in a second pull request:** C2, Avurudu and daily nakath (free).
 
-- **Avurudu engine** (`backend/app/engine/avurudu.py`): the moment the Sun enters Mesha and punya kalaya (6 hours 24 minutes either side). The official lists for 2022 to 2027 are data in `rules/avurudu_v1.yaml`, with the source of each year. No other Avurudu time is calculated.
+- **Avurudu engine** (`backend/app/engine/avurudu.py`): the first whole minute in Mesha and punya kalaya (6 hours 24 minutes either side). The official lists for 2022 to 2027 are data in `rules/avurudu_v1.yaml`, with the source of each year. No other Avurudu time is calculated.
 - **Endpoint:** `GET /v1/avurudu/{year}?timezone=`, every time in Sri Lanka time and in the chosen time zone, with our calculated times beside the official ones and the difference in minutes.
 - **Pages:** `/{lang}/avurudu` (years and cities), `/{lang}/avurudu/{year}` for 2022 to 2028, and `/{lang}/avurudu/2027/{city}` for 18 cities with many Sri Lankans. The year page adds the visitor's own time from the browser, and any place can be chosen. A year without an official list (2028) shows only our times, marked as not official.
 - **Daily nakath:** `/{lang}/nakath` (today in Colombo, worked out at request time) and `/{lang}/nakath/{date}`, with sunrise, Rahu kalaya, thithi, nakatha, yoga and karana, any place, and the next and previous day.

@@ -15,7 +15,7 @@ from app.engine.ephemeris import Ephemeris
 from app.engine.transits import sign_changes, signs_at
 from app.engine.zodiac import Body, whole_sign_house
 
-RULE_SET = "couple_v1"
+RULE_SET = "couple_v2"
 # The selection of Saturn houses reflect Sidera's editorial choices, pending review.
 PROVISIONAL = True
 
@@ -71,7 +71,8 @@ def stays(ephemeris: Ephemeris, body: Body, day: date, years: int = YEARS) -> tu
     found: list[Stay] = []
     sign, since = signs_at(ephemeris, start)[body], start
     for change in sign_changes(ephemeris, start, end, bodies=(body,)):
-        found.append(Stay(sign, since, change.moment))
+        if since < change.moment:
+            found.append(Stay(sign, since, change.moment))
         sign, since = change.to_sign, change.moment
     found.append(Stay(sign, since, end))
     return tuple(found)

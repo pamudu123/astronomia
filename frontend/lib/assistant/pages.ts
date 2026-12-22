@@ -603,7 +603,7 @@ export function monthContext(data: MonthPanchanga, language: Locale): PageContex
 
 type Both = Avurudu["calculated"]["dawn"] | null | undefined;
 
-/** "21:44 on 2028-04-13", in Sri Lanka time and, when the page shows another zone, in that one. */
+/** "21:45 on 2028-04-13", in Sri Lanka time and, when the page shows another zone, in that one. */
 function both(moment: Both, zone: string): Json {
   if (!moment) return null;
   const sriLanka = `${moment.sri_lanka.clock} on ${moment.sri_lanka.date}`;

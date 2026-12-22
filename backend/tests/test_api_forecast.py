@@ -11,7 +11,7 @@ def test_a_settled_month_in_english(client: TestClient) -> None:
     assert body["status"] == "ok"
     forecast = body["forecast"]
     assert forecast["provisional"] is True
-    assert forecast["rule_set"] == "forecast_v1"
+    assert forecast["rule_set"] == "forecast_v2"
     assert forecast["month"] == {
         "year": 2026,
         "month": 11,

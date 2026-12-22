@@ -53,7 +53,7 @@ def test_the_same_saturn_move_in_four_readings() -> None:
     assert road[1][1].start == SATURN
 
 
-@pytest.mark.parametrize("year", [2022, 2024])
+@pytest.mark.parametrize("year", [2022, 2024, 2028])
 def test_calculated_new_year_really_starts_in_mesha(year: int) -> None:
     result = avurudu(SKY, year)
     assert transits.signs_at(SKY, result.dawn - MINUTE)[Body.SUN] == 11
@@ -69,3 +69,19 @@ def test_road_retains_the_short_jupiter_return() -> None:
     for i, (sign, visit) in enumerate(visits[1:], 1):
         assert transits.signs_at(SKY, visit.start - MINUTE)[Body.JUPITER] == visits[i - 1][0]
         assert transits.signs_at(SKY, visit.start)[Body.JUPITER] == sign
+
+
+def test_previous_versions_still_open_with_the_same_published_list() -> None:
+    older = avurudu(SKY, 2024, "avurudu_v1")
+    current = avurudu(SKY, 2024)
+    assert older.rule_set == "avurudu_v1"
+    assert current.rule_set == "avurudu_v2"
+    assert older.dawn == datetime(2024, 4, 13, 15, 34, tzinfo=UTC)
+    assert current.dawn == older.dawn + MINUTE
+    assert older.official == current.official
+    assert journey.load_rules("journey_v1")["version"] == "journey_v1"
+    assert journey.load_rules()["version"] == "journey_v2"
+    start = datetime(2082, 12, 1, tzinfo=UTC)
+    end = datetime(2083, 1, 1, tzinfo=UTC)
+    legacy = journey.stays(SKY, Body.JUPITER, start, end, "journey_v1")
+    assert [sign for sign, _ in legacy] == [0]

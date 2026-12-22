@@ -50,14 +50,14 @@ The engine lives in `backend/app/engine/panchanga.py`, the rules in `panchanga_v
 | Rule | Sources | Agreement | Used |
 |---|---|---|---|
 | The new year dawns when the Sun enters Mesha (sidereal) | S5, S6, S7, Ada Derana's own explanation | Agreed | Yes |
-| The dawn time | Official lists: 2022 08:41, 2023 14:59, 2024 21:05, 2025 03:21, 2026 09:32, 2027 15:29. Our engine: 08:41, 14:59, 21:04, 03:22, 09:33, 15:29 | Within 1 minute every year | Calculated, shown next to the official time |
+| The dawn time | Official lists: 2022 08:41, 2023 14:59, 2024 21:05, 2025 03:21, 2026 09:32, 2027 15:29. Calculated in v2 as 08:42, 14:59, 21:05, 03:22, 09:33, 15:29 | Within 1 minute every year | Calculated, shown next to the official time |
 | Punya kalaya: 6 hours 24 minutes either side of the dawn | Every official list 2022 to 2027 fits exactly (for example 2027: 09:05 to 21:53 around 15:29). The State Astrologers' Committee said so in 2024 ("within six hours and twenty-four minutes") | Agreed | Calculated |
 | The other items (moon viewing, bathing for the old year, cooking, starting work and eating, anointing oil, leaving for work, planting) | Chosen by the national nakath committee each year, with colours and directions | No formula | Official values only, never calculated |
 | The official times are standard Sri Lanka clock time and hold everywhere in Sri Lanka | S6 says so in its last line | One source, official | Times abroad are the same moments in local time |
 
 | Times abroad | S12 gives the dawn and punya kalaya as the same moments on Australian clocks (03:21 in Sri Lanka is 07:51 in Sydney). But it gives its own cooking, work and oil times for each city, and other colours. Those times keep neither the Sri Lankan clock time nor the same lagna, and Perth does not follow the other cities, so we could not find their rule | Conflict | The official moments on the visitor's clock, with a note that some astrologers abroad prepare their own local times, which can differ |
 
-The official lists are data in `backend/app/data/rules/avurudu_v1.yaml`, with the source of each year. Past years are shown with our calculated dawn and punya kalaya beside the official ones, and the difference in minutes.
+Version 2 uses the first whole minute in Mesha for the calculated dawn. It reuses the official lists and their sources from `backend/app/data/rules/avurudu_v1.yaml`. Past years are shown with our calculated dawn and punya kalaya beside the official ones, and the difference in minutes.
 
 ## 4. Wedding nakath (used in the finder, rules in `wedding_si_v2.yaml`)
 

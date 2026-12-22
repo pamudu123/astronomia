@@ -12,7 +12,7 @@
     "options": []
   },
   "forecast": {
-    "rule_set": "forecast_v1",
+    "rule_set": "forecast_v2",
     "provisional": true,
     "month": {
       "year": 2026,

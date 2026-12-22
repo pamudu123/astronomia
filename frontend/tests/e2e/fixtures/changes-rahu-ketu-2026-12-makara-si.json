@@ -1,13 +1,13 @@
 {
-  "rule_set": "changes_v1",
+  "rule_set": "changes_v2",
   "provisional": true,
   "change": {
     "id": "rahu-ketu-2026-12",
     "kind": "rahu-ketu",
     "title": "රාහු කේතු මාරුව",
-    "moment": "2026-12-05T17:02:00Z",
+    "moment": "2026-12-05T17:03:00Z",
     "local_date": "2026-12-05",
-    "when": "2026 දෙසැම්බර් 5, ශ්‍රී ලංකා වේලාවෙන් 22:32",
+    "when": "2026 දෙසැම්බර් 5, ශ්‍රී ලංකා වේලාවෙන් 22:33",
     "moves": [
       {
         "body": "rahu",

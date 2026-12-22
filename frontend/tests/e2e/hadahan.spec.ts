@@ -319,7 +319,7 @@ test("the result shows the planet changes for you", async ({ page }) => {
   const section = page.locator('[data-card="changes"]');
   await expect(section.getByRole("heading", { name: "Planet changes" })).toBeVisible();
   const rahu = section.locator('[data-change="rahu-ketu-2026-12"]');
-  await expect(rahu).toContainText("5 December 2026, 22:32 Sri Lanka time");
+  await expect(rahu).toContainText("5 December 2026, 22:33 Sri Lanka time");
   // Counted from the lagna first; the Moon sign (gochara) is a tap away.
   await expect(rahu).toContainText("Rahu: 7th house to 6th house");
   await expect(rahu).not.toContainText("Rahu: 4th house to 3rd house");

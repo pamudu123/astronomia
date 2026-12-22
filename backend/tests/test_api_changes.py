@@ -24,8 +24,8 @@ def test_the_list(client: TestClient) -> None:
     ]
     first = body["changes"][0]
     assert first["title"] == "Rahu and Ketu change"
-    assert first["when"] == "5 December 2026, 22:32 Sri Lanka time"
-    assert first["moment"] == "2026-12-05T17:02:00Z"
+    assert first["when"] == "5 December 2026, 22:33 Sri Lanka time"
+    assert first["moment"] == "2026-12-05T17:03:00Z"
     assert first["moves"][0]["text"] == "Rahu moves from Kumbha into Makara."
     assert first["moves"][0]["until_text"] == (
         "Rahu stays in Makara until 24 June 2028, when it moves into Dhanu."

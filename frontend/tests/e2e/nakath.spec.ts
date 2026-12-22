@@ -77,7 +77,7 @@ test("a year without an official list is marked as calculated", async ({ page })
   const main = page.getByRole("main");
   await expect(main.getByText("ගණනය කළ, නිල නොවේ")).toBeVisible();
   await expect(main.locator("[data-item]")).toHaveCount(0);
-  await expect(main.locator('[data-card="compare"]')).toContainText("21:44");
+  await expect(main.locator('[data-card="compare"]')).toContainText("21:45");
   await expect(main.getByRole("heading", { name: "අපේ ගණනය" })).toBeVisible();
   await noSidewaysScroll(page);
 });

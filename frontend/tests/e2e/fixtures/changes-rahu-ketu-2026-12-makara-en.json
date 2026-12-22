@@ -1,13 +1,13 @@
 {
-  "rule_set": "changes_v1",
+  "rule_set": "changes_v2",
   "provisional": true,
   "change": {
     "id": "rahu-ketu-2026-12",
     "kind": "rahu-ketu",
     "title": "Rahu and Ketu change",
-    "moment": "2026-12-05T17:02:00Z",
+    "moment": "2026-12-05T17:03:00Z",
     "local_date": "2026-12-05",
-    "when": "5 December 2026, 22:32 Sri Lanka time",
+    "when": "5 December 2026, 22:33 Sri Lanka time",
     "moves": [
       {
         "body": "rahu",

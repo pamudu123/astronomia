@@ -54,7 +54,7 @@ test("the list leads to the change and then to one lagna", async ({ page }) => {
   await page.getByRole("link", { name: "Rahu and Ketu change 2026" }).click();
   await expect(page).toHaveTitle("Rahu and Ketu change 2026: what it means for each lagna · Sidera");
   // Scoped to the summary: the list page may stay in the document, hidden, after navigating.
-  const summary = page.getByRole("region", { name: "5 December 2026, 22:32 Sri Lanka time" });
+  const summary = page.getByRole("region", { name: "5 December 2026, 22:33 Sri Lanka time" });
   await expect(summary).toBeVisible();
   await expect(summary).toContainText("Rahu moves from Kumbha into Makara.");
   await expect(page.locator("[data-lagna]")).toHaveCount(12);
@@ -96,7 +96,7 @@ test("a lagna page in Sinhala", async ({ page }) => {
   await mockBackend(page, "si");
   await page.goto(`/si/changes/${CHANGE}/makara`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("මකර ලග්නයට 2026 රාහු කේතු මාරුව");
-  await expect(page.getByRole("region", { name: "2026 දෙසැම්බර් 5, ශ්‍රී ලංකා වේලාවෙන් 22:32" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "2026 දෙසැම්බර් 5, ශ්‍රී ලංකා වේලාවෙන් 22:33" })).toBeVisible();
   await expect(page.locator('[data-counted="lagna"] [data-planet="rahu"]')).toContainText(
     "2 වැනි භාවයේ සිට 1 වැනි භාවයට",
   );
@@ -140,7 +140,7 @@ test("a Saturn change shows the Moon sign periods", async ({ page }) => {
   await page.goto("/en/changes/saturn-2027-06/vrishabha");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saturn change 2027 into Mesha for Vrishabha lagna");
   await expect(page).toHaveTitle("Saturn change 2027 into Mesha for Vrishabha lagna · Sidera");
-  const summary = page.getByRole("region", { name: "3 June 2027, 05:28 Sri Lanka time" });
+  const summary = page.getByRole("region", { name: "3 June 2027, 05:29 Sri Lanka time" });
   await expect(summary).toContainText("Saturn moves from Meena into Mesha.");
   await expect(summary).toContainText("Stays until 20 October 2027, then moves into Meena.");
   await expect(page.locator('[data-counted="lagna"] [data-planet="saturn"]')).toContainText(

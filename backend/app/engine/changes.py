@@ -12,7 +12,7 @@ from app.engine.ephemeris import Ephemeris
 from app.engine.transits import SLOW_BODIES, SignChange, retrograde_at, sign_changes, signs_at
 from app.engine.zodiac import Body, whole_sign_house
 
-RULE_SET = "changes_v1"
+RULE_SET = "changes_v2"
 # The house themes reflect Sidera's editorial choices, pending review.
 PROVISIONAL = True
 

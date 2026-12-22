@@ -159,7 +159,7 @@ def test_timeline_for_a_full_couple(client: TestClient) -> None:
     assert body["status"] == "ok"
     timeline = body["timeline"]
     assert (timeline["start"], timeline["end"]) == ("2026-11-12", "2036-11-12")
-    assert timeline["rule_set"] == "couple_v1"
+    assert timeline["rule_set"] == "couple_v2"
     assert timeline["provisional"] is True
     bride, groom = timeline["bride"], timeline["groom"]
     # Nimali's Moon is in Vrischika and Kasun's in Kanya. Saturn in Mithuna (2032 to 2034) is
