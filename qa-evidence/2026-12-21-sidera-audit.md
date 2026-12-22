@@ -217,6 +217,11 @@ The biggest risks were an old guest session able to move a linked account's paid
 |---|---|---|---|
 | R17 | Medium | I tested the seventh division (D7) at all 84 boundaries, immediately before and immediately after. Thirty exact boundaries and two adjacent values gave the wrong sign. At 240/7° the old division still gave Scorpio instead of Sagittarius. The D9, star and quarter checks passed. | Determine the new seventh directly from its mathematical start and keep the earlier version for comparison. |
 
+| ID | Severity | Evidence | Disposition |
+|---|---|---|---|
+| R18 | High | A Rohini 1 / Shravana 2 quick match shows a firm 17/36. The second quarter of Shravana spans both sides of the 15° Makara division. Moving the Moon within that same quarter can give 18/36. Of 11,664 pairs, 383 can change total and 40 can change grade. | Show possible totals and mark the midpoint estimate before giving a grade, in both languages and in print and AI. Keep the calculation and access rules. |
+| R19 | Medium | The agent says 18 through 24. The page and engine include 24.5, which occurs for 417 of the star pairs. | Spell out the upper limit in agent instructions and attribute the bands to Sidera. |
+
 I will add any further reproduced issues here before fixing them. A discovery in this list is not a claim that a fix has passed.
 
 ## Baseline
